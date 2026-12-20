@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ConfigurarRouteImport } from './routes/configurar'
+import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as ApiPublicLoginRouteImport } from './routes/api/public/login'
@@ -28,6 +29,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const ConfigurarRoute = ConfigurarRouteImport.update({
   id: '/configurar',
   path: '/configurar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CriarContaRoute = CriarContaRouteImport.update({
+  id: '/criar-conta',
+  path: '/criar-conta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EntrarRoute = EntrarRouteImport.update({
@@ -49,6 +55,7 @@ const ApiPublicLoginRoute = ApiPublicLoginRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/configurar': typeof ConfigurarRoute
+  '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
@@ -56,6 +63,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/configurar': typeof ConfigurarRoute
+  '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
@@ -65,20 +73,34 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/configurar': typeof ConfigurarRoute
+  '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/configurar' | '/entrar' | '/painel' | '/api/public/login'
+  fullPaths:
+    | '/'
+    | '/configurar'
+    | '/criar-conta'
+    | '/entrar'
+    | '/painel'
+    | '/api/public/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/configurar' | '/entrar' | '/painel' | '/api/public/login'
+  to:
+    | '/'
+    | '/configurar'
+    | '/criar-conta'
+    | '/entrar'
+    | '/painel'
+    | '/api/public/login'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/configurar'
+    | '/criar-conta'
     | '/entrar'
     | '/_authenticated/painel'
     | '/api/public/login'
@@ -88,6 +110,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ConfigurarRoute: typeof ConfigurarRoute
+  CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
   ApiPublicLoginRoute: typeof ApiPublicLoginRoute
 }
@@ -113,6 +136,13 @@ declare module '@tanstack/react-router' {
       path: '/configurar'
       fullPath: '/configurar'
       preLoaderRoute: typeof ConfigurarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/criar-conta': {
+      id: '/criar-conta'
+      path: '/criar-conta'
+      fullPath: '/criar-conta'
+      preLoaderRoute: typeof CriarContaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/entrar': {
@@ -154,6 +184,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ConfigurarRoute: ConfigurarRoute,
+  CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
   ApiPublicLoginRoute: ApiPublicLoginRoute,
 }

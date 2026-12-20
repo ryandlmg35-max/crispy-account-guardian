@@ -39,6 +39,7 @@ import { z } from "zod";
 import { CrispyLogo } from "@/components/crispy-logo";
 import { IntegrationPanel } from "@/components/integration-panel";
 import { LicenseFormDialog } from "@/components/license-form-dialog";
+import { LicenseKeysPanel } from "@/components/license-keys-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -280,6 +281,12 @@ function DashboardPage() {
         <nav className="mt-3 space-y-1">
           <button className="flex w-full items-center gap-3 rounded-xl bg-sidebar-accent px-3 py-3 text-left text-sm font-semibold text-primary">
             <LayoutDashboard className="size-4" /> Visão geral
+          </button>
+          <button
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            onClick={() => document.getElementById("keys")?.scrollIntoView({ behavior: "smooth" })}
+          >
+            <KeyRound className="size-4" /> Keys de ativação
           </button>
           <button
             className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -564,6 +571,7 @@ function DashboardPage() {
             )}
           </section>
 
+          <LicenseKeysPanel />
           <IntegrationPanel />
           <footer className="flex items-center justify-between gap-4 pb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
             <span>Crispy / License Control</span>

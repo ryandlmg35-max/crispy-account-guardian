@@ -1,0 +1,95 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import {
+  normalizeLicenseKey,
+  type LicenseKeyRecord,
+  type RegisterWithKeyResult,
+} from "./license-key-model";
+
+const registerSchema = z.object({
+  key: z.string().trim().min(8).max(64),
+  username: z
+    .string()
+    .trim()
+    .min(2)
+    .max(32)
+    .regex(/^[A-Za-z0-9_.-]+$/),
+  password: z.string().min(6).max(256),
+});
+
+export const registerWithLicenseKey = createServerFn({ method: "POST" })
+  .inputValidator((input) => registerSchema.parse(input))
+  .handler(async ({ data }): Promise<RegisterWithKeyResult> => {
+    const normalizedKey = normalizeLicenseKey(data.key);
+    const { licenseKeysTable } = await import("./license-keys.server");
+
+    const keyResult = await licenseKeysTable<LicenseKeyRecord>()
+      .select("id, code, duration_days, expires_at, used_at, used_by, revoked_at, created_at")
+      .eq("code", normalizedKey)
+      .maybeSingle();
+
+    if (keyResult.error) {
+      return { ok: false, message: "Serviço temporariamente indisponível." };
+    }
+    const licenseKey = keyResult.data;
+    if (!licenseKey) {
+      return { ok: false, message: "Key inválida ou não encontrada." };
+    }
+    if (licenseKey.revoked_at) {
+      return { ok: false, message: "Esta key foi revogada." };
+    }
+    if (licenseKey.used_at) {
+      return { ok: false, message: "Esta key já foi utilizada." };
+    }
+    if (licenseKey.expires_at && Date.parse(licenseKey.expires_at) <= Date.now()) {
+      return { ok: false, message: "Esta key expirou." };
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(
+      now.getTime() + licenseKey.duration_days * 24 * 60 * 60 * 1000,
+    ).toISOString();
+
+    const [{ hashPassword }, { supabaseAdmin }] = await Promise.all([
+      import("./password.server"),
+      import("@/integrations/supabase/client.server"),
+    ]);
+    const passwordHash = await hashPassword(data.password);
+
+    const insertResult = await supabaseAdmin
+      .from("license_users")
+      .insert({
+        username: data.username,
+        username_normalized: data.username.toLowerCase(),
+        password_hash: passwordHash,
+        product: "crispy",
+        is_active: true,
+        expires_at: expiresAt,
+      })
+      .select("id")
+      .single();
+
+    if (insertResult.error || !insertResult.data) {
+      if (insertResult.error?.code === "23505") {
+        return { ok: false, message: "Este nome de usuário já está cadastrado." };
+      }
+      return { ok: false, message: "Não foi possível criar a conta. Tente novamente." };
+    }
+
+    const userId = insertResult.data.id;
+    const claimResult = await licenseKeysTable<{ id: string }>()
+      .update({ used_at: now.toISOString(), used_by: userId })
+      .eq("id", licenseKey.id)
+      .is("used_at", null)
+      .is("revoked_at", null)
+      .select("id")
+      .maybeSingle();
+
+    if (claimResult.error || !claimResult.data) {
+      await supabaseAdmin.from("license_users").delete().eq("id", userId);
+      return { ok: false, message: "Não foi possível ativar esta key. Tente novamente." };
+    }
+
+    return { ok: true, username: data.username, expiresAt };
+  });

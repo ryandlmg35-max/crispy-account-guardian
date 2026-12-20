@@ -144,8 +144,17 @@ function LoginPage() {
               Entrar no painel {!loading ? <ArrowRight /> : null}
             </Button>
           </form>
+          <p className="mt-8 text-center text-sm text-muted-foreground">
+            Tem uma key de ativação?{" "}
+            <Link
+              to="/criar-conta"
+              className="font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4"
+            >
+              Criar conta
+            </Link>
+          </p>
           {!setup.hasAdmin ? (
-            <p className="mt-8 text-center text-sm text-muted-foreground">
+            <p className="mt-3 text-center text-sm text-muted-foreground">
               Primeiro acesso?{" "}
               <Link
                 to="/configurar"
