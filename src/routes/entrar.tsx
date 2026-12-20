@@ -9,6 +9,7 @@ import { CrispyLogo } from "@/components/crispy-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
 import { clientLogin } from "@/lib/account.functions";
 import { writeClientToken } from "@/lib/client-storage";
 
@@ -35,28 +36,53 @@ export const Route = createFileRoute("/entrar")({
 function ClientLoginPage() {
   const navigate = useNavigate();
   const runLogin = useServerFn(clientLogin);
-  const [username, setUsername] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
   const login = useMutation({
-    mutationFn: () => runLogin({ data: { username: username.trim(), password } }),
+    mutationFn: async () => {
+      const value = identifier.trim();
+      if (value.includes("@")) {
+        const { data, error: signInError } = await supabase.auth.signInWithPassword({
+          email: value,
+          password,
+        });
+        if (signInError || !data.user) throw new Error("E-mail ou senha inválidos.");
+        const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+          _user_id: data.user.id,
+          _role: "admin",
+        });
+        if (roleError || !isAdmin) {
+          await supabase.auth.signOut();
+          throw new Error("Esta conta não é administrador.");
+        }
+        return { kind: "admin" as const };
+      }
+      const result = await runLogin({ data: { username: value, password } });
+      if (!result.ok) throw new Error(result.message);
+      writeClientToken(result.token);
+      return { kind: "client" as const, username: result.username };
+    },
     onSuccess: (result) => {
-      if (!result.ok) {
-        setError(result.message);
+      if (result.kind === "admin") {
+        toast.success("Bem-vindo, administrador!");
+        void navigate({ to: "/painel" });
         return;
       }
-      writeClientToken(result.token);
       toast.success(`Bem-vindo, ${result.username}!`);
       void navigate({ to: "/conta" });
     },
-    onError: () => setError("Não foi possível entrar agora. Tente novamente."),
+    onError: (cause) =>
+      setError(
+        cause instanceof Error ? cause.message : "Não foi possível entrar agora. Tente novamente.",
+      ),
   });
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
-    if (!username.trim() || !password) {
+    if (!identifier.trim() || !password) {
       setError("Informe seu usuário e sua senha.");
       return;
     }
@@ -75,12 +101,12 @@ function ClientLoginPage() {
           <h1 className="text-2xl font-bold tracking-[-0.03em]">Entrar</h1>
           <form onSubmit={submit} className="mt-6 space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="client-username">Usuário</Label>
+              <Label htmlFor="client-username">Usuário ou e-mail</Label>
               <Input
                 id="client-username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                placeholder="Seu nome de usuário"
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                placeholder="Seu usuário ou e-mail do admin"
                 autoComplete="username"
                 maxLength={64}
                 required
