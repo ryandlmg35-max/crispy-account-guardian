@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { clientLogin } from "@/lib/account.functions";
-import { writeClientToken } from "@/lib/client-storage";
+import { clearClientToken, writeClientToken } from "@/lib/client-storage";
 
 export const Route = createFileRoute("/entrar")({
   head: () => ({
@@ -66,8 +66,9 @@ function ClientLoginPage() {
     },
     onSuccess: (result) => {
       if (result.kind === "admin") {
+        clearClientToken();
         toast.success("Bem-vindo, administrador!");
-        void navigate({ to: "/painel" });
+        void navigate({ to: "/conta" });
         return;
       }
       toast.success(`Bem-vindo, ${result.username}!`);

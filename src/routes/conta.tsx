@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { supabase } from "@/integrations/supabase/client";
 import {
   changeAccountPassword,
   freezeAccount,
@@ -154,6 +155,8 @@ function AccountPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [token, setToken] = useState<string | null>(null);
+  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("perfil");
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -177,12 +180,40 @@ function AccountPage() {
   const runRedeem = useServerFn(redeemAccountKey);
 
   useEffect(() => {
-    const stored = readClientToken();
-    if (!stored) {
-      void navigate({ to: "/entrar", replace: true });
-      return;
-    }
-    setToken(stored);
+    let cancelled = false;
+    const resolveSession = async () => {
+      const stored = readClientToken();
+      if (stored) {
+        if (!cancelled) {
+          setToken(stored);
+          setAuthChecked(true);
+        }
+        return;
+      }
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (!error && data.user) {
+          const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+            _user_id: data.user.id,
+            _role: "admin",
+          });
+          if (!roleError && isAdmin) {
+            if (!cancelled) {
+              setAdminEmail(data.user.email ?? "Administrador");
+              setAuthChecked(true);
+            }
+            return;
+          }
+        }
+      } catch {
+        // Sem sessão administrativa válida: volta ao login.
+      }
+      if (!cancelled) void navigate({ to: "/entrar", replace: true });
+    };
+    void resolveSession();
+    return () => {
+      cancelled = true;
+    };
   }, [navigate]);
 
   const overviewQuery = useQuery({
@@ -293,6 +324,9 @@ function AccountPage() {
 
   const logout = () => {
     clearClientToken();
+    if (adminEmail) void supabase.auth.signOut();
+    setAdminEmail(null);
+    setToken(null);
     queryClient.clear();
     void navigate({ to: "/entrar", replace: true });
   };
@@ -327,34 +361,67 @@ function AccountPage() {
     }
   };
 
-  if (!token) return <LoadingScreen label="Redirecionando para o login..." />;
-  if (overviewQuery.isPending) return <LoadingScreen label="Carregando sua conta..." />;
-  if (
-    overviewQuery.isError ||
-    !overviewData ||
-    (!overviewData.ok && !overviewData.sessionExpired)
-  ) {
+  const isAdmin = adminEmail !== null && !token;
+
+  if (!token && !isAdmin) {
     return (
-      <ErrorScreen
-        message={
-          overviewQuery.isError
-            ? "Verifique sua conexão e tente novamente."
-            : overviewData && !overviewData.ok
-              ? overviewData.message
-              : "Resposta inesperada do servidor."
-        }
-        onRetry={() => void overviewQuery.refetch()}
+      <LoadingScreen
+        label={authChecked ? "Redirecionando para o login..." : "Verificando seu acesso..."}
       />
     );
   }
-  if (!overviewData.ok) return <LoadingScreen label="Redirecionando para o login..." />;
 
-  const account = overviewData.account;
-  const status = statusMeta(account.status);
-  const freezeDots = Array.from(
-    { length: account.freezeLimit },
-    (_, index) => index < account.freezeCount,
-  );
+  let account: AccountOverview;
+  if (isAdmin) {
+    account = {
+      username: adminEmail ?? "Administrador",
+      product: "crispy",
+      status: "active",
+      isActive: true,
+      isFrozen: false,
+      isExpired: false,
+      frozenSince: null,
+      freezeCount: 0,
+      freezeLimit: 3,
+      remainingFreezes: 0,
+      expiresAt: null,
+      hwid: null,
+      lastLoginAt: null,
+      lastVersion: null,
+      loginCount: 0,
+      createdAt: new Date().toISOString(),
+      serverNow: new Date().toISOString(),
+    };
+  } else {
+    if (overviewQuery.isPending) return <LoadingScreen label="Carregando sua conta..." />;
+    if (
+      overviewQuery.isError ||
+      !overviewData ||
+      (!overviewData.ok && !overviewData.sessionExpired)
+    ) {
+      return (
+        <ErrorScreen
+          message={
+            overviewQuery.isError
+              ? "Verifique sua conexão e tente novamente."
+              : overviewData && !overviewData.ok
+                ? overviewData.message
+                : "Resposta inesperada do servidor."
+          }
+          onRetry={() => void overviewQuery.refetch()}
+        />
+      );
+    }
+    if (!overviewData.ok) return <LoadingScreen label="Redirecionando para o login..." />;
+    account = overviewData.account;
+  }
+  const status = isAdmin
+    ? { label: "Administrador", className: "border-primary/30 bg-primary/10 text-primary" }
+    : statusMeta(account.status);
+  const freezeDots = isAdmin
+    ? []
+    : Array.from({ length: account.freezeLimit }, (_, index) => index < account.freezeCount);
+  const visibleTabs = isAdmin ? TABS.filter((tab) => tab.key !== "resgate") : TABS;
 
   return (
     <div className="min-h-screen">
@@ -390,7 +457,9 @@ function AccountPage() {
               Olá, {account.username}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Gerencie sua licença do Crispy, baixe o executável e acompanhe as novidades.
+              {isAdmin
+                ? "Baixe o executável, acompanhe as novidades e acesse o painel administrativo."
+                : "Gerencie sua licença do Crispy, baixe o executável e acompanhe as novidades."}
             </p>
           </div>
           <Badge className={cn("h-8 w-fit border px-3 text-xs font-bold", status.className)}>
@@ -401,7 +470,7 @@ function AccountPage() {
         <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <nav className="flex gap-2 overflow-x-auto rounded-2xl border bg-card p-2 lg:flex-col lg:overflow-visible lg:p-3">
-              {TABS.map((tab) => {
+              {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.key;
                 return (
@@ -423,343 +492,395 @@ function AccountPage() {
                 );
               })}
             </nav>
-            <div className="mt-4 hidden rounded-2xl border border-sidebar-border bg-sidebar p-4 text-sidebar-foreground lg:block">
-              <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-sidebar-foreground/45">
-                <Clock3 className="size-3.5 text-primary" /> Prazo da licença
+            {isAdmin ? (
+              <div className="mt-4 hidden rounded-2xl border border-sidebar-border bg-sidebar p-4 text-sidebar-foreground lg:block">
+                <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-sidebar-foreground/45">
+                  <ShieldCheck className="size-3.5 text-primary" /> Acesso administrativo
+                </div>
+                <div className="mt-2 break-all text-sm font-bold">{account.username}</div>
+                <Button asChild variant="secondary" size="sm" className="mt-3 h-9 w-full font-bold">
+                  <Link to="/painel">Ir para o painel</Link>
+                </Button>
               </div>
-              <div className="mt-2 text-sm font-bold">
-                {account.expiresAt ? formatDate(account.expiresAt) : "Sem prazo"}
+            ) : (
+              <div className="mt-4 hidden rounded-2xl border border-sidebar-border bg-sidebar p-4 text-sidebar-foreground lg:block">
+                <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-sidebar-foreground/45">
+                  <Clock3 className="size-3.5 text-primary" /> Prazo da licença
+                </div>
+                <div className="mt-2 text-sm font-bold">
+                  {account.expiresAt ? formatDate(account.expiresAt) : "Sem prazo"}
+                </div>
+                <div className="mt-1 text-xs text-sidebar-foreground/55">
+                  {account.isFrozen
+                    ? "Congelada — prazo pausado"
+                    : formatRemaining(account.expiresAt, account.serverNow)}
+                </div>
+                <div className="mt-3 flex items-center gap-1.5">
+                  {freezeDots.map((used, index) => (
+                    <span
+                      key={index}
+                      className={cn(
+                        "h-1.5 flex-1 rounded-full",
+                        used ? "bg-primary" : "bg-sidebar-accent",
+                      )}
+                    />
+                  ))}
+                </div>
+                <div className="mt-2 text-[11px] text-sidebar-foreground/45">
+                  {account.freezeCount} de {account.freezeLimit} congelamentos usados
+                </div>
               </div>
-              <div className="mt-1 text-xs text-sidebar-foreground/55">
-                {account.isFrozen
-                  ? "Congelada — prazo pausado"
-                  : formatRemaining(account.expiresAt, account.serverNow)}
-              </div>
-              <div className="mt-3 flex items-center gap-1.5">
-                {freezeDots.map((used, index) => (
-                  <span
-                    key={index}
-                    className={cn(
-                      "h-1.5 flex-1 rounded-full",
-                      used ? "bg-primary" : "bg-sidebar-accent",
-                    )}
-                  />
-                ))}
-              </div>
-              <div className="mt-2 text-[11px] text-sidebar-foreground/45">
-                {account.freezeCount} de {account.freezeLimit} congelamentos usados
-              </div>
-            </div>
+            )}
           </aside>
 
           <div className="min-w-0">
             {activeTab === "perfil" ? (
-              <div className="space-y-6">
+              isAdmin ? (
                 <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
                     <div className="flex items-center gap-3">
                       <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
-                        <UserRound className="size-5" />
+                        <ShieldCheck className="size-5" />
                       </div>
                       <div>
-                        <h2 className="text-lg font-bold">Informações da licença</h2>
+                        <h2 className="text-lg font-bold">Conta administrativa</h2>
                         <p className="text-xs text-muted-foreground">
-                          Dados vinculados à sua conta Crispy
+                          Acesso de administrador ao Crispy
                         </p>
                       </div>
                     </div>
-                    <Badge
-                      className={cn("border px-2.5 py-0.5 text-[11px] font-bold", status.className)}
-                    >
-                      {status.label}
+                    <Badge className="border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                      Administrador
                     </Badge>
                   </div>
-
-                  {account.status === "expired" ? (
-                    <div className="mx-5 mt-5 flex gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-foreground">
-                      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-                      <div>
-                        Sua licença expirou. Vá até a aba{" "}
-                        <button
-                          type="button"
-                          className="cursor-pointer font-semibold text-primary underline underline-offset-2"
-                          onClick={() => setActiveTab("resgate")}
-                        >
-                          Resgatar key
-                        </button>{" "}
-                        e informe uma key de renovação para voltar a usar o Crispy.
-                      </div>
-                    </div>
-                  ) : null}
-                  {account.isFrozen ? (
-                    <div className="mx-5 mt-5 flex flex-col gap-3 rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex gap-3">
-                        <Snowflake className="mt-0.5 size-4 shrink-0 text-success" />
-                        <div>
-                          Licença congelada desde {formatDate(account.frozenSince, true)}. O prazo
-                          está pausado e o Crispy.exe não consegue entrar até você descongelar.
-                        </div>
-                      </div>
-                      <Button
-                        size="sm"
-                        className="h-9 shrink-0 font-bold"
-                        disabled={unfreezeMutation.isPending}
-                        onClick={() => unfreezeMutation.mutate()}
-                      >
-                        {unfreezeMutation.isPending ? (
-                          <LoaderCircle className="animate-spin" />
-                        ) : (
-                          <Snowflake />
-                        )}
-                        Descongelar
-                      </Button>
-                    </div>
-                  ) : null}
-                  {account.status === "inactive" ? (
-                    <div className="mx-5 mt-5 flex gap-3 rounded-xl border border-border bg-secondary p-4 text-sm text-muted-foreground">
-                      <LockKeyhole className="mt-0.5 size-4 shrink-0" />
-                      Sua conta está desativada. Entre em contato com o suporte para mais
-                      informações.
-                    </div>
-                  ) : null}
-
-                  <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
-                    <InfoTile icon={UserRound} label="Usuário" value={account.username} />
-                    <InfoTile
-                      icon={CalendarDays}
-                      label="Validade"
-                      value={
-                        account.expiresAt ? formatDate(account.expiresAt) : "Sem prazo (vitalícia)"
-                      }
-                    />
-                    <InfoTile
-                      icon={Clock3}
-                      label="Tempo restante"
-                      value={
-                        account.isFrozen
-                          ? "Pausado enquanto congelada"
-                          : formatRemaining(account.expiresAt, account.serverNow)
-                      }
-                    />
-                    <InfoTile
-                      icon={Snowflake}
-                      label="Congelamentos"
-                      value={`${account.freezeCount} de ${account.freezeLimit} usados`}
-                    />
-                    <InfoTile
-                      icon={Monitor}
-                      label="HWID vinculado"
-                      value={account.hwid ?? "Ainda não vinculado"}
-                      mono
-                    />
-                    <InfoTile
-                      icon={ShieldCheck}
-                      label="Último login no cheat"
-                      value={
-                        account.lastLoginAt
-                          ? formatDate(account.lastLoginAt, true)
-                          : "Nenhum login registrado"
-                      }
-                    />
-                    <InfoTile
-                      icon={KeyRound}
-                      label="Total de logins"
-                      value={String(account.loginCount)}
-                    />
-                    <InfoTile
-                      icon={LockKeyhole}
-                      label="Versão usada"
-                      value={account.lastVersion ? `v${account.lastVersion}` : "—"}
-                    />
-                    <InfoTile
-                      icon={CalendarDays}
-                      label="Conta criada em"
-                      value={formatDate(account.createdAt)}
-                    />
+                  <div className="grid gap-4 p-5 sm:grid-cols-2">
+                    <InfoTile icon={UserRound} label="E-mail" value={account.username} />
+                    <InfoTile icon={ShieldCheck} label="Permissão" value="Administrador" />
                   </div>
-                </section>
-
-                <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className="grid size-11 place-items-center rounded-xl bg-success/12 text-success">
-                        <Snowflake className="size-5" />
-                      </div>
-                      <div>
-                        <h2 className="text-lg font-bold">Congelar licença</h2>
-                        <p className="text-xs text-muted-foreground">
-                          Pause o prazo da sua licença quando não estiver usando o Crispy
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      {freezeDots.map((used, index) => (
-                        <span
-                          key={index}
-                          className={cn(
-                            "size-2.5 rounded-full",
-                            used ? "bg-primary" : "border border-border bg-secondary",
-                          )}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                  <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                    Enquanto a licença estiver congelada, o tempo restante não é descontado e o
-                    login no Crispy.exe fica bloqueado. Ao descongelar, todo o tempo que passou
-                    congelada é devolvido ao seu prazo. Você pode fazer isso até{" "}
-                    <strong className="text-foreground">
-                      {account.freezeLimit} vezes por licença
-                    </strong>
-                    ; cada congelamento conta mesmo depois de descongelado.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    {account.isFrozen ? (
-                      <Button
-                        className="h-11 font-bold"
-                        disabled={unfreezeMutation.isPending}
-                        onClick={() => unfreezeMutation.mutate()}
-                      >
-                        {unfreezeMutation.isPending ? (
-                          <LoaderCircle className="animate-spin" />
-                        ) : (
-                          <Snowflake />
-                        )}
-                        Descongelar licença
-                      </Button>
-                    ) : (
-                      <Button
-                        className="h-11 font-bold"
-                        variant={confirmFreeze ? "outline" : "default"}
-                        disabled={
-                          freezeMutation.isPending ||
-                          account.remainingFreezes <= 0 ||
-                          account.status !== "active" ||
-                          !account.expiresAt
-                        }
-                        onClick={() => setConfirmFreeze(true)}
-                      >
-                        <Snowflake /> Congelar licença
-                      </Button>
-                    )}
+                  <div className="flex flex-wrap items-center gap-3 border-t px-5 py-5">
+                    <Button asChild className="h-11 font-bold">
+                      <Link to="/painel">
+                        Abrir painel administrativo <ArrowRight />
+                      </Link>
+                    </Button>
                     <span className="text-xs text-muted-foreground">
-                      {account.isFrozen
-                        ? "A contagem continua pausada até você descongelar."
-                        : account.remainingFreezes > 0
-                          ? `${account.remainingFreezes} ${account.remainingFreezes === 1 ? "congelamento restante" : "congelamentos restantes"}`
-                          : "Limite de 3 congelamentos atingido"}
+                      Conta administrativa sem licença de cliente.
                     </span>
                   </div>
-                  {confirmFreeze && !account.isFrozen ? (
-                    <div className="mt-4 flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        Confirmar congelamento? Isso usa 1 dos seus {account.freezeLimit}{" "}
-                        congelamentos e bloqueia o login no Crispy.exe até você descongelar.
+                </section>
+              ) : (
+                <div className="space-y-6">
+                  <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
+                      <div className="flex items-center gap-3">
+                        <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                          <UserRound className="size-5" />
+                        </div>
+                        <div>
+                          <h2 className="text-lg font-bold">Informações da licença</h2>
+                          <p className="text-xs text-muted-foreground">
+                            Dados vinculados à sua conta Crispy
+                          </p>
+                        </div>
                       </div>
-                      <div className="flex shrink-0 gap-2">
+                      <Badge
+                        className={cn(
+                          "border px-2.5 py-0.5 text-[11px] font-bold",
+                          status.className,
+                        )}
+                      >
+                        {status.label}
+                      </Badge>
+                    </div>
+
+                    {account.status === "expired" ? (
+                      <div className="mx-5 mt-5 flex gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-foreground">
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+                        <div>
+                          Sua licença expirou. Vá até a aba{" "}
+                          <button
+                            type="button"
+                            className="cursor-pointer font-semibold text-primary underline underline-offset-2"
+                            onClick={() => setActiveTab("resgate")}
+                          >
+                            Resgatar key
+                          </button>{" "}
+                          e informe uma key de renovação para voltar a usar o Crispy.
+                        </div>
+                      </div>
+                    ) : null}
+                    {account.isFrozen ? (
+                      <div className="mx-5 mt-5 flex flex-col gap-3 rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-foreground sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex gap-3">
+                          <Snowflake className="mt-0.5 size-4 shrink-0 text-success" />
+                          <div>
+                            Licença congelada desde {formatDate(account.frozenSince, true)}. O prazo
+                            está pausado e o Crispy.exe não consegue entrar até você descongelar.
+                          </div>
+                        </div>
                         <Button
-                          variant="outline"
                           size="sm"
-                          className="h-9"
-                          onClick={() => setConfirmFreeze(false)}
+                          className="h-9 shrink-0 font-bold"
+                          disabled={unfreezeMutation.isPending}
+                          onClick={() => unfreezeMutation.mutate()}
                         >
-                          Cancelar
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="h-9 font-bold"
-                          disabled={freezeMutation.isPending}
-                          onClick={() => freezeMutation.mutate()}
-                        >
-                          {freezeMutation.isPending ? (
+                          {unfreezeMutation.isPending ? (
                             <LoaderCircle className="animate-spin" />
                           ) : (
                             <Snowflake />
                           )}
-                          Confirmar
+                          Descongelar
                         </Button>
                       </div>
-                    </div>
-                  ) : null}
-                </section>
-
-                <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-                  <div className="flex items-center gap-3">
-                    <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
-                      <LockKeyhole className="size-5" />
-                    </div>
-                    <div>
-                      <h2 className="text-lg font-bold">Alterar senha</h2>
-                      <p className="text-xs text-muted-foreground">
-                        A mesma senha usada para entrar no site e no Crispy.exe
-                      </p>
-                    </div>
-                  </div>
-                  <form onSubmit={submitPassword} className="mt-5 grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="account-current-password">Senha atual</Label>
-                      <Input
-                        id="account-current-password"
-                        type="password"
-                        value={currentPassword}
-                        onChange={(event) => setCurrentPassword(event.target.value)}
-                        autoComplete="current-password"
-                        maxLength={256}
-                        required
-                        className="h-11"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="account-new-password">Nova senha</Label>
-                      <Input
-                        id="account-new-password"
-                        type="password"
-                        value={newPassword}
-                        onChange={(event) => setNewPassword(event.target.value)}
-                        autoComplete="new-password"
-                        maxLength={256}
-                        required
-                        className="h-11"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="account-confirm-password">Confirmar nova senha</Label>
-                      <Input
-                        id="account-confirm-password"
-                        type="password"
-                        value={confirmNewPassword}
-                        onChange={(event) => setConfirmNewPassword(event.target.value)}
-                        autoComplete="new-password"
-                        maxLength={256}
-                        required
-                        className="h-11"
-                      />
-                    </div>
-                    {passwordError ? (
-                      <p
-                        role="alert"
-                        className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive sm:col-span-3"
-                      >
-                        {passwordError}
-                      </p>
                     ) : null}
-                    <div className="sm:col-span-3">
-                      <Button
-                        type="submit"
-                        className="h-11 font-bold"
-                        disabled={passwordMutation.isPending}
-                      >
-                        {passwordMutation.isPending ? (
-                          <LoaderCircle className="animate-spin" />
-                        ) : (
-                          <LockKeyhole />
-                        )}
-                        Salvar nova senha
-                      </Button>
+                    {account.status === "inactive" ? (
+                      <div className="mx-5 mt-5 flex gap-3 rounded-xl border border-border bg-secondary p-4 text-sm text-muted-foreground">
+                        <LockKeyhole className="mt-0.5 size-4 shrink-0" />
+                        Sua conta está desativada. Entre em contato com o suporte para mais
+                        informações.
+                      </div>
+                    ) : null}
+
+                    <div className="grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-3">
+                      <InfoTile icon={UserRound} label="Usuário" value={account.username} />
+                      <InfoTile
+                        icon={CalendarDays}
+                        label="Validade"
+                        value={
+                          account.expiresAt
+                            ? formatDate(account.expiresAt)
+                            : "Sem prazo (vitalícia)"
+                        }
+                      />
+                      <InfoTile
+                        icon={Clock3}
+                        label="Tempo restante"
+                        value={
+                          account.isFrozen
+                            ? "Pausado enquanto congelada"
+                            : formatRemaining(account.expiresAt, account.serverNow)
+                        }
+                      />
+                      <InfoTile
+                        icon={Snowflake}
+                        label="Congelamentos"
+                        value={`${account.freezeCount} de ${account.freezeLimit} usados`}
+                      />
+                      <InfoTile
+                        icon={Monitor}
+                        label="HWID vinculado"
+                        value={account.hwid ?? "Ainda não vinculado"}
+                        mono
+                      />
+                      <InfoTile
+                        icon={ShieldCheck}
+                        label="Último login no cheat"
+                        value={
+                          account.lastLoginAt
+                            ? formatDate(account.lastLoginAt, true)
+                            : "Nenhum login registrado"
+                        }
+                      />
+                      <InfoTile
+                        icon={KeyRound}
+                        label="Total de logins"
+                        value={String(account.loginCount)}
+                      />
+                      <InfoTile
+                        icon={LockKeyhole}
+                        label="Versão usada"
+                        value={account.lastVersion ? `v${account.lastVersion}` : "—"}
+                      />
+                      <InfoTile
+                        icon={CalendarDays}
+                        label="Conta criada em"
+                        value={formatDate(account.createdAt)}
+                      />
                     </div>
-                  </form>
-                </section>
-              </div>
+                  </section>
+
+                  <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="grid size-11 place-items-center rounded-xl bg-success/12 text-success">
+                          <Snowflake className="size-5" />
+                        </div>
+                        <div>
+                          <h2 className="text-lg font-bold">Congelar licença</h2>
+                          <p className="text-xs text-muted-foreground">
+                            Pause o prazo da sua licença quando não estiver usando o Crispy
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {freezeDots.map((used, index) => (
+                          <span
+                            key={index}
+                            className={cn(
+                              "size-2.5 rounded-full",
+                              used ? "bg-primary" : "border border-border bg-secondary",
+                            )}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="mt-4 text-sm leading-6 text-muted-foreground">
+                      Enquanto a licença estiver congelada, o tempo restante não é descontado e o
+                      login no Crispy.exe fica bloqueado. Ao descongelar, todo o tempo que passou
+                      congelada é devolvido ao seu prazo. Você pode fazer isso até{" "}
+                      <strong className="text-foreground">
+                        {account.freezeLimit} vezes por licença
+                      </strong>
+                      ; cada congelamento conta mesmo depois de descongelado.
+                    </p>
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      {account.isFrozen ? (
+                        <Button
+                          className="h-11 font-bold"
+                          disabled={unfreezeMutation.isPending}
+                          onClick={() => unfreezeMutation.mutate()}
+                        >
+                          {unfreezeMutation.isPending ? (
+                            <LoaderCircle className="animate-spin" />
+                          ) : (
+                            <Snowflake />
+                          )}
+                          Descongelar licença
+                        </Button>
+                      ) : (
+                        <Button
+                          className="h-11 font-bold"
+                          variant={confirmFreeze ? "outline" : "default"}
+                          disabled={
+                            freezeMutation.isPending ||
+                            account.remainingFreezes <= 0 ||
+                            account.status !== "active" ||
+                            !account.expiresAt
+                          }
+                          onClick={() => setConfirmFreeze(true)}
+                        >
+                          <Snowflake /> Congelar licença
+                        </Button>
+                      )}
+                      <span className="text-xs text-muted-foreground">
+                        {account.isFrozen
+                          ? "A contagem continua pausada até você descongelar."
+                          : account.remainingFreezes > 0
+                            ? `${account.remainingFreezes} ${account.remainingFreezes === 1 ? "congelamento restante" : "congelamentos restantes"}`
+                            : "Limite de 3 congelamentos atingido"}
+                      </span>
+                    </div>
+                    {confirmFreeze && !account.isFrozen ? (
+                      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          Confirmar congelamento? Isso usa 1 dos seus {account.freezeLimit}{" "}
+                          congelamentos e bloqueia o login no Crispy.exe até você descongelar.
+                        </div>
+                        <div className="flex shrink-0 gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-9"
+                            onClick={() => setConfirmFreeze(false)}
+                          >
+                            Cancelar
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="h-9 font-bold"
+                            disabled={freezeMutation.isPending}
+                            onClick={() => freezeMutation.mutate()}
+                          >
+                            {freezeMutation.isPending ? (
+                              <LoaderCircle className="animate-spin" />
+                            ) : (
+                              <Snowflake />
+                            )}
+                            Confirmar
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+                  </section>
+
+                  <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+                    <div className="flex items-center gap-3">
+                      <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                        <LockKeyhole className="size-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold">Alterar senha</h2>
+                        <p className="text-xs text-muted-foreground">
+                          A mesma senha usada para entrar no site e no Crispy.exe
+                        </p>
+                      </div>
+                    </div>
+                    <form onSubmit={submitPassword} className="mt-5 grid gap-4 sm:grid-cols-3">
+                      <div className="space-y-2">
+                        <Label htmlFor="account-current-password">Senha atual</Label>
+                        <Input
+                          id="account-current-password"
+                          type="password"
+                          value={currentPassword}
+                          onChange={(event) => setCurrentPassword(event.target.value)}
+                          autoComplete="current-password"
+                          maxLength={256}
+                          required
+                          className="h-11"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="account-new-password">Nova senha</Label>
+                        <Input
+                          id="account-new-password"
+                          type="password"
+                          value={newPassword}
+                          onChange={(event) => setNewPassword(event.target.value)}
+                          autoComplete="new-password"
+                          maxLength={256}
+                          required
+                          className="h-11"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="account-confirm-password">Confirmar nova senha</Label>
+                        <Input
+                          id="account-confirm-password"
+                          type="password"
+                          value={confirmNewPassword}
+                          onChange={(event) => setConfirmNewPassword(event.target.value)}
+                          autoComplete="new-password"
+                          maxLength={256}
+                          required
+                          className="h-11"
+                        />
+                      </div>
+                      {passwordError ? (
+                        <p
+                          role="alert"
+                          className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive sm:col-span-3"
+                        >
+                          {passwordError}
+                        </p>
+                      ) : null}
+                      <div className="sm:col-span-3">
+                        <Button
+                          type="submit"
+                          className="h-11 font-bold"
+                          disabled={passwordMutation.isPending}
+                        >
+                          {passwordMutation.isPending ? (
+                            <LoaderCircle className="animate-spin" />
+                          ) : (
+                            <LockKeyhole />
+                          )}
+                          Salvar nova senha
+                        </Button>
+                      </div>
+                    </form>
+                  </section>
+                </div>
+              )
             ) : null}
 
             {activeTab === "download" ? (
@@ -933,7 +1054,7 @@ function AccountPage() {
               </div>
             ) : null}
 
-            {activeTab === "resgate" ? (
+            {activeTab === "resgate" && !isAdmin ? (
               <div className="space-y-6">
                 <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
                   <div className="flex items-center gap-3">
