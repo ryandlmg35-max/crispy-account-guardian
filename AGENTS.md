@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- External callers authenticate through TanStack routes under `src/routes/api/public/`; this stack does not deploy Supabase Edge Functions.
+- Crispy license passwords use PBKDF2-SHA256 hashes created only in `*.server.ts`; never expose password hashes in admin DTOs or client queries.
