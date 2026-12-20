@@ -139,3 +139,11 @@
     box-shadow: 0 0 42px oklch(0.66 0.2 258 / 22%);
   }
 }
+
+/* Hide the entire Lovable branding widget (badge container and close button). */
+#lovable-badge,
+#lovable-badge-close {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
