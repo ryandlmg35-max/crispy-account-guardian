@@ -10,13 +10,19 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ConfigurarRouteImport } from './routes/configurar'
 import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as ApiPublicLoginRouteImport } from './routes/api/public/login'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfigurarRoute = ConfigurarRouteImport.update({
@@ -29,6 +35,11 @@ const EntrarRoute = EntrarRouteImport.update({
   path: '/entrar',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
+  id: '/painel',
+  path: '/painel',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPublicLoginRoute = ApiPublicLoginRouteImport.update({
   id: '/api/public/login',
   path: '/api/public/login',
@@ -39,31 +50,43 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/configurar': typeof ConfigurarRoute
   '/entrar': typeof EntrarRoute
+  '/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/configurar': typeof ConfigurarRoute
   '/entrar': typeof EntrarRoute
+  '/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/configurar': typeof ConfigurarRoute
   '/entrar': typeof EntrarRoute
+  '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/configurar' | '/entrar' | '/api/public/login'
+  fullPaths: '/' | '/configurar' | '/entrar' | '/painel' | '/api/public/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/configurar' | '/entrar' | '/api/public/login'
-  id: '__root__' | '/' | '/configurar' | '/entrar' | '/api/public/login'
+  to: '/' | '/configurar' | '/entrar' | '/painel' | '/api/public/login'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/configurar'
+    | '/entrar'
+    | '/_authenticated/painel'
+    | '/api/public/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ConfigurarRoute: typeof ConfigurarRoute
   EntrarRoute: typeof EntrarRoute
   ApiPublicLoginRoute: typeof ApiPublicLoginRoute
@@ -76,6 +99,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configurar': {
@@ -92,6 +122,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EntrarRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/painel': {
+      id: '/_authenticated/painel'
+      path: '/painel'
+      fullPath: '/painel'
+      preLoaderRoute: typeof AuthenticatedPainelRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/login': {
       id: '/api/public/login'
       path: '/api/public/login'
@@ -102,8 +139,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedPainelRoute: AuthenticatedPainelRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ConfigurarRoute: ConfigurarRoute,
   EntrarRoute: EntrarRoute,
   ApiPublicLoginRoute: ApiPublicLoginRoute,

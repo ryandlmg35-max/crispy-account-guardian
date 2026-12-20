@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { requireSupabaseAdmin } from "./auth-middleware";
-import type { ActionResult, DashboardData, LicenseStatusFilter } from "./license-model";
+import type { ActionResult, DashboardData } from "./license-model";
 
 const PAGE_SIZE = 10;
 const LIST_COLUMNS =
@@ -61,42 +61,43 @@ export const getDashboardData = createServerFn({ method: "GET" })
       listQuery = listQuery.ilike("username", `%${escaped}%`);
     }
 
-    const applyStatus = <T extends { eq: Function; or: Function; lte: Function; gt: Function }>(
-      query: T,
-      status: LicenseStatusFilter,
-    ): T => {
-      if (status === "active") {
-        return query.eq("is_active", true).or(`expires_at.is.null,expires_at.gt.${nowIso}`) as T;
-      }
-      if (status === "inactive") return query.eq("is_active", false) as T;
-      if (status === "expired") return query.lte("expires_at", nowIso) as T;
-      if (status === "expiring") {
-        return query
-          .eq("is_active", true)
-          .gt("expires_at", nowIso)
-          .lte("expires_at", weekIso) as T;
-      }
-      return query;
-    };
+    if (data.status === "active") {
+      listQuery = listQuery.eq("is_active", true).or(`expires_at.is.null,expires_at.gt.${nowIso}`);
+    } else if (data.status === "inactive") {
+      listQuery = listQuery.eq("is_active", false);
+    } else if (data.status === "expired") {
+      listQuery = listQuery.lte("expires_at", nowIso);
+    } else if (data.status === "expiring") {
+      listQuery = listQuery
+        .eq("is_active", true)
+        .gt("expires_at", nowIso)
+        .lte("expires_at", weekIso);
+    }
 
-    listQuery = applyStatus(listQuery, data.status);
-
-    const countQuery = (status: LicenseStatusFilter) => {
-      const query = context.supabase
-        .from("license_users")
-        .select("id", { count: "exact", head: true });
-      return applyStatus(query, status);
-    };
+    const countQuery = () => context.supabase
+      .from("license_users")
+      .select("id", { count: "exact", head: true });
 
     const [listResult, totalResult, activeResult, inactiveResult, expiringResult] = await Promise.all([
       listQuery,
-      countQuery("all"),
-      countQuery("active"),
-      countQuery("inactive"),
-      countQuery("expiring"),
+      countQuery(),
+      countQuery().eq("is_active", true).or(`expires_at.is.null,expires_at.gt.${nowIso}`),
+      countQuery().eq("is_active", false),
+      countQuery()
+        .eq("is_active", true)
+        .gt("expires_at", nowIso)
+        .lte("expires_at", weekIso),
     ]);
 
-    if (listResult.error) throw new Error("LICENSES_UNAVAILABLE");
+    if (
+      listResult.error ||
+      totalResult.error ||
+      activeResult.error ||
+      inactiveResult.error ||
+      expiringResult.error
+    ) {
+      throw new Error("LICENSES_UNAVAILABLE");
+    }
 
     return {
       licenses: listResult.data ?? [],

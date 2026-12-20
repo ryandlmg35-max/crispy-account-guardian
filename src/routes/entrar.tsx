@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, LoaderCircle, ShieldCheck } from "lucide-react";
 
@@ -13,16 +13,6 @@ import { getSetupStatus } from "@/lib/auth.functions";
 const setupQuery = { queryKey: ["admin-setup"], queryFn: () => getSetupStatus() };
 
 export const Route = createFileRoute("/entrar")({
-  beforeLoad: async () => {
-    if (typeof window === "undefined") return;
-    const { data } = await supabase.auth.getSession();
-    if (!data.session) return;
-    const { data: isAdmin } = await supabase.rpc("has_role", {
-      _user_id: data.session.user.id,
-      _role: "admin",
-    });
-    if (isAdmin) throw redirect({ to: "/" });
-  },
   loader: ({ context }) => context.queryClient.ensureQueryData(setupQuery),
   head: () => ({
     meta: [
@@ -63,7 +53,7 @@ function LoginPage() {
       setLoading(false);
       return;
     }
-    await navigate({ to: "/" });
+    await navigate({ to: "/painel" });
   };
 
   return (

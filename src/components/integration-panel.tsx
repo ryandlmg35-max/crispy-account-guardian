@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Check, Copy, KeyRound, LockKeyhole } from "lucide-react";
+import { useHydrated } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
 export function IntegrationPanel() {
   const [copied, setCopied] = useState<"url" | "json" | null>(null);
-  const endpoint = `${window.location.origin}/api/public/login`;
+  const hydrated = useHydrated();
+  const origin = hydrated ? window.location.origin : "";
+  const endpoint = `${origin}/api/public/login`;
   const publishableKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
   const requestExample = `POST ${endpoint}\nContent-Type: application/json\napikey: ${publishableKey}\nAuthorization: Bearer ${publishableKey}\n\n{\n  "username": "cliente001",\n  "password": "senha-do-cliente",\n  "hwid": "HWID-DO-COMPUTADOR",\n  "product": "crispy",\n  "version": "1.0"\n}`;
 
