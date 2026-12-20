@@ -31,3 +31,5 @@ use the editor.
 
 - External callers authenticate through TanStack routes under `src/routes/api/public/`; this stack does not deploy Supabase Edge Functions.
 - Crispy license passwords use PBKDF2-SHA256 hashes created only in `*.server.ts`; never expose password hashes in admin DTOs or client queries.
+
+- Derive license PBKDF2-SHA256 keys with the pure-JavaScript @noble/hashes implementation, preserving stored iteration counts; Worker Web Crypto caps PBKDF2 iterations below existing hashes.

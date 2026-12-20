@@ -1,3 +1,6 @@
+import { pbkdf2Async } from "@noble/hashes/pbkdf2.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+
 const ITERATIONS = 210_000;
 const KEY_LENGTH = 32;
 const SALT_LENGTH = 16;
@@ -15,15 +18,11 @@ function fromBase64(value: string): Uint8Array {
 }
 
 async function derive(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
-  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
-    "deriveBits",
-  ]);
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt: salt as BufferSource, iterations },
-    key,
-    KEY_LENGTH * 8,
-  );
-  return new Uint8Array(bits);
+  return pbkdf2Async(sha256, encoder.encode(password), salt, {
+    c: iterations,
+    dkLen: KEY_LENGTH,
+    asyncTick: 10,
+  });
 }
 
 export async function hashPassword(password: string): Promise<string> {
