@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getSetupCreationError } from "./setup-error";
 
 const setupSchema = z.object({
   email: z.string().trim().email().max(255),
@@ -47,7 +48,7 @@ export const setupAdmin = createServerFn({ method: "POST" })
     if (createError || !created.user) {
       return {
         ok: false as const,
-        message: "Não foi possível criar o acesso. Tente outro e-mail.",
+        message: getSetupCreationError(createError?.code),
       };
     }
 

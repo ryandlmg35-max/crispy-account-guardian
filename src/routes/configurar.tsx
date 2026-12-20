@@ -134,7 +134,10 @@ function SetupPage() {
                       autoComplete="new-password"
                       className="h-11"
                     />
-                    <p className="text-xs text-muted-foreground">Use pelo menos 8 caracteres.</p>
+                    <p className="text-xs text-muted-foreground">
+                      Use pelo menos 8 caracteres. Prefira uma senha longa e exclusiva, sem sequências
+                      ou senhas comuns.
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="setup-key">Chave de configuração</Label>
