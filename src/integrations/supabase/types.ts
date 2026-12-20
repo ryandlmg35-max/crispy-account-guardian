@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      license_keys: {
+        Row: {
+          code: string
+          created_at: string
+          duration_days: number
+          expires_at: string | null
+          id: string
+          revoked_at: string | null
+          used_at: string | null
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          created_at?: string
+          duration_days: number
+          expires_at?: string | null
+          id?: string
+          revoked_at?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          duration_days?: number
+          expires_at?: string | null
+          id?: string
+          revoked_at?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "license_keys_used_by_fkey"
+            columns: ["used_by"]
+            isOneToOne: false
+            referencedRelation: "license_users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       license_users: {
         Row: {
           created_at: string
