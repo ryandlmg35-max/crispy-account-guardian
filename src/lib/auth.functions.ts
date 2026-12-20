@@ -8,8 +8,8 @@ const setupSchema = z.object({
 });
 
 async function adminExists(): Promise<boolean> {
-  const { createSupabaseAdmin } = await import("./supabase.server");
-  const admin = createSupabaseAdmin();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin;
   const { count, error } = await admin
     .from("user_roles")
     .select("id", { count: "exact", head: true })
@@ -36,8 +36,8 @@ export const setupAdmin = createServerFn({ method: "POST" })
       return { ok: false as const, message: "O administrador já foi configurado." };
     }
 
-    const { createSupabaseAdmin } = await import("./supabase.server");
-    const admin = createSupabaseAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin;
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email: data.email,
       password: data.password,

@@ -63,9 +63,9 @@ export const Route = createFileRoute("/api/public/login")({
         }
         const input = parsed.data;
 
-        const { createSupabaseAdmin } = await import("@/lib/supabase.server");
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { verifyPassword } = await import("@/lib/password.server");
-        const admin = createSupabaseAdmin();
+        const admin = supabaseAdmin;
         const { data: license, error } = await admin
           .from("license_users")
           .select(
