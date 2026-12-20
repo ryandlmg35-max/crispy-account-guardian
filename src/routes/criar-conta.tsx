@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CheckCircle2, KeyRound, LoaderCircle, UserPlus } from "lucide-react";
+import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
 
 import { CrispyLogo } from "@/components/crispy-logo";
 import { Button } from "@/components/ui/button";
@@ -13,12 +13,12 @@ import { registerWithLicenseKey } from "@/lib/registration.functions";
 export const Route = createFileRoute("/criar-conta")({
   head: () => ({
     meta: [
-      { title: "Criar conta com key | Crispy" },
+      { title: "Criar conta | Crispy" },
       {
         name: "description",
         content: "Ative sua key de licença e crie seu usuário e senha para acessar o Crispy.",
       },
-      { property: "og:title", content: "Criar conta com key | Crispy" },
+      { property: "og:title", content: "Criar conta | Crispy" },
       {
         property: "og:description",
         content: "Ative sua key de licença e crie seu usuário e senha para acessar o Crispy.",
@@ -66,9 +66,7 @@ function CreateAccountPage() {
     setError("");
     if (!licenseKey.trim()) return setError("Informe a key de ativação.");
     if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username.trim())) {
-      return setError(
-        "O usuário deve ter de 2 a 32 caracteres, usando apenas letras, números, ponto, hífen ou sublinhado.",
-      );
+      return setError("Usuário inválido. Use letras, números, ponto, hífen ou sublinhado.");
     }
     if (password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres.");
     if (password !== confirmPassword) return setError("As senhas não são iguais.");
@@ -76,75 +74,43 @@ function CreateAccountPage() {
   };
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="crispy-grid relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute -right-32 top-1/3 size-96 rounded-full border border-primary/15" />
-        <div className="pointer-events-none absolute -right-16 top-[42%] size-64 rounded-full border border-primary/20" />
-        <div className="pointer-events-none absolute -left-24 bottom-24 size-72 rounded-full bg-primary/10 blur-3xl" />
-        <CrispyLogo inverse className="relative" />
-        <div className="relative max-w-xl">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sidebar-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
-            <KeyRound className="size-3.5" /> Ativação de licença
-          </div>
-          <h1 className="text-5xl font-extrabold leading-[1.05] tracking-[-0.045em]">
-            Sua key.
-            <br />
-            <span className="text-primary">Seu acesso.</span>
-          </h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-sidebar-foreground/55">
-            Use a key que você recebeu para criar seu usuário e senha. O acesso começa na ativação e
-            vai até a data de expiração mostrada na confirmação.
-          </p>
+    <main className="relative grid min-h-screen place-items-center overflow-hidden px-5 py-10">
+      <div className="pointer-events-none absolute left-1/2 top-0 h-80 w-[40rem] -translate-x-1/2 rounded-full bg-primary/12 blur-3xl" />
+      <div className="relative w-full max-w-md">
+        <div className="mb-8 flex justify-center">
+          <CrispyLogo />
         </div>
-        <div className="relative font-mono text-[10px] uppercase tracking-[0.2em] text-sidebar-foreground/30">
-          Crispy / Account Guardian / 1.0
-        </div>
-      </section>
 
-      <section className="flex items-center justify-center px-6 py-12 sm:px-12">
-        <div className="w-full max-w-[420px]">
-          <CrispyLogo className="mb-12 lg:hidden" />
+        <div className="rounded-2xl border bg-card p-6 shadow-2xl sm:p-8">
           {created ? (
-            <div className="rounded-2xl border bg-card p-6 text-center shadow-2xl sm:p-8">
+            <div className="text-center">
               <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-success/15 text-success">
                 <CheckCircle2 className="size-7" />
               </div>
-              <h2 className="mt-5 text-2xl font-bold tracking-tight">Conta criada com sucesso</h2>
-              <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Abra o Crispy e faça login com o usuário <strong>{created.username}</strong> e a
-                senha que você acabou de cadastrar.
+              <h1 className="mt-5 text-2xl font-bold tracking-tight">Conta criada</h1>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Entre no Crispy com o usuário{" "}
+                <strong className="text-foreground">{created.username}</strong> e sua senha.
               </p>
-              <div className="mt-5 rounded-xl border bg-muted/40 p-4 text-left text-sm">
+              <div className="mt-5 rounded-xl border bg-muted/40 p-4 text-left">
                 <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-                  Acesso válido até
+                  Válida até
                 </div>
-                <div className="mt-1 font-bold text-foreground">
-                  {formatExpiration(created.expiresAt)}
-                </div>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  Acesse também a área do cliente para baixar o Crispy.exe, acompanhar as novidades
-                  e renovar sua licença quando precisar.
-                </p>
+                <div className="mt-1 text-sm font-bold">{formatExpiration(created.expiresAt)}</div>
               </div>
-              <Link
-                to="/entrar"
-                className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4"
-              >
-                Ir para o login
-              </Link>
+              <Button asChild className="mt-6 h-12 w-full font-bold">
+                <Link to="/entrar">
+                  Ir para o login <ArrowRight />
+                </Link>
+              </Button>
             </div>
           ) : (
             <>
-              <div className="mb-8">
-                <p className="mb-2 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
-                  <UserPlus className="size-3.5" /> Criar conta
-                </p>
-                <h2 className="text-3xl font-bold tracking-[-0.035em]">Ative sua key de acesso</h2>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Informe a key recebida e escolha o usuário e a senha que você usará no Crispy.
-                </p>
-              </div>
-              <form onSubmit={submit} className="space-y-5">
+              <h1 className="text-2xl font-bold tracking-[-0.03em]">Criar conta</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Ative sua key para criar seu acesso.
+              </p>
+              <form onSubmit={submit} className="mt-6 space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="activation-key">Key de ativação</Label>
                   <Input
@@ -159,20 +125,17 @@ function CreateAccountPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-username">Nome de usuário</Label>
+                  <Label htmlFor="create-username">Usuário</Label>
                   <Input
                     id="create-username"
                     value={username}
                     onChange={(event) => setUsername(event.target.value)}
-                    placeholder="Ex.: cliente001"
+                    placeholder="Seu nome de usuário"
                     maxLength={32}
                     autoComplete="username"
                     required
                     className="h-12"
                   />
-                  <p className="text-xs text-muted-foreground">
-                    De 2 a 32 caracteres: letras, números, ponto, hífen ou sublinhado.
-                  </p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="create-password">Senha</Label>
@@ -216,31 +179,25 @@ function CreateAccountPage() {
                   className="h-12 w-full font-bold"
                 >
                   {createAccount.isPending ? <LoaderCircle className="animate-spin" /> : null}
-                  Criar minha conta {!createAccount.isPending ? <ArrowRight /> : null}
+                  Criar conta {!createAccount.isPending ? <ArrowRight /> : null}
                 </Button>
               </form>
-              <p className="mt-8 text-center text-sm text-muted-foreground">
-                Já tem conta?{" "}
-                <Link
-                  to="/entrar"
-                  className="font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4"
-                >
-                  Entrar na área do cliente
-                </Link>
-              </p>
-              <p className="mt-3 text-center text-xs text-muted-foreground/80">
-                É administrador?{" "}
-                <Link
-                  to="/admin"
-                  className="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-4"
-                >
-                  Acessar painel administrativo
-                </Link>
-              </p>
             </>
           )}
         </div>
-      </section>
+
+        {!created ? (
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Já tem conta?{" "}
+            <Link
+              to="/entrar"
+              className="font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4"
+            >
+              Entrar
+            </Link>
+          </p>
+        ) : null}
+      </div>
     </main>
   );
 }
