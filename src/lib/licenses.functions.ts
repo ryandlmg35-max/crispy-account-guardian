@@ -29,14 +29,15 @@ const createSchema = z.object({
 const updateSchema = z.object({
   id: z.string().uuid(),
   ...licenseFields,
-  password: z.string().max(256).optional(),
+  password: z.string().min(6).max(256).optional(),
 });
 
 const idSchema = z.object({ id: z.string().uuid() });
 const activeSchema = idSchema.extend({ active: z.boolean() });
 
 function writeError(error: { code?: string } | null): ActionResult {
-  if (error?.code === "23505") return { ok: false, message: "Este nome de usuário já está cadastrado." };
+  if (error?.code === "23505")
+    return { ok: false, message: "Este nome de usuário já está cadastrado." };
   return { ok: false, message: "Não foi possível salvar. Revise os dados e tente novamente." };
 }
 
@@ -74,20 +75,17 @@ export const getDashboardData = createServerFn({ method: "GET" })
         .lte("expires_at", weekIso);
     }
 
-    const countQuery = () => context.supabase
-      .from("license_users")
-      .select("id", { count: "exact", head: true });
+    const countQuery = () =>
+      context.supabase.from("license_users").select("id", { count: "exact", head: true });
 
-    const [listResult, totalResult, activeResult, inactiveResult, expiringResult] = await Promise.all([
-      listQuery,
-      countQuery(),
-      countQuery().eq("is_active", true).or(`expires_at.is.null,expires_at.gt.${nowIso}`),
-      countQuery().eq("is_active", false),
-      countQuery()
-        .eq("is_active", true)
-        .gt("expires_at", nowIso)
-        .lte("expires_at", weekIso),
-    ]);
+    const [listResult, totalResult, activeResult, inactiveResult, expiringResult] =
+      await Promise.all([
+        listQuery,
+        countQuery(),
+        countQuery().eq("is_active", true).or(`expires_at.is.null,expires_at.gt.${nowIso}`),
+        countQuery().eq("is_active", false),
+        countQuery().eq("is_active", true).gt("expires_at", nowIso).lte("expires_at", weekIso),
+      ]);
 
     if (
       listResult.error ||

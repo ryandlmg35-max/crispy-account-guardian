@@ -34,11 +34,7 @@ function hasValidApiKey(request: Request): boolean {
   );
   const apiKey = request.headers.get("apikey");
   const authorization = request.headers.get("Authorization");
-  return Boolean(
-    apiKey &&
-      acceptedKeys.has(apiKey) &&
-      authorization === `Bearer ${apiKey}`,
-  );
+  return Boolean(apiKey && acceptedKeys.has(apiKey) && authorization === `Bearer ${apiKey}`);
 }
 
 export const Route = createFileRoute("/api/public/login")({
@@ -68,14 +64,13 @@ export const Route = createFileRoute("/api/public/login")({
         const admin = supabaseAdmin;
         const { data: license, error } = await admin
           .from("license_users")
-          .select(
-            "id, password_hash, hwid, is_active, expires_at, login_count",
-          )
+          .select("id, password_hash, hwid, is_active, expires_at, login_count")
           .eq("product", input.product)
           .eq("username_normalized", input.username.toLowerCase())
           .maybeSingle();
 
-        if (error) return json({ success: false, message: "Serviço temporariamente indisponível." }, 503);
+        if (error)
+          return json({ success: false, message: "Serviço temporariamente indisponível." }, 503);
         if (!license || !(await verifyPassword(input.password, license.password_hash))) {
           return json({ success: false, message: "Usuário ou senha inválidos." });
         }
@@ -98,9 +93,13 @@ export const Route = createFileRoute("/api/public/login")({
         const { data: updated, error: updateError } = await updateQuery
           .select("hwid")
           .maybeSingle();
-        if (updateError) return json({ success: false, message: "Não foi possível validar o login." }, 503);
+        if (updateError)
+          return json({ success: false, message: "Não foi possível validar o login." }, 503);
         if (!updated || updated.hwid !== input.hwid) {
-          return json({ success: false, message: "HWID não autorizado. Solicite a liberação deste computador." });
+          return json({
+            success: false,
+            message: "HWID não autorizado. Solicite a liberação deste computador.",
+          });
         }
 
         return json({ success: true, message: "Login validado." });

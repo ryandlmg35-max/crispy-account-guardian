@@ -61,7 +61,9 @@ export function LicenseFormDialog({
     },
     onSuccess: () => {
       toast.success(license ? "Usuário atualizado." : "Usuário cadastrado.", {
-        description: license ? "As regras de acesso já foram atualizadas." : "O primeiro login válido vinculará o HWID.",
+        description: license
+          ? "As regras de acesso já foram atualizadas."
+          : "O primeiro login válido vinculará o HWID.",
       });
       onSaved();
       onClose();
@@ -73,8 +75,10 @@ export function LicenseFormDialog({
     event.preventDefault();
     setError("");
     if (!username.trim()) return setError("Informe o nome de usuário.");
-    if (!license && password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres.");
-    if (password && password.length < 6) return setError("A nova senha deve ter pelo menos 6 caracteres.");
+    if (!license && password.length < 6)
+      return setError("A senha deve ter pelo menos 6 caracteres.");
+    if (password && password.length < 6)
+      return setError("A nova senha deve ter pelo menos 6 caracteres.");
     save.mutate();
   };
 
@@ -83,12 +87,16 @@ export function LicenseFormDialog({
       <DialogContent className="max-h-[92vh] overflow-y-auto rounded-2xl border-border/70 p-0 sm:max-w-[520px]">
         <form onSubmit={submit}>
           <DialogHeader className="border-b px-6 py-6 text-left">
-            <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">Controle de acesso</div>
+            <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-primary">
+              Controle de acesso
+            </div>
             <DialogTitle className="text-2xl tracking-tight">
               {license ? "Editar usuário" : "Novo usuário"}
             </DialogTitle>
             <DialogDescription>
-              {license ? "Atualize as credenciais ou a validade da licença." : "Cadastre uma licença para liberar o acesso no Crispy."}
+              {license
+                ? "Atualize as credenciais ou a validade da licença."
+                : "Cadastre uma licença para liberar o acesso no Crispy."}
             </DialogDescription>
           </DialogHeader>
 
@@ -107,7 +115,9 @@ export function LicenseFormDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="license-password">{license ? "Nova senha (opcional)" : "Senha"}</Label>
+              <Label htmlFor="license-password">
+                {license ? "Nova senha (opcional)" : "Senha"}
+              </Label>
               <Input
                 id="license-password"
                 type="password"
@@ -128,20 +138,36 @@ export function LicenseFormDialog({
                 onChange={(event) => setExpiresOn(event.target.value)}
                 className="h-11"
               />
-              <p className="text-xs text-muted-foreground">Deixe em branco para uma licença sem validade. O acesso vale até o fim do dia escolhido.</p>
+              <p className="text-xs text-muted-foreground">
+                Deixe em branco para uma licença sem validade. O acesso vale até o fim do dia
+                escolhido.
+              </p>
             </div>
             <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/40 p-4">
               <div>
-                <Label htmlFor="license-active" className="font-semibold">Conta ativa</Label>
-                <p className="mt-1 text-xs text-muted-foreground">Contas desativadas não passam no login.</p>
+                <Label htmlFor="license-active" className="font-semibold">
+                  Conta ativa
+                </Label>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Contas desativadas não passam no login.
+                </p>
               </div>
               <Switch id="license-active" checked={isActive} onCheckedChange={setIsActive} />
             </div>
-            {error ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p> : null}
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            ) : null}
           </div>
 
           <DialogFooter className="gap-2 border-t bg-muted/30 px-6 py-4">
-            <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>
+              Cancelar
+            </Button>
             <Button type="submit" disabled={save.isPending} className="min-w-32 font-bold">
               {save.isPending ? <LoaderCircle className="animate-spin" /> : null}
               {license ? "Salvar alterações" : "Cadastrar usuário"}

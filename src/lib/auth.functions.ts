@@ -45,7 +45,10 @@ export const setupAdmin = createServerFn({ method: "POST" })
     });
 
     if (createError || !created.user) {
-      return { ok: false as const, message: "Não foi possível criar o acesso. Tente outro e-mail." };
+      return {
+        ok: false as const,
+        message: "Não foi possível criar o acesso. Tente outro e-mail.",
+      };
     }
 
     const { error: roleError } = await admin.from("user_roles").insert({

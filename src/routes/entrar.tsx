@@ -17,9 +17,15 @@ export const Route = createFileRoute("/entrar")({
   head: () => ({
     meta: [
       { title: "Entrar | Crispy License Control" },
-      { name: "description", content: "Acesso seguro ao painel administrativo de licenças do Crispy." },
+      {
+        name: "description",
+        content: "Acesso seguro ao painel administrativo de licenças do Crispy.",
+      },
       { property: "og:title", content: "Entrar | Crispy License Control" },
-      { property: "og:description", content: "Acesso seguro ao painel administrativo de licenças do Crispy." },
+      {
+        property: "og:description",
+        content: "Acesso seguro ao painel administrativo de licenças do Crispy.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex, nofollow" },
@@ -40,13 +46,19 @@ function LoginPage() {
     event.preventDefault();
     setError("");
     setLoading(true);
-    const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
     if (signInError || !data.user) {
       setError("E-mail ou senha inválidos.");
       setLoading(false);
       return;
     }
-    const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
+    const { data: isAdmin } = await supabase.rpc("has_role", {
+      _user_id: data.user.id,
+      _role: "admin",
+    });
     if (!isAdmin) {
       await supabase.auth.signOut();
       setError("Esta conta não tem permissão de administrador.");
@@ -66,37 +78,82 @@ function LoginPage() {
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sidebar-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
             <ShieldCheck className="size-3.5" /> Acesso administrativo
           </div>
-          <h1 className="text-5xl font-extrabold leading-[1.05] tracking-[-0.045em]">Suas licenças.<br /><span className="text-primary">Sob controle.</span></h1>
-          <p className="mt-6 max-w-md text-base leading-7 text-sidebar-foreground/55">Gerencie usuários, dispositivos e validade do Crispy em um único lugar seguro.</p>
+          <h1 className="text-5xl font-extrabold leading-[1.05] tracking-[-0.045em]">
+            Suas licenças.
+            <br />
+            <span className="text-primary">Sob controle.</span>
+          </h1>
+          <p className="mt-6 max-w-md text-base leading-7 text-sidebar-foreground/55">
+            Gerencie usuários, dispositivos e validade do Crispy em um único lugar seguro.
+          </p>
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-sidebar-foreground/30">Crispy / License Control / 1.0</div>
+        <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-sidebar-foreground/30">
+          Crispy / License Control / 1.0
+        </div>
       </section>
 
       <section className="flex items-center justify-center bg-background px-6 py-12 sm:px-12">
         <div className="w-full max-w-[420px]">
           <CrispyLogo className="mb-12 lg:hidden" />
           <div className="mb-8">
-            <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">Painel do administrador</p>
+            <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+              Painel do administrador
+            </p>
             <h2 className="text-3xl font-bold tracking-[-0.035em]">Bem-vindo de volta</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Entre com seu e-mail e senha para continuar.</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Entre com seu e-mail e senha para continuar.
+            </p>
           </div>
           <form onSubmit={submit} className="space-y-5">
             <div className="space-y-2">
               <Label htmlFor="admin-email">E-mail</Label>
-              <Input id="admin-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="voce@exemplo.com" autoComplete="email" required className="h-12" />
+              <Input
+                id="admin-email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="voce@exemplo.com"
+                autoComplete="email"
+                required
+                className="h-12"
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="admin-password">Senha</Label>
-              <Input id="admin-password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Sua senha" autoComplete="current-password" required className="h-12" />
+              <Input
+                id="admin-password"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Sua senha"
+                autoComplete="current-password"
+                required
+                className="h-12"
+              />
             </div>
-            {error ? <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{error}</p> : null}
+            {error ? (
+              <p
+                role="alert"
+                className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            ) : null}
             <Button type="submit" disabled={loading} className="h-12 w-full font-bold">
               {loading ? <LoaderCircle className="animate-spin" /> : null}
               Entrar no painel {!loading ? <ArrowRight /> : null}
             </Button>
           </form>
           {!setup.hasAdmin ? (
-            <p className="mt-8 text-center text-sm text-muted-foreground">Primeiro acesso? <Link to="/configurar" className="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-4">Configurar administrador</Link></p>
+            <p className="mt-8 text-center text-sm text-muted-foreground">
+              Primeiro acesso?{" "}
+              <Link
+                to="/configurar"
+                className="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-4"
+              >
+                Configurar administrador
+              </Link>
+            </p>
           ) : null}
         </div>
       </section>
