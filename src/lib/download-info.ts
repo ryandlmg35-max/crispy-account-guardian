@@ -3,7 +3,7 @@ export const CHEAT_DOWNLOAD = {
   href: "/downloads/Crispy.exe",
   version: "1.0",
   sizeLabel: "13,1 MB",
-  sizeBytes: 13725184,
-  sha256: "e1be3b76362509160c21d64a6a3e235e91054e448b3779e0e2ceb2d243cd4b1a",
+  sizeBytes: 13725696,
+  sha256: "f812998985a3bc74c8dfda5968619180aabc052e98805c89ba00e091e271a6b0",
   updatedAt: "2026-12-20",
 };
