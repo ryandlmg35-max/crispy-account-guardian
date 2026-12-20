@@ -135,8 +135,8 @@ function SetupPage() {
                       className="h-11"
                     />
                     <p className="text-xs text-muted-foreground">
-                      Use pelo menos 8 caracteres. Prefira uma senha longa e exclusiva, sem sequências
-                      ou senhas comuns.
+                      Use pelo menos 8 caracteres. Prefira uma senha longa e exclusiva, sem
+                      sequências ou senhas comuns.
                     </p>
                   </div>
                   <div className="space-y-2">
