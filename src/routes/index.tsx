@@ -6,12 +6,15 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "Crispy License Control" },
-      { name: "description", content: "Acesso ao painel administrativo de licenças do Crispy." },
-      { property: "og:title", content: "Crispy License Control" },
+      { title: "Crispy | Account Guardian" },
+      {
+        name: "description",
+        content: "Área do cliente e acesso ao Crispy Account Guardian.",
+      },
+      { property: "og:title", content: "Crispy | Account Guardian" },
       {
         property: "og:description",
-        content: "Acesso ao painel administrativo de licenças do Crispy.",
+        content: "Área do cliente e acesso ao Crispy Account Guardian.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

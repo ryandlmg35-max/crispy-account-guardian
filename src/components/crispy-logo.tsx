@@ -9,18 +9,13 @@ export function CrispyLogo({
 }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary shadow-[0_8px_30px_oklch(0.87_0.2_125_/_0.16)]">
-        <svg viewBox="0 0 32 32" className="size-6" aria-hidden="true">
-          <path
-            d="M23.7 9.2a10 10 0 1 0 0 13.6"
-            fill="none"
-            stroke="oklch(0.21 0.035 165)"
-            strokeWidth="5"
-            strokeLinecap="square"
-          />
-          <path d="M18 13h8v6h-8z" fill="oklch(0.21 0.035 165)" />
-        </svg>
-      </div>
+      <img
+        src="/crispy-logo.png"
+        alt="Logo Crispy"
+        width={40}
+        height={40}
+        className="size-10 shrink-0 rounded-xl shadow-[0_0_24px_oklch(0.66_0.2_258_/_0.35)]"
+      />
       <div className="leading-none">
         <div
           className={cn(
@@ -28,15 +23,15 @@ export function CrispyLogo({
             inverse ? "text-sidebar-foreground" : "text-foreground",
           )}
         >
-          crispy<span className="text-primary">.</span>
+          Crispy<span className="text-primary">.</span>
         </div>
         <div
           className={cn(
             "mt-1 font-mono text-[9px] uppercase tracking-[0.24em]",
-            inverse ? "text-sidebar-foreground/45" : "text-muted-foreground",
+            inverse ? "text-sidebar-foreground/50" : "text-muted-foreground",
           )}
         >
-          license control
+          account guardian
         </div>
       </div>
     </div>

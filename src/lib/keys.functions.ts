@@ -55,6 +55,7 @@ export const getKeysDashboardData = createServerFn({ method: "GET" })
       .select("id, code, duration_days, expires_at, used_at, used_by, revoked_at, created_at", {
         count: "exact",
       })
+      .not("code", "ilike", "FRZ-%")
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
@@ -77,7 +78,10 @@ export const getKeysDashboardData = createServerFn({ method: "GET" })
       listQuery = listQuery.not("revoked_at", "is", null);
     }
 
-    const countQuery = () => licenseKeysTable<null>().select("id", { count: "exact", head: true });
+    const countQuery = () =>
+      licenseKeysTable<null>()
+        .select("id", { count: "exact", head: true })
+        .not("code", "ilike", "FRZ-%");
 
     const [listResult, totalResult, availableResult, usedResult, expiredResult, revokedResult] =
       await Promise.all([

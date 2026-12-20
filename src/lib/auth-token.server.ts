@@ -230,16 +230,21 @@ export async function issueAuthToken(input: {
   licenseId: string;
   username: string;
   hwid: string;
+  ttlSeconds?: number;
 }): Promise<{ token: string; expiresAt: number }> {
   const material = await getSigningMaterial();
   const now = Math.floor(Date.now() / 1000);
+  const requestedTtl = input.ttlSeconds ?? TOKEN_TTL_SECONDS;
+  const ttlSeconds = Number.isFinite(requestedTtl)
+    ? Math.min(Math.max(Math.floor(requestedTtl), 1), 30 * 24 * 60 * 60)
+    : TOKEN_TTL_SECONDS;
   const payload: AuthTokenPayload = {
     sub: input.licenseId,
     usr: input.username,
     hwid: input.hwid,
     prd: "crispy",
     iat: now,
-    exp: now + TOKEN_TTL_SECONDS,
+    exp: now + ttlSeconds,
     jti: randomHex(16),
   };
   const payloadPart = base64UrlEncode(encoder.encode(JSON.stringify(payload)));

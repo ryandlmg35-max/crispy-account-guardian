@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
+import { WEB_SESSION_HWID } from "@/lib/account-model";
 import { getLicenseAccessError } from "@/lib/crispy-login";
 import { hasValidPublicApiKey, publicCorsHeaders, publicJson } from "@/lib/public-auth.server";
 
@@ -37,8 +38,16 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
         const input = parsed.data;
 
         const payload = await verifyAuthToken(input.token);
-        if (!payload || payload.hwid !== input.hwid || payload.prd !== "crispy") {
+        if (
+          !payload ||
+          payload.hwid !== input.hwid ||
+          payload.prd !== "crispy" ||
+          payload.hwid === WEB_SESSION_HWID
+        ) {
           return publicJson({ success: false, message: "Sessão inválida." }, 401);
+        }
+        if (payload.exp + 300 < Math.floor(Date.now() / 1000)) {
+          return publicJson({ success: false, message: "Sessão expirada." }, 401);
         }
 
         try {
@@ -58,6 +67,24 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
           }
           if (!license) {
             return publicJson({ success: false, message: "Sessão inválida." }, 401);
+          }
+
+          if (!license.is_active) {
+            return publicJson(
+              { success: false, message: "Conta desativada. Entre em contato com o suporte." },
+              403,
+            );
+          }
+          const { isLicenseFrozen } = await import("@/lib/account.server");
+          if (await isLicenseFrozen(license.id)) {
+            return publicJson(
+              {
+                success: false,
+                message:
+                  "Licença congelada. Descongele sua licença no site para voltar a usar o Crispy.",
+              },
+              403,
+            );
           }
 
           const now = new Date();

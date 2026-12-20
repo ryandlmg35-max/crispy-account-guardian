@@ -1,0 +1,438 @@
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import {
+  FREEZE_LIMIT,
+  FREEZE_LEDGER_PREFIX,
+  WEB_SESSION_HWID,
+  WEB_SESSION_TTL_SECONDS,
+  computeRedeemedExpiry,
+  computeUnfrozenExpiry,
+  deriveAccountStatus,
+  freezeLedgerCode,
+  type AccountActionResult,
+  type AccountOverview,
+  type AccountOverviewResult,
+  type ClientLoginResult,
+} from "@/lib/account-model";
+import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
+import { normalizeLicenseKey } from "@/lib/license-key-model";
+import { licenseKeysTable, type LicenseKeyRow } from "@/lib/license-keys.server";
+import { hashPassword, verifyPassword } from "@/lib/password.server";
+
+const KEY_COLUMNS = "id, code, duration_days, expires_at, used_at, used_by, revoked_at, created_at";
+const LICENSE_COLUMNS =
+  "id, username, username_normalized, password_hash, product, hwid, is_active, expires_at, last_login_at, last_version, login_count, created_at, updated_at";
+
+type LicenseUserRow = {
+  id: string;
+  username: string;
+  username_normalized: string;
+  password_hash: string;
+  product: string;
+  hwid: string | null;
+  is_active: boolean;
+  expires_at: string | null;
+  last_login_at: string | null;
+  last_version: string | null;
+  login_count: number;
+  created_at: string;
+  updated_at: string;
+};
+
+type QueryError = { code?: string; message?: string } | null;
+
+async function loadLicenseById(
+  licenseId: string,
+): Promise<{ row: LicenseUserRow | null; error: QueryError }> {
+  const { data, error } = await supabaseAdmin
+    .from("license_users")
+    .select(LICENSE_COLUMNS)
+    .eq("id", licenseId)
+    .eq("product", "crispy")
+    .maybeSingle();
+  return { row: (data as LicenseUserRow | null) ?? null, error };
+}
+
+async function loadLicenseByUsername(
+  username: string,
+): Promise<{ row: LicenseUserRow | null; error: QueryError }> {
+  const { data, error } = await supabaseAdmin
+    .from("license_users")
+    .select(LICENSE_COLUMNS)
+    .eq("product", "crispy")
+    .eq("username_normalized", username.toLowerCase())
+    .maybeSingle();
+  return { row: (data as LicenseUserRow | null) ?? null, error };
+}
+
+function freezePattern(licenseId: string): string {
+  return `${FREEZE_LEDGER_PREFIX}${licenseId}-%`;
+}
+
+async function getActiveFreezeRow(licenseId: string): Promise<LicenseKeyRow | null> {
+  const { data, error } = await licenseKeysTable<LicenseKeyRow[]>()
+    .select(KEY_COLUMNS)
+    .ilike("code", freezePattern(licenseId))
+    .is("revoked_at", null)
+    .not("used_at", "is", null)
+    .order("created_at", { ascending: false })
+    .range(0, 0);
+  if (error) throw new Error("ACCOUNT_UNAVAILABLE");
+  return Array.isArray(data) ? (data[0] ?? null) : null;
+}
+
+async function countFreezeRows(licenseId: string): Promise<number> {
+  const { count, error } = await licenseKeysTable<null>()
+    .select("id", { count: "exact", head: true })
+    .ilike("code", freezePattern(licenseId));
+  if (error) throw new Error("ACCOUNT_UNAVAILABLE");
+  return count ?? 0;
+}
+
+export async function isLicenseFrozen(licenseId: string): Promise<boolean> {
+  return (await getActiveFreezeRow(licenseId)) !== null;
+}
+
+export async function performClientLogin(
+  usernameInput: string,
+  password: string,
+): Promise<ClientLoginResult> {
+  const username = usernameInput.trim();
+  if (!username || !password) {
+    return { ok: false, message: "Informe usuário e senha." };
+  }
+  try {
+    const { row: license, error } = await loadLicenseByUsername(username);
+    if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!license || !(await verifyPassword(password, license.password_hash))) {
+      return { ok: false, message: "Usuário ou senha inválidos." };
+    }
+    if (!license.is_active) {
+      return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
+    }
+    const { token, expiresAt } = await issueAuthToken({
+      licenseId: license.id,
+      username: license.username,
+      hwid: WEB_SESSION_HWID,
+      ttlSeconds: WEB_SESSION_TTL_SECONDS,
+    });
+    return { ok: true, token, expiresAt, username: license.username };
+  } catch {
+    return { ok: false, message: "Serviço temporariamente indisponível." };
+  }
+}
+
+type WebSession = {
+  licenseId: string;
+  username: string;
+};
+
+async function verifyWebSession(
+  token: string,
+): Promise<
+  { ok: true; session: WebSession; license: LicenseUserRow } | { ok: false; message: string }
+> {
+  const payload = await verifyAuthToken(token);
+  if (!payload || payload.hwid !== WEB_SESSION_HWID || payload.prd !== "crispy") {
+    return { ok: false, message: "Sessão inválida. Entre novamente." };
+  }
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (payload.exp <= nowSeconds) {
+    return { ok: false, message: "Sessão expirada. Entre novamente." };
+  }
+  try {
+    const { row: license, error } = await loadLicenseById(payload.sub);
+    if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!license) return { ok: false, message: "Sessão inválida. Entre novamente." };
+    if (!license.is_active) {
+      return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
+    }
+    return {
+      ok: true,
+      session: { licenseId: license.id, username: license.username },
+      license,
+    };
+  } catch {
+    return { ok: false, message: "Serviço temporariamente indisponível." };
+  }
+}
+
+async function buildOverview(license: LicenseUserRow): Promise<AccountOverview> {
+  const [freezeCount, activeFreeze] = await Promise.all([
+    countFreezeRows(license.id),
+    getActiveFreezeRow(license.id),
+  ]);
+  const now = new Date();
+  const isFrozen = activeFreeze !== null;
+  const status = deriveAccountStatus(
+    { is_active: license.is_active, expires_at: license.expires_at, frozen: isFrozen },
+    now,
+  );
+  return {
+    username: license.username,
+    product: license.product,
+    status,
+    isActive: license.is_active,
+    isFrozen,
+    isExpired: Boolean(license.expires_at && Date.parse(license.expires_at) <= now.getTime()),
+    frozenSince: activeFreeze ? (activeFreeze.used_at ?? activeFreeze.created_at) : null,
+    freezeCount,
+    freezeLimit: FREEZE_LIMIT,
+    remainingFreezes: Math.max(0, FREEZE_LIMIT - freezeCount),
+    expiresAt: license.expires_at,
+    hwid: license.hwid,
+    lastLoginAt: license.last_login_at,
+    lastVersion: license.last_version,
+    loginCount: license.login_count,
+    createdAt: license.created_at,
+    serverNow: now.toISOString(),
+  };
+}
+
+export async function getAccountOverviewByToken(token: string): Promise<AccountOverviewResult> {
+  const verified = await verifyWebSession(token);
+  if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
+  try {
+    const { row: license, error } = await loadLicenseById(verified.session.licenseId);
+    if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!license)
+      return { ok: false, message: "Sessão inválida. Entre novamente.", sessionExpired: true };
+    const account = await buildOverview(license);
+    return { ok: true, account };
+  } catch {
+    return { ok: false, message: "Não foi possível carregar sua conta agora. Tente novamente." };
+  }
+}
+
+export async function changeAccountPasswordByToken(
+  token: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<AccountActionResult> {
+  const verified = await verifyWebSession(token);
+  if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
+  if (newPassword.length < 6 || newPassword.length > 256) {
+    return { ok: false, message: "A nova senha deve ter entre 6 e 256 caracteres." };
+  }
+  if (currentPassword === newPassword) {
+    return { ok: false, message: "A nova senha precisa ser diferente da senha atual." };
+  }
+  try {
+    const { row: license, error } = await loadLicenseById(verified.session.licenseId);
+    if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!license)
+      return { ok: false, message: "Sessão inválida. Entre novamente.", sessionExpired: true };
+    if (!(await verifyPassword(currentPassword, license.password_hash))) {
+      return { ok: false, message: "Senha atual incorreta." };
+    }
+    const passwordHash = await hashPassword(newPassword);
+    const { error: updateError } = await supabaseAdmin
+      .from("license_users")
+      .update({ password_hash: passwordHash, updated_at: new Date().toISOString() })
+      .eq("id", license.id);
+    if (updateError)
+      return { ok: false, message: "Não foi possível alterar a senha. Tente novamente." };
+    return { ok: true, message: "Senha alterada com sucesso." };
+  } catch {
+    return { ok: false, message: "Não foi possível alterar a senha. Tente novamente." };
+  }
+}
+
+export async function redeemAccountKeyByToken(
+  token: string,
+  rawKey: string,
+): Promise<AccountActionResult> {
+  const verified = await verifyWebSession(token);
+  if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
+  const normalizedKey = normalizeLicenseKey(rawKey.trim());
+  if (!normalizedKey || normalizedKey.length < 8 || normalizedKey.length > 64) {
+    return { ok: false, message: "Informe uma key válida no formato CRISPY-XXXX-XXXX-XXXX." };
+  }
+  try {
+    const keyResult = await licenseKeysTable<LicenseKeyRow>()
+      .select(KEY_COLUMNS)
+      .eq("code", normalizedKey)
+      .maybeSingle();
+    if (keyResult.error) return { ok: false, message: "Serviço temporariamente indisponível." };
+    const licenseKey = keyResult.data;
+    if (!licenseKey || licenseKey.code.startsWith(FREEZE_LEDGER_PREFIX)) {
+      return { ok: false, message: "Key inválida ou não encontrada." };
+    }
+    if (licenseKey.revoked_at) return { ok: false, message: "Esta key foi revogada." };
+    if (licenseKey.used_at) return { ok: false, message: "Esta key já foi utilizada." };
+    const now = new Date();
+    if (licenseKey.expires_at && Date.parse(licenseKey.expires_at) <= now.getTime()) {
+      return { ok: false, message: "Esta key expirou." };
+    }
+
+    const { row: license, error: licenseError } = await loadLicenseById(verified.session.licenseId);
+    if (licenseError) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!license)
+      return { ok: false, message: "Sessão inválida. Entre novamente.", sessionExpired: true };
+    if (!license.is_active) {
+      return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
+    }
+    if (!license.expires_at) {
+      return { ok: false, message: "Sua licença é vitalícia e não precisa de renovação." };
+    }
+
+    const nowIso = now.toISOString();
+    const newExpiresAt = computeRedeemedExpiry(license.expires_at, licenseKey.duration_days, now);
+    if (!newExpiresAt) return { ok: false, message: "Não foi possível calcular a nova validade." };
+
+    const { data: claimed, error: claimError } = await licenseKeysTable<{ id: string }>()
+      .update({ used_at: nowIso, used_by: license.id })
+      .eq("id", licenseKey.id)
+      .is("used_at", null)
+      .is("revoked_at", null)
+      .select("id")
+      .maybeSingle();
+    if (claimError) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!claimed) return { ok: false, message: "Esta key já foi utilizada." };
+
+    const { error: updateError } = await supabaseAdmin
+      .from("license_users")
+      .update({ expires_at: newExpiresAt, updated_at: nowIso })
+      .eq("id", license.id);
+    if (updateError) {
+      await licenseKeysTable<{ id: string }>()
+        .update({ used_at: null, used_by: null })
+        .eq("id", licenseKey.id);
+      return { ok: false, message: "Não foi possível aplicar a key. Tente novamente." };
+    }
+
+    return {
+      ok: true,
+      message: `Key resgatada! ${licenseKey.duration_days} ${licenseKey.duration_days === 1 ? "dia adicionado" : "dias adicionados"} à sua licença.`,
+      newExpiresAt,
+    };
+  } catch {
+    return { ok: false, message: "Não foi possível resgatar a key. Tente novamente." };
+  }
+}
+
+export async function freezeAccountByToken(token: string): Promise<AccountActionResult> {
+  const verified = await verifyWebSession(token);
+  if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
+  try {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const { row: license, error: licenseError } = await loadLicenseById(
+        verified.session.licenseId,
+      );
+      if (licenseError) return { ok: false, message: "Serviço temporariamente indisponível." };
+      if (!license)
+        return { ok: false, message: "Sessão inválida. Entre novamente.", sessionExpired: true };
+      if (!license.is_active) {
+        return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
+      }
+      const now = new Date();
+      const [freezeCount, activeFreeze] = await Promise.all([
+        countFreezeRows(license.id),
+        getActiveFreezeRow(license.id),
+      ]);
+      if (activeFreeze) {
+        return { ok: false, message: "Sua licença já está congelada." };
+      }
+      if (freezeCount >= FREEZE_LIMIT) {
+        return {
+          ok: false,
+          message: `Você já usou os ${FREEZE_LIMIT} congelamentos permitidos para esta licença.`,
+        };
+      }
+      if (!license.expires_at) {
+        return { ok: false, message: "Sua licença não tem prazo de expiração para congelar." };
+      }
+      if (Date.parse(license.expires_at) <= now.getTime()) {
+        return {
+          ok: false,
+          message: "Sua licença está expirada. Resgate uma key antes de congelar.",
+        };
+      }
+
+      const nowIso = now.toISOString();
+      const code = freezeLedgerCode(license.id, freezeCount + 1);
+      const { error: insertError } = await licenseKeysTable<{ id: string }>()
+        .insert({
+          code,
+          duration_days: 1,
+          expires_at: null,
+          used_at: nowIso,
+          used_by: license.id,
+          revoked_at: null,
+        })
+        .select("id")
+        .single();
+      if (insertError) {
+        if (insertError.code === "23505") continue;
+        return { ok: false, message: "Não foi possível congelar a licença. Tente novamente." };
+      }
+
+      const { error: updateError } = await supabaseAdmin
+        .from("license_users")
+        .update({ updated_at: nowIso })
+        .eq("id", license.id);
+      if (updateError) {
+        await licenseKeysTable<{ id: string }>().delete().eq("code", code);
+        return { ok: false, message: "Não foi possível congelar a licença. Tente novamente." };
+      }
+
+      return {
+        ok: true,
+        message:
+          "Licença congelada. O tempo restante fica pausado e não é descontado até você descongelar.",
+      };
+    }
+    return { ok: false, message: "Não foi possível congelar a licença agora. Tente novamente." };
+  } catch {
+    return { ok: false, message: "Não foi possível congelar a licença. Tente novamente." };
+  }
+}
+
+export async function unfreezeAccountByToken(token: string): Promise<AccountActionResult> {
+  const verified = await verifyWebSession(token);
+  if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
+  try {
+    const { row: license, error: licenseError } = await loadLicenseById(verified.session.licenseId);
+    if (licenseError) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!license)
+      return { ok: false, message: "Sessão inválida. Entre novamente.", sessionExpired: true };
+    const activeFreeze = await getActiveFreezeRow(license.id);
+    if (!activeFreeze) {
+      return { ok: false, message: "Sua licença não está congelada." };
+    }
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const newExpiresAt = computeUnfrozenExpiry(
+      license.expires_at,
+      activeFreeze.used_at ?? activeFreeze.created_at,
+      now,
+    );
+
+    const { data: revoked, error: revokeError } = await licenseKeysTable<{ id: string }>()
+      .update({ revoked_at: nowIso })
+      .eq("id", activeFreeze.id)
+      .is("revoked_at", null)
+      .select("id")
+      .maybeSingle();
+    if (revokeError) return { ok: false, message: "Serviço temporariamente indisponível." };
+    if (!revoked) return { ok: false, message: "Sua licença não está congelada." };
+
+    const { error: updateError } = await supabaseAdmin
+      .from("license_users")
+      .update({ expires_at: newExpiresAt, updated_at: nowIso })
+      .eq("id", license.id);
+    if (updateError) {
+      await licenseKeysTable<{ id: string }>()
+        .update({ revoked_at: null })
+        .eq("id", activeFreeze.id);
+      return { ok: false, message: "Não foi possível descongelar a licença. Tente novamente." };
+    }
+
+    return {
+      ok: true,
+      message: "Licença descongelada. O tempo que passou congelada foi devolvido ao seu prazo.",
+      newExpiresAt,
+    };
+  } catch {
+    return { ok: false, message: "Não foi possível descongelar a licença. Tente novamente." };
+  }
+}

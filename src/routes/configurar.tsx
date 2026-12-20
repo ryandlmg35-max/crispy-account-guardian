@@ -53,7 +53,7 @@ function SetupPage() {
       toast.success("Administrador configurado.", {
         description: "Entre com o e-mail e a senha que você acabou de criar.",
       });
-      await navigate({ to: "/entrar" });
+      await navigate({ to: "/admin" });
     },
     onError: (cause) => setError(cause.message),
   });
@@ -64,10 +64,10 @@ function SetupPage() {
         <CrispyLogo inverse />
         <div className="mx-auto mt-16 max-w-lg pb-16">
           <Link
-            to="/entrar"
+            to="/admin"
             className="mb-8 inline-flex items-center gap-2 text-sm text-sidebar-foreground/50 transition-colors hover:text-primary"
           >
-            <ArrowLeft className="size-4" /> Voltar para o login
+            <ArrowLeft className="size-4" /> Voltar para o login do administrador
           </Link>
           {setup.hasAdmin ? (
             <div className="rounded-2xl border border-sidebar-border bg-sidebar-accent/50 p-8 text-center">
@@ -77,8 +77,8 @@ function SetupPage() {
                 O administrador único já está configurado. Use o login para acessar o painel.
               </p>
               <Button asChild className="mt-6 font-bold">
-                <Link to="/entrar">
-                  Ir para o login <ArrowRight />
+                <Link to="/admin">
+                  Ir para o login administrativo <ArrowRight />
                 </Link>
               </Button>
             </div>

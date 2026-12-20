@@ -240,7 +240,7 @@ function DashboardPage() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
-    await navigate({ to: "/entrar", replace: true });
+    await navigate({ to: "/admin", replace: true });
   };
 
   const pageCount = Math.max(1, Math.ceil(data.total / data.pageSize));

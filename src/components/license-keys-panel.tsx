@@ -150,7 +150,7 @@ export function LicenseKeysPanel() {
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             O cliente cria a própria conta em <code className="font-mono">/criar-conta</code> usando
-            uma key. {data ? `${data.stats.total} keys no total.` : ""}
+            uma key e gerencia a licença em <code className="font-mono">/conta</code>. {data ? `${data.stats.total} keys no total.` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -80,16 +80,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Crispy License Control" },
+      { title: "Crispy | Account Guardian" },
       {
         name: "description",
-        content: "Painel seguro para gerenciar usuários, HWID e validade das licenças do Crispy.",
+        content:
+          "Área do cliente Crispy: perfil, download do Crispy.exe, notícias, resgate de keys e congelamento de licença.",
       },
       { name: "author", content: "Crispy" },
-      { property: "og:title", content: "Crispy License Control" },
+      { property: "og:title", content: "Crispy | Account Guardian" },
       {
         property: "og:description",
-        content: "Painel seguro para gerenciar usuários, HWID e validade das licenças do Crispy.",
+        content:
+          "Área do cliente Crispy: perfil, download do Crispy.exe, notícias, resgate de keys e congelamento de licença.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -102,7 +104,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap",
       },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootShell,

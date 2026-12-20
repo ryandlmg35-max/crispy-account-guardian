@@ -2,14 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  ArrowRight,
-  CheckCircle2,
-  KeyRound,
-  LoaderCircle,
-  ShieldCheck,
-  UserPlus,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, KeyRound, LoaderCircle, UserPlus } from "lucide-react";
 
 import { CrispyLogo } from "@/components/crispy-logo";
 import { Button } from "@/components/ui/button";
@@ -84,10 +77,11 @@ function CreateAccountPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-32 top-1/3 size-96 rounded-full border border-primary/10" />
-        <div className="absolute -right-16 top-[42%] size-64 rounded-full border border-primary/15" />
-        <CrispyLogo inverse />
+      <section className="crispy-grid relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
+        <div className="pointer-events-none absolute -right-32 top-1/3 size-96 rounded-full border border-primary/15" />
+        <div className="pointer-events-none absolute -right-16 top-[42%] size-64 rounded-full border border-primary/20" />
+        <div className="pointer-events-none absolute -left-24 bottom-24 size-72 rounded-full bg-primary/10 blur-3xl" />
+        <CrispyLogo inverse className="relative" />
         <div className="relative max-w-xl">
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-sidebar-border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
             <KeyRound className="size-3.5" /> Ativação de licença
@@ -101,31 +95,17 @@ function CreateAccountPage() {
             Use a key que você recebeu para criar seu usuário e senha. O acesso começa na ativação e
             vai até a data de expiração mostrada na confirmação.
           </p>
-          <div className="mt-8 space-y-3 text-sm text-sidebar-foreground/70">
-            <div className="flex gap-3">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />A key só pode ser
-              usada uma vez.
-            </div>
-            <div className="flex gap-3">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />O primeiro login no
-              Crispy vincula o computador.
-            </div>
-            <div className="flex gap-3">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" />
-              Você não precisa de acesso ao painel administrativo.
-            </div>
-          </div>
         </div>
-        <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-sidebar-foreground/30">
-          Crispy / License Control / 1.0
+        <div className="relative font-mono text-[10px] uppercase tracking-[0.2em] text-sidebar-foreground/30">
+          Crispy / Account Guardian / 1.0
         </div>
       </section>
 
-      <section className="flex items-center justify-center bg-background px-6 py-12 sm:px-12">
+      <section className="flex items-center justify-center px-6 py-12 sm:px-12">
         <div className="w-full max-w-[420px]">
           <CrispyLogo className="mb-12 lg:hidden" />
           {created ? (
-            <div className="rounded-2xl border bg-card p-6 text-center shadow-sm sm:p-8">
+            <div className="rounded-2xl border bg-card p-6 text-center shadow-2xl sm:p-8">
               <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-success/15 text-success">
                 <CheckCircle2 className="size-7" />
               </div>
@@ -142,14 +122,15 @@ function CreateAccountPage() {
                   {formatExpiration(created.expiresAt)}
                 </div>
                 <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                  O primeiro login válido no Crispy vincula esta conta ao computador usado.
+                  Acesse também a área do cliente para baixar o Crispy.exe, acompanhar as novidades
+                  e renovar sua licença quando precisar.
                 </p>
               </div>
               <Link
                 to="/entrar"
                 className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4"
               >
-                Voltar para a página inicial
+                Ir para o login
               </Link>
             </div>
           ) : (
@@ -238,16 +219,22 @@ function CreateAccountPage() {
                   Criar minha conta {!createAccount.isPending ? <ArrowRight /> : null}
                 </Button>
               </form>
-              <p className="mt-8 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
-                <ShieldCheck className="size-4" /> Já tem conta? Entre direto pelo Crispy.
+              <p className="mt-8 text-center text-sm text-muted-foreground">
+                Já tem conta?{" "}
+                <Link
+                  to="/entrar"
+                  className="font-semibold text-primary underline decoration-primary decoration-2 underline-offset-4"
+                >
+                  Entrar na área do cliente
+                </Link>
               </p>
               <p className="mt-3 text-center text-xs text-muted-foreground/80">
                 É administrador?{" "}
                 <Link
-                  to="/entrar"
+                  to="/admin"
                   className="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-4"
                 >
-                  Acessar painel
+                  Acessar painel administrativo
                 </Link>
               </p>
             </>

@@ -35,6 +35,19 @@ describe("Crispy signed auth tokens", () => {
     expect(await verifyAuthToken("not-a-token")).toBeNull();
   });
 
+  it("supports a custom TTL for long-lived web dashboard sessions", async () => {
+    const { token } = await issueAuthToken({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_teste",
+      hwid: "web-dashboard",
+      ttlSeconds: 3600,
+    });
+    const payload = await verifyAuthToken(token);
+    expect(payload).not.toBeNull();
+    expect(payload ? payload.exp - payload.iat : 0).toBe(3600);
+    expect(payload?.hwid).toBe("web-dashboard");
+  });
+
   it("exposes a 32-byte public key coordinate pair", async () => {
     const key = await getAuthPublicKey();
     expect(key.x).toMatch(/^[0-9a-f]{64}$/);

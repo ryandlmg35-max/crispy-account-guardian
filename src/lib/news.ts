@@ -1,0 +1,62 @@
+export type NewsTag = "Atualização" | "Notícia" | "Manutenção";
+
+export type NewsEntry = {
+  id: string;
+  date: string;
+  tag: NewsTag;
+  title: string;
+  summary: string;
+  items: string[];
+};
+
+export const NEWS_ENTRIES: NewsEntry[] = [
+  {
+    id: "2026-12-20-area-cliente",
+    date: "2026-12-20",
+    tag: "Atualização",
+    title: "Nova área do cliente Crispy",
+    summary:
+      "O site ganhou um tema azul/preto, a logo oficial do Crispy e uma área exclusiva para quem já tem licença.",
+    items: [
+      "Perfil com informações da licença, HWID vinculado e alteração de senha.",
+      "Aba de download com o executável principal Crispy.exe e ícone personalizado.",
+      "Notícias e atualizações para acompanhar as novidades do cheat.",
+      "Resgate de keys para renovar o plano sem precisar criar outra conta.",
+      "Congelamento de licença: o prazo fica pausado enquanto estiver congelado, até 3 vezes por licença.",
+    ],
+  },
+  {
+    id: "2026-12-20-login-protegido",
+    date: "2026-12-20",
+    tag: "Atualização",
+    title: "Crispy.exe com login online assinado",
+    summary:
+      "O executável agora valida a sessão com criptografia ECDSA P-256 e mantém a licença ativa por heartbeat.",
+    items: [
+      "Login online assinado pelo servidor e vinculado ao HWID do computador.",
+      "Heartbeat a cada 60 segundos com renovação de token.",
+      "Tolerância offline de 5 minutos antes de encerrar a sessão.",
+      "Selo de integridade no executável: qualquer alteração no código bloqueia a execução.",
+      "Conta congelada não consegue entrar nem manter a sessão aberta no Crispy.exe.",
+    ],
+  },
+  {
+    id: "2026-12-20-tema",
+    date: "2026-12-20",
+    tag: "Notícia",
+    title: "Visual azul/preto em todo o site",
+    summary:
+      "Todas as páginas foram reformuladas para seguir o mesmo tema azul e preto do menu do Crispy.",
+    items: [
+      "Paleta azul/preto aplicada no login, cadastro, painel administrativo e área do cliente.",
+      "Logo oficial do Crispy no site, no favicon e no executável.",
+      "Página de criação de conta mais limpa, sem textos desnecessários.",
+    ],
+  },
+];
+
+export function formatNewsDate(value: string): string {
+  const parsed = new Date(`${value}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(parsed);
+}

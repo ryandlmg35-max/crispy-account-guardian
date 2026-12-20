@@ -60,6 +60,29 @@ export async function performLicenseLogin(input: LicenseLoginInput): Promise<Lic
     return { ok: false, message: "Usuário ou senha inválidos.", status: 200 };
   }
 
+  if (!license.is_active) {
+    return {
+      ok: false,
+      message: "Conta desativada. Entre em contato com o suporte.",
+      status: 200,
+    };
+  }
+
+  let frozen = false;
+  try {
+    const { isLicenseFrozen } = await import("@/lib/account.server");
+    frozen = await isLicenseFrozen(license.id);
+  } catch {
+    return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+  }
+  if (frozen) {
+    return {
+      ok: false,
+      message: "Licença congelada. Descongele sua licença no site para voltar a usar o Crispy.",
+      status: 200,
+    };
+  }
+
   const now = new Date();
   const accessError = getLicenseAccessError(license, input.hwid, now);
   if (accessError) return { ok: false, message: accessError, status: 200 };

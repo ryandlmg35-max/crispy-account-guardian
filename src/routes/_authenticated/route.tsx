@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ context }) => {
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) throw redirect({ to: "/entrar" });
+    if (error || !data.user) throw redirect({ to: "/admin" });
 
     const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
       _user_id: data.user.id,
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authenticated")({
       await context.queryClient.cancelQueries();
       context.queryClient.clear();
       await supabase.auth.signOut();
-      throw redirect({ to: "/entrar" });
+      throw redirect({ to: "/admin" });
     }
 
     return { adminUser: data.user };
