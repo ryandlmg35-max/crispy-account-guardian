@@ -16,6 +16,9 @@ import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as ApiPublicLoginRouteImport } from './routes/api/public/login'
+import { Route as ApiPublicAuthHeartbeatRouteImport } from './routes/api/public/auth/heartbeat'
+import { Route as ApiPublicAuthLoginRouteImport } from './routes/api/public/auth/login'
+import { Route as ApiPublicAuthPublicKeyRouteImport } from './routes/api/public/auth/public-key'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -51,6 +54,21 @@ const ApiPublicLoginRoute = ApiPublicLoginRouteImport.update({
   path: '/api/public/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAuthHeartbeatRoute = ApiPublicAuthHeartbeatRouteImport.update({
+  id: '/api/public/auth/heartbeat',
+  path: '/api/public/auth/heartbeat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthLoginRoute = ApiPublicAuthLoginRouteImport.update({
+  id: '/api/public/auth/login',
+  path: '/api/public/auth/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthPublicKeyRoute = ApiPublicAuthPublicKeyRouteImport.update({
+  id: '/api/public/auth/public-key',
+  path: '/api/public/auth/public-key',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -59,6 +77,9 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
+  '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
+  '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
+  '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -67,6 +88,9 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
+  '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
+  '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
+  '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -77,6 +101,9 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/api/public/login': typeof ApiPublicLoginRoute
+  '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
+  '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
+  '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -87,6 +114,9 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/painel'
     | '/api/public/login'
+    | '/api/public/auth/heartbeat'
+    | '/api/public/auth/login'
+    | '/api/public/auth/public-key'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -95,6 +125,9 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/painel'
     | '/api/public/login'
+    | '/api/public/auth/heartbeat'
+    | '/api/public/auth/login'
+    | '/api/public/auth/public-key'
   id:
     | '__root__'
     | '/'
@@ -104,6 +137,9 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/_authenticated/painel'
     | '/api/public/login'
+    | '/api/public/auth/heartbeat'
+    | '/api/public/auth/login'
+    | '/api/public/auth/public-key'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -113,6 +149,9 @@ export interface RootRouteChildren {
   CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
   ApiPublicLoginRoute: typeof ApiPublicLoginRoute
+  ApiPublicAuthHeartbeatRoute: typeof ApiPublicAuthHeartbeatRoute
+  ApiPublicAuthLoginRoute: typeof ApiPublicAuthLoginRoute
+  ApiPublicAuthPublicKeyRoute: typeof ApiPublicAuthPublicKeyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -166,6 +205,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/auth/heartbeat': {
+      id: '/api/public/auth/heartbeat'
+      path: '/api/public/auth/heartbeat'
+      fullPath: '/api/public/auth/heartbeat'
+      preLoaderRoute: typeof ApiPublicAuthHeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/login': {
+      id: '/api/public/auth/login'
+      path: '/api/public/auth/login'
+      fullPath: '/api/public/auth/login'
+      preLoaderRoute: typeof ApiPublicAuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/public-key': {
+      id: '/api/public/auth/public-key'
+      path: '/api/public/auth/public-key'
+      fullPath: '/api/public/auth/public-key'
+      preLoaderRoute: typeof ApiPublicAuthPublicKeyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -187,6 +247,9 @@ const rootRouteChildren: RootRouteChildren = {
   CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
   ApiPublicLoginRoute: ApiPublicLoginRoute,
+  ApiPublicAuthHeartbeatRoute: ApiPublicAuthHeartbeatRoute,
+  ApiPublicAuthLoginRoute: ApiPublicAuthLoginRoute,
+  ApiPublicAuthPublicKeyRoute: ApiPublicAuthPublicKeyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,43 @@
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { getAuthPublicKey, issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
+
+describe("Crispy signed auth tokens", () => {
+  beforeAll(() => {
+    process.env["SUPABASE_SERVICE_ROLE_KEY"] = "test-service-role-key-for-auth-token-signing";
+  });
+
+  it("issues a P-256 token that verifies with the matching claims", async () => {
+    const { token, expiresAt } = await issueAuthToken({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_teste",
+      hwid: "c2a6bf6b-569b-4ce1-a18f-f9687f1194ff",
+    });
+    expect(expiresAt).toBeGreaterThan(Math.floor(Date.now() / 1000));
+
+    const payload = await verifyAuthToken(token);
+    expect(payload).not.toBeNull();
+    expect(payload?.sub).toBe("7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d");
+    expect(payload?.usr).toBe("cliente_teste");
+    expect(payload?.hwid).toBe("c2a6bf6b-569b-4ce1-a18f-f9687f1194ff");
+    expect(payload?.prd).toBe("crispy");
+  });
+
+  it("rejects tampered payloads and signatures", async () => {
+    const { token } = await issueAuthToken({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_teste",
+      hwid: "HWID-1",
+    });
+    const [payloadPart, signaturePart] = token.split(".");
+    expect(await verifyAuthToken(`${payloadPart}x.${signaturePart}`)).toBeNull();
+    expect(await verifyAuthToken(`${payloadPart}.${signaturePart?.slice(0, -2)}AA`)).toBeNull();
+    expect(await verifyAuthToken("not-a-token")).toBeNull();
+  });
+
+  it("exposes a 32-byte public key coordinate pair", async () => {
+    const key = await getAuthPublicKey();
+    expect(key.x).toMatch(/^[0-9a-f]{64}$/);
+    expect(key.y).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
