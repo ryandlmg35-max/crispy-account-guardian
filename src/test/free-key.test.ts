@@ -1,20 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  dailyLedgerPrefix,
-  dailyLedgerSlotCode,
   formatFreeKeyFromDigest,
   isFreeKeyLedgerCode,
   normalizeFreeKeyEmail,
-  parseDailyLimit,
   pickClientIp,
-  utcDayKey,
 } from "@/lib/free-key-model";
-import {
-  freeDeviceLockCodeFor,
-  freeKeyIpHash,
-  freeLicenseKeyCodeForEmail,
-} from "@/lib/free-keys.server";
+import { freeLicenseKeyCodeForEmail, freePcLockCodeFor } from "@/lib/free-keys.server";
 
 const SECRET = "test-free-key-secret";
 
@@ -45,54 +37,30 @@ describe("Crispy free 1-day key", () => {
   });
 });
 
-describe("Crispy free key anti-abuse ledger", () => {
-  it("builds a valid FRL PC lock unique per device and fingerprint", () => {
-    const code = freeDeviceLockCodeFor("device-12345678", "Win|pt-BR|1920x1080", SECRET);
-    expect(code).toBe(freeDeviceLockCodeFor("device-12345678", "Win|pt-BR|1920x1080", SECRET));
-    expect(code).toMatch(/^FRL-P-[0-9a-f]{24}$/);
+describe("Crispy free key PC lock ledger", () => {
+  it("builds a stable FRL PC lock from the browser fingerprint", () => {
+    const fingerprint =
+      "v1|Win32|pt-BR|pt-BR|8|8|1920x1080x24x24|100|America/Sao_Paulo|0|abcd1234|ef567890";
+    const code = freePcLockCodeFor(fingerprint, SECRET);
+    expect(code).toBe(freePcLockCodeFor(fingerprint, SECRET));
+    expect(code).toMatch(/^FRL-P-[0-9a-f]{32}$/);
     expect(code.length).toBeGreaterThanOrEqual(8);
     expect(code.length).toBeLessThanOrEqual(64);
-    expect(freeDeviceLockCodeFor("outro-device-123", "Win|pt-BR|1920x1080", SECRET)).not.toBe(code);
-    expect(freeDeviceLockCodeFor("device-12345678", "Win|en-US|1920x1080", SECRET)).not.toBe(code);
-    expect(freeDeviceLockCodeFor("device-12345678", "Win|pt-BR|1920x1080", "other")).not.toBe(code);
+    expect(freePcLockCodeFor("outro-fingerprint", SECRET)).not.toBe(code);
+    expect(freePcLockCodeFor(fingerprint, "other-secret")).not.toBe(code);
+    expect(() => freePcLockCodeFor("   ", SECRET)).toThrow();
   });
 
-  it("hashes IPs deterministically and separately from device locks", () => {
-    const hash = freeKeyIpHash("203.0.113.7", SECRET);
-    expect(hash).toMatch(/^[0-9a-f]{16}$/);
-    expect(freeKeyIpHash(" 203.0.113.7 ", SECRET)).toBe(hash);
-    expect(freeKeyIpHash("203.0.113.8", SECRET)).not.toBe(hash);
-    expect(freeKeyIpHash("203.0.113.7", "other")).not.toBe(hash);
+  it("keeps PC lock codes inside the license_keys.code constraint", () => {
+    const code = freePcLockCodeFor("v1|Win32|pt-BR|8|1920x1080x24x24|canvas|webgl", SECRET);
+    expect(code.length).toBeGreaterThanOrEqual(8);
+    expect(code.length).toBeLessThanOrEqual(64);
   });
 
-  it("builds daily global and per-IP ledger codes within DB length limits", () => {
-    const day = utcDayKey(new Date("2026-12-21T23:59:59.000Z"));
-    expect(day).toBe("20261221");
-    expect(utcDayKey(new Date("2027-01-01T00:00:00.000Z"))).toBe("20270101");
-
-    const globalPrefix = dailyLedgerPrefix("G", day);
-    expect(globalPrefix).toBe("FRL-G-20261221-");
-    const globalCode = dailyLedgerSlotCode(globalPrefix, 7);
-    expect(globalCode).toBe("FRL-G-20261221-007");
-    expect(isFreeKeyLedgerCode(globalCode)).toBe(true);
+  it("marks FRL ledger codes as internal and normal keys as public", () => {
+    const ledger = freePcLockCodeFor("v1|Win32|pt-BR", SECRET);
+    expect(isFreeKeyLedgerCode(ledger)).toBe(true);
     expect(isFreeKeyLedgerCode(freeLicenseKeyCodeForEmail("x@y.com", SECRET))).toBe(false);
-
-    const ipPrefix = dailyLedgerPrefix("I", day, "0123456789abcdef");
-    const ipCode = dailyLedgerSlotCode(ipPrefix, 42);
-    expect(ipCode).toBe("FRL-I-20261221-0123456789abcdef-042");
-    expect(ipCode.length).toBeGreaterThanOrEqual(8);
-    expect(ipCode.length).toBeLessThanOrEqual(64);
-    expect(() => dailyLedgerPrefix("I", day)).toThrow();
-    expect(() => dailyLedgerSlotCode(globalPrefix, 0)).toThrow();
-  });
-
-  it("reads daily limits from env with fallback and clamp", () => {
-    expect(parseDailyLimit(undefined, 2, 50)).toBe(2);
-    expect(parseDailyLimit("", 100, 1000)).toBe(100);
-    expect(parseDailyLimit("0", 2, 50)).toBe(2);
-    expect(parseDailyLimit("abc", 2, 50)).toBe(2);
-    expect(parseDailyLimit("5", 2, 50)).toBe(5);
-    expect(parseDailyLimit("9999", 100, 1000)).toBe(1000);
   });
 
   it("picks the client IP from edge headers first", () => {
@@ -106,11 +74,5 @@ describe("Crispy free key anti-abuse ledger", () => {
       "198.51.100.2",
     );
     expect(pickClientIp(new Headers())).toBe("unknown");
-  });
-
-  it("keeps free keys inside the license_keys.code constraint", () => {
-    const code = freeLicenseKeyCodeForEmail("novo@exemplo.com", SECRET);
-    expect(code.length).toBeGreaterThanOrEqual(8);
-    expect(code.length).toBeLessThanOrEqual(64);
   });
 });

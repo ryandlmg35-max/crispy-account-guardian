@@ -10,7 +10,7 @@ import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { getDeviceFingerprint, getOrCreateDeviceId } from "@/lib/device-identity";
+import { getDeviceFingerprint } from "@/lib/device-identity";
 import { claimFreeLicenseKey } from "@/lib/free-keys.functions";
 import { registerWithLicenseKey } from "@/lib/registration.functions";
 
@@ -67,7 +67,6 @@ function CreateAccountPage() {
       const result = await claimFreeKey({
         data: {
           email,
-          deviceId: getOrCreateDeviceId(),
           deviceFingerprint: getDeviceFingerprint(),
           turnstileToken,
         },
@@ -185,8 +184,8 @@ function CreateAccountPage() {
                   Key grátis de 1 dia
                 </div>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Informe um e-mail que ainda não resgatou a key gratuita. Cada e-mail libera uma
-                  única key de 1 dia.
+                  Informe um e-mail que ainda não resgatou a key gratuita. Cada e-mail e cada PC
+                  liberam uma única key de 1 dia; depois, só com key paga.
                 </p>
                 <form
                   onSubmit={claimFreeKeySubmit}
