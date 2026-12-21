@@ -17,10 +17,12 @@ import { Route as ContaRouteImport } from './routes/conta'
 import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
+import { Route as CompraOrderIdRouteImport } from './routes/compra.$orderId'
 import { Route as ApiPublicLoginRouteImport } from './routes/api/public/login'
 import { Route as ApiPublicAuthHeartbeatRouteImport } from './routes/api/public/auth/heartbeat'
 import { Route as ApiPublicAuthLoginRouteImport } from './routes/api/public/auth/login'
 import { Route as ApiPublicAuthPublicKeyRouteImport } from './routes/api/public/auth/public-key'
+import { Route as ApiPublicPaymentsMercadopagoRouteImport } from './routes/api/public/payments/mercadopago'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -61,6 +63,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const CompraOrderIdRoute = CompraOrderIdRouteImport.update({
+  id: '/compra/$orderId',
+  path: '/compra/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLoginRoute = ApiPublicLoginRouteImport.update({
   id: '/api/public/login',
   path: '/api/public/login',
@@ -81,6 +88,12 @@ const ApiPublicAuthPublicKeyRoute = ApiPublicAuthPublicKeyRouteImport.update({
   path: '/api/public/auth/public-key',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicPaymentsMercadopagoRoute =
+  ApiPublicPaymentsMercadopagoRouteImport.update({
+    id: '/api/public/payments/mercadopago',
+    path: '/api/public/payments/mercadopago',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -90,10 +103,12 @@ export interface FileRoutesByFullPath {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/compra/$orderId': typeof CompraOrderIdRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
+  '/api/public/payments/mercadopago': typeof ApiPublicPaymentsMercadopagoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -103,10 +118,12 @@ export interface FileRoutesByTo {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
+  '/compra/$orderId': typeof CompraOrderIdRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
+  '/api/public/payments/mercadopago': typeof ApiPublicPaymentsMercadopagoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -118,10 +135,12 @@ export interface FileRoutesById {
   '/criar-conta': typeof CriarContaRoute
   '/entrar': typeof EntrarRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
+  '/compra/$orderId': typeof CompraOrderIdRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
+  '/api/public/payments/mercadopago': typeof ApiPublicPaymentsMercadopagoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -133,10 +152,12 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/painel'
+    | '/compra/$orderId'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
+    | '/api/public/payments/mercadopago'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -146,10 +167,12 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/painel'
+    | '/compra/$orderId'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
+    | '/api/public/payments/mercadopago'
   id:
     | '__root__'
     | '/'
@@ -160,10 +183,12 @@ export interface FileRouteTypes {
     | '/criar-conta'
     | '/entrar'
     | '/_authenticated/painel'
+    | '/compra/$orderId'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
+    | '/api/public/payments/mercadopago'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -174,10 +199,12 @@ export interface RootRouteChildren {
   ContaRoute: typeof ContaRoute
   CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
+  CompraOrderIdRoute: typeof CompraOrderIdRoute
   ApiPublicLoginRoute: typeof ApiPublicLoginRoute
   ApiPublicAuthHeartbeatRoute: typeof ApiPublicAuthHeartbeatRoute
   ApiPublicAuthLoginRoute: typeof ApiPublicAuthLoginRoute
   ApiPublicAuthPublicKeyRoute: typeof ApiPublicAuthPublicKeyRoute
+  ApiPublicPaymentsMercadopagoRoute: typeof ApiPublicPaymentsMercadopagoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -238,6 +265,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPainelRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/compra/$orderId': {
+      id: '/compra/$orderId'
+      path: '/compra/$orderId'
+      fullPath: '/compra/$orderId'
+      preLoaderRoute: typeof CompraOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/login': {
       id: '/api/public/login'
       path: '/api/public/login'
@@ -266,6 +300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAuthPublicKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/payments/mercadopago': {
+      id: '/api/public/payments/mercadopago'
+      path: '/api/public/payments/mercadopago'
+      fullPath: '/api/public/payments/mercadopago'
+      preLoaderRoute: typeof ApiPublicPaymentsMercadopagoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -288,10 +329,12 @@ const rootRouteChildren: RootRouteChildren = {
   ContaRoute: ContaRoute,
   CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
+  CompraOrderIdRoute: CompraOrderIdRoute,
   ApiPublicLoginRoute: ApiPublicLoginRoute,
   ApiPublicAuthHeartbeatRoute: ApiPublicAuthHeartbeatRoute,
   ApiPublicAuthLoginRoute: ApiPublicAuthLoginRoute,
   ApiPublicAuthPublicKeyRoute: ApiPublicAuthPublicKeyRoute,
+  ApiPublicPaymentsMercadopagoRoute: ApiPublicPaymentsMercadopagoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

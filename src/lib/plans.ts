@@ -60,6 +60,10 @@ const MONTHLY_PLAN: CrispyPlan = {
 export const CRISPY_PLANS: CrispyPlan[] = [DAILY_PLAN, WEEKLY_PLAN, MONTHLY_PLAN];
 export const CRISPY_PLAN_DAILY_CENTS = DAILY_PLAN.priceCents;
 
+export function isPlanId(value: unknown): value is PlanId {
+  return value === "daily" || value === "weekly" || value === "monthly";
+}
+
 export function formatBRL(cents: number): string {
   const value = (Math.max(0, Math.round(cents)) / 100).toLocaleString("pt-BR", {
     minimumFractionDigits: 2,

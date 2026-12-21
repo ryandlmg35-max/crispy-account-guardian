@@ -1,0 +1,34 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+import type { PlanCheckoutResult, PurchaseStatusResult } from "./payments-model";
+
+const checkoutSchema = z.object({
+  planId: z.enum(["daily", "weekly", "monthly"]),
+  email: z.string().trim().toLowerCase().email().max(254),
+});
+
+const orderSchema = z.object({
+  orderId: z.string().trim().min(1).max(64),
+});
+
+export const getPlanCheckoutAvailability = createServerFn({ method: "POST" })
+  .inputValidator((input) => z.object({}).parse(input ?? {}))
+  .handler(async (): Promise<{ enabled: boolean }> => {
+    const { paymentsConfigured } = await import("./mercadopago.server");
+    return { enabled: paymentsConfigured() };
+  });
+
+export const createPlanCheckout = createServerFn({ method: "POST" })
+  .inputValidator((input) => checkoutSchema.parse(input))
+  .handler(async ({ data }): Promise<PlanCheckoutResult> => {
+    const { startPlanCheckout } = await import("./mercadopago.server");
+    return startPlanCheckout(data.planId, data.email);
+  });
+
+export const getPlanPurchaseStatus = createServerFn({ method: "POST" })
+  .inputValidator((input) => orderSchema.parse(input))
+  .handler(async ({ data }): Promise<PurchaseStatusResult> => {
+    const { syncPlanPurchaseStatus } = await import("./mercadopago.server");
+    return syncPlanPurchaseStatus(data.orderId);
+  });

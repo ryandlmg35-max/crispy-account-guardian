@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -56,6 +56,17 @@ function CreateAccountPage() {
   const turnstileSiteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "").trim();
   const register = useServerFn(registerWithLicenseKey);
   const claimFreeKey = useServerFn(claimFreeLicenseKey);
+
+  useEffect(() => {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get("key")?.trim();
+      if (!fromUrl) return;
+      const normalized = fromUrl.slice(0, 64).toUpperCase();
+      setLicenseKey((current) => (current ? current : normalized));
+    } catch {
+      // Sem acesso à URL atual; o campo continua vazio para preenchimento manual.
+    }
+  }, []);
 
   const freeKeyClaim = useMutation({
     mutationFn: async () => {

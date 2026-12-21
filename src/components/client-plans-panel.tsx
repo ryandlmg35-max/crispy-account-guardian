@@ -1,11 +1,18 @@
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import {
+  AlertTriangle,
   Check,
   Copy,
   Crown,
   Eye,
   KeyRound,
+  LoaderCircle,
+  Mail,
   Map,
+  QrCode,
   ShieldCheck,
   Sparkles,
   Target,
@@ -17,6 +24,9 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { createPlanCheckout, getPlanCheckoutAvailability } from "@/lib/payments.functions";
 import {
   CRISPY_PLANS,
   findCrispyPlan,
@@ -125,14 +135,53 @@ const PLAN_FAQ: Array<{ question: string; answer: string }> = [
   {
     question: "Como recebo minha key depois de comprar?",
     answer:
-      "A key é entregue após a confirmação do pagamento com o suporte, no formato CRISPY-XXXX-XXXX-XXXX, e resgatada na aba Resgatar key da sua conta.",
+      "Ao comprar pelo Pix, a key é liberada automaticamente na página do pedido assim que o Mercado Pago confirmar o pagamento. Copie a key e resgate na aba Resgatar key da sua conta, ou use para criar sua conta.",
   },
 ];
 
 export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelProps) {
+  const navigate = useNavigate();
   const [selectedId, setSelectedId] = useState<PlanId>("weekly");
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [checkoutError, setCheckoutError] = useState("");
   const [copied, setCopied] = useState(false);
   const selected = findCrispyPlan(selectedId);
+
+  const runAvailability = useServerFn(getPlanCheckoutAvailability);
+  const runCreateCheckout = useServerFn(createPlanCheckout);
+  const availabilityQuery = useQuery({
+    queryKey: ["plan-checkout-availability"],
+    queryFn: () => runAvailability({ data: {} }),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const checkoutEnabled = availabilityQuery.data?.enabled === true;
+
+  const checkoutMutation = useMutation({
+    mutationFn: async () => {
+      const email = buyerEmail.trim();
+      if (!email) throw new Error("Informe um e-mail para gerar o pagamento Pix.");
+      return runCreateCheckout({ data: { planId: selectedId, email } });
+    },
+    onSuccess: (result) => {
+      if (!result.ok) {
+        setCheckoutError(result.message);
+        return;
+      }
+      setCheckoutError("");
+      void navigate({ to: "/compra/$orderId", params: { orderId: result.orderId } });
+    },
+    onError: (cause) =>
+      setCheckoutError(
+        cause instanceof Error ? cause.message : "Não foi possível iniciar o pagamento Pix.",
+      ),
+  });
+
+  const submitCheckout = (event: React.FormEvent) => {
+    event.preventDefault();
+    setCheckoutError("");
+    checkoutMutation.mutate();
+  };
 
   const copySelectedPlan = async () => {
     try {
@@ -157,7 +206,8 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
             <div>
               <h2 className="text-lg font-bold">Planos Crispy</h2>
               <p className="text-xs text-muted-foreground">
-                Mesmo cheat completo em todos os planos — escolha só por quanto tempo quer jogar.
+                Mesmo cheat completo em todos os planos. Pague via Pix e receba a key
+                automaticamente.
               </p>
             </div>
           </div>
@@ -254,8 +304,9 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               <span className="text-sm text-muted-foreground">/ {selected.durationLabel}</span>
             </div>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Combine o pagamento com o suporte e receba uma key CRISPY com {selected.durationLabel}{" "}
-              de duração. Ao resgatar, o tempo é somado à validade da sua licença atual.
+              {checkoutEnabled
+                ? `Pague com Pix e receba automaticamente uma key CRISPY com ${selected.durationLabel} de duração. Ao resgatar, o tempo é somado à validade da sua licença atual.`
+                : `Combine o pagamento com o suporte e receba uma key CRISPY com ${selected.durationLabel} de duração. Ao resgatar, o tempo é somado à validade da sua licença atual.`}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -269,24 +320,96 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               {copied ? "Copiado" : "Copiar resumo"}
             </Button>
             {canRedeem ? (
-              <Button type="button" className="h-10 font-bold" onClick={onGoToRedeem}>
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-10 font-bold"
+                onClick={onGoToRedeem}
+              >
                 <KeyRound /> Já tenho a key
               </Button>
             ) : null}
           </div>
         </div>
 
+        {availabilityQuery.isPending ? (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border bg-background/40 p-4 text-sm text-muted-foreground">
+            <LoaderCircle className="size-4 animate-spin text-primary" /> Verificando pagamento
+            Pix...
+          </div>
+        ) : checkoutEnabled ? (
+          <form
+            onSubmit={submitCheckout}
+            className="mt-4 rounded-xl border border-primary/30 bg-background/50 p-4"
+          >
+            <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
+              <QrCode className="size-3.5" /> Pagamento automático via Pix
+            </div>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1 space-y-2">
+                <Label htmlFor="checkout-email">E-mail para o pagamento</Label>
+                <Input
+                  id="checkout-email"
+                  type="email"
+                  value={buyerEmail}
+                  onChange={(event) => {
+                    setBuyerEmail(event.target.value);
+                    if (checkoutError) setCheckoutError("");
+                  }}
+                  placeholder="voce@email.com"
+                  autoComplete="email"
+                  inputMode="email"
+                  maxLength={254}
+                  required
+                  className="h-12"
+                />
+              </div>
+              <Button
+                type="submit"
+                className="h-12 shrink-0 px-5 font-bold"
+                disabled={checkoutMutation.isPending}
+              >
+                {checkoutMutation.isPending ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <QrCode />
+                )}
+                Comprar {selected.name} — {planPriceLabel(selected)}
+              </Button>
+            </div>
+            {checkoutError ? (
+              <p
+                role="alert"
+                className="mt-3 flex gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+              >
+                <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {checkoutError}
+              </p>
+            ) : null}
+            <p className="mt-3 flex gap-2 text-xs leading-5 text-muted-foreground">
+              <Mail className="mt-0.5 size-3.5 shrink-0 text-primary" />A cobrança Pix é gerada pelo
+              Mercado Pago. Assim que o pagamento for confirmado, a key aparece automaticamente na
+              página do pedido — sem esperar atendimento.
+            </p>
+          </form>
+        ) : (
+          <div className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-muted-foreground">
+            O pagamento online ainda não está ativado neste ambiente. Fale com o suporte para
+            combinar o pagamento do plano {selected.name} ({planPriceLabel(selected)} /{" "}
+            {selected.durationLabel}) e receba a key CRISPY com a duração do plano.
+          </div>
+        )}
+
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[
             {
               step: "01",
               title: "Escolha e pague",
-              text: `Informe o plano ${selected.name} (${planPriceLabel(selected)} / ${selected.durationLabel}) e combine o pagamento com o suporte.`,
+              text: `Clique em Comprar com Pix para gerar a cobrança de ${planPriceLabel(selected)} e pague pelo app do banco em poucos segundos.`,
             },
             {
               step: "02",
-              title: "Receba a key",
-              text: "Você recebe uma key CRISPY-XXXX-XXXX-XXXX com a duração exata do plano escolhido.",
+              title: "Key liberada na hora",
+              text: "Assim que o Mercado Pago confirmar o pagamento, a key CRISPY-XXXX-XXXX-XXXX aparece na página do pedido.",
             },
             {
               step: "03",
