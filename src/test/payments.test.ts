@@ -383,6 +383,60 @@ describe("Crispy Pix server flow", () => {
     expect(licenseStore.size).toBe(0);
   });
 
+  it.each(["0", "000", "-1", "invalid", "123/456", "1.5", ""])(
+    "acknowledges invalid payment id %s without querying or issuing a key",
+    async (paymentId) => {
+      configurePaymentEnv();
+      const response = await handleMercadoPagoWebhook(signedWebhookRequest(paymentId));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: true, ignored: true });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(licenseStore.size).toBe(0);
+    },
+  );
+
+  it("acknowledges a simulated payment that does not exist", async () => {
+    configurePaymentEnv();
+    fetchMock.mockResolvedValue(jsonResponse({ message: "Payment not found" }, 404));
+    const response = await handleMercadoPagoWebhook(signedWebhookRequest("123456"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true, ignored: true });
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(licenseStore.size).toBe(0);
+  });
+
+  it.each(["type=payment&data.id=555", "topic=payment&id=555"])(
+    "accepts the payment notification query format %s",
+    async (query) => {
+      configurePaymentEnv();
+      fetchMock.mockResolvedValue(jsonResponse(approvedPayment(ORDER_ID)));
+      const signed = signedWebhookRequest("555");
+      const request = new Request(`https://crispy.test/api/public/payments/mercadopago?${query}`, {
+        method: "POST",
+        headers: signed.headers,
+      });
+      const response = await handleMercadoPagoWebhook(request);
+      expect(response.status).toBe(200);
+      expect(licenseStore.size).toBe(1);
+    },
+  );
+
+  it("requests a retry when the provider cannot be reached", async () => {
+    configurePaymentEnv();
+    fetchMock.mockRejectedValue(new Error("Connection failed"));
+    const response = await handleMercadoPagoWebhook(signedWebhookRequest("555"));
+    expect(response.status).toBe(500);
+    expect(licenseStore.size).toBe(0);
+  });
+
+  it("does not issue a key for a pending payment notification", async () => {
+    configurePaymentEnv();
+    fetchMock.mockResolvedValue(jsonResponse({ ...approvedPayment(ORDER_ID), status: "pending" }));
+    const response = await handleMercadoPagoWebhook(signedWebhookRequest("555"));
+    expect(response.status).toBe(200);
+    expect(licenseStore.size).toBe(0);
+  });
+
   it("does not issue a key when the approved amount does not match the plan", async () => {
     configurePaymentEnv();
     fetchMock.mockImplementation(async () => jsonResponse(approvedPayment(ORDER_ID, 1)));

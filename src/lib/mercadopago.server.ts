@@ -438,7 +438,9 @@ export async function handleMercadoPagoWebhook(request: Request): Promise<Respon
   const action =
     typeof parsedBody["action"] === "string" ? parsedBody["action"].trim().toLowerCase() : "";
   const isPaymentEvent = type === "payment" || action.startsWith("payment");
-  if (!isPaymentEvent || !paymentId) {
+  // Simulator and unsolicited notifications may carry zero or non-payment IDs.
+  // Acknowledge them without querying the provider or issuing a license key.
+  if (!isPaymentEvent || !/^\d+$/.test(paymentId) || /^0+$/.test(paymentId)) {
     return webhookJson({ ok: true, ignored: true });
   }
 
