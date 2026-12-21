@@ -140,7 +140,7 @@ function LoadingScreen({ label }: { label: string }) {
 function ErrorScreen({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <main className="grid min-h-screen place-items-center px-6">
-      <div className="w-full max-w-md rounded-2xl border bg-card p-8 text-center shadow-2xl">
+      <div className="glass-panel w-full max-w-md p-8 text-center">
         <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-destructive/10 text-destructive">
           <AlertTriangle className="size-6" />
         </div>
@@ -430,7 +430,7 @@ function AccountPage() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-border/70 bg-background/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[oklch(0.07_0.02_264_/_0.62)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <button
             type="button"
@@ -441,7 +441,7 @@ function AccountPage() {
             <CrispyLogo />
           </button>
           <div className="flex items-center gap-3">
-            <div className="hidden items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs font-semibold sm:flex">
+            <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold backdrop-blur-md sm:flex">
               <UserRound className="size-3.5 text-primary" />
               <span className="max-w-40 truncate">{account.username}</span>
             </div>
@@ -458,7 +458,7 @@ function AccountPage() {
             <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
               Área do cliente
             </p>
-            <h1 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
+            <h1 className="text-shine text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
               Olá, {account.username}
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -521,7 +521,7 @@ function AccountPage() {
 
         <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <nav className="flex gap-2 overflow-x-auto rounded-2xl border bg-card p-2 lg:flex-col lg:overflow-visible lg:p-3">
+            <nav className="glass-panel-soft flex gap-2 overflow-x-auto p-2 lg:sticky lg:top-24 lg:flex-col lg:overflow-visible lg:p-3">
               {visibleTabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.key;
@@ -534,8 +534,8 @@ function AccountPage() {
                     className={cn(
                       "flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-3 text-left text-sm font-semibold transition-colors lg:w-full",
                       active
-                        ? "bg-primary text-primary-foreground shadow-[0_8px_28px_oklch(0.66_0.2_258_/_0.3)]"
-                        : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                        ? "btn-premium"
+                        : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
                     )}
                   >
                     <Icon className="size-4 shrink-0" />
@@ -545,7 +545,7 @@ function AccountPage() {
               })}
             </nav>
             {isAdmin ? (
-              <div className="mt-4 hidden rounded-2xl border border-sidebar-border bg-sidebar p-4 text-sidebar-foreground lg:block">
+              <div className="glass-panel-soft mt-4 hidden p-4 text-sidebar-foreground lg:block">
                 <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-sidebar-foreground/45">
                   <ShieldCheck className="size-3.5 text-primary" /> Acesso administrativo
                 </div>
@@ -555,7 +555,7 @@ function AccountPage() {
                 </Button>
               </div>
             ) : (
-              <div className="mt-4 hidden rounded-2xl border border-sidebar-border bg-sidebar p-4 text-sidebar-foreground lg:block">
+              <div className="glass-panel-soft mt-4 hidden p-4 text-sidebar-foreground lg:block">
                 <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-sidebar-foreground/45">
                   <Clock3 className="size-3.5 text-primary" /> Prazo da licença
                 </div>
@@ -573,7 +573,7 @@ function AccountPage() {
                       key={index}
                       className={cn(
                         "h-1.5 flex-1 rounded-full",
-                        used ? "bg-primary" : "bg-sidebar-accent",
+                        used ? "bg-primary" : "bg-white/10",
                       )}
                     />
                   ))}
@@ -588,10 +588,10 @@ function AccountPage() {
           <div className="min-w-0">
             {activeTab === "perfil" ? (
               isAdmin ? (
-                <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+                <section className="glass-panel overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
                     <div className="flex items-center gap-3">
-                      <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                      <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
                         <ShieldCheck className="size-5" />
                       </div>
                       <div>
@@ -622,10 +622,10 @@ function AccountPage() {
                 </section>
               ) : (
                 <div className="space-y-6">
-                  <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b p-5">
+                  <section className="glass-panel overflow-hidden">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 p-5">
                       <div className="flex items-center gap-3">
-                        <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                        <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
                           <UserRound className="size-5" />
                         </div>
                         <div>
@@ -686,7 +686,7 @@ function AccountPage() {
                       </div>
                     ) : null}
                     {account.status === "inactive" ? (
-                      <div className="mx-5 mt-5 flex gap-3 rounded-xl border border-border bg-secondary p-4 text-sm text-muted-foreground">
+                      <div className="mx-5 mt-5 flex gap-3 glass-inset p-4 text-sm text-muted-foreground">
                         <LockKeyhole className="mt-0.5 size-4 shrink-0" />
                         Sua conta está desativada. Entre em contato com o suporte para mais
                         informações.
@@ -751,10 +751,10 @@ function AccountPage() {
                     </div>
                   </section>
 
-                  <section className="rounded-2xl border border-primary/25 bg-primary/8 p-5 shadow-sm sm:p-6">
+                  <section className="glass-panel border-primary/30 p-5 sm:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                        <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
                           <KeyRound className="size-5" />
                         </div>
                         <div>
@@ -811,7 +811,7 @@ function AccountPage() {
                     {redeemError ? (
                       <p
                         role="alert"
-                        className="mt-3 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                        className="mt-3 rounded-xl border border-destructive/35 bg-destructive/12 px-3.5 py-2.5 text-sm text-destructive"
                       >
                         {redeemError}
                       </p>
@@ -842,10 +842,10 @@ function AccountPage() {
                     </p>
                   </section>
 
-                  <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+                  <section className="glass-panel p-5 sm:p-6">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="grid size-11 place-items-center rounded-xl bg-success/12 text-success">
+                        <div className="grid size-11 place-items-center rounded-xl border border-success/25 bg-success/12 text-success">
                           <Snowflake className="size-5" />
                         </div>
                         <div>
@@ -946,9 +946,9 @@ function AccountPage() {
                     ) : null}
                   </section>
 
-                  <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+                  <section className="glass-panel p-5 sm:p-6">
                     <div className="flex items-center gap-3">
-                      <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                      <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
                         <LockKeyhole className="size-5" />
                       </div>
                       <div>
@@ -1001,7 +1001,7 @@ function AccountPage() {
                       {passwordError ? (
                         <p
                           role="alert"
-                          className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive sm:col-span-3"
+                          className="rounded-xl border border-destructive/35 bg-destructive/12 px-3.5 py-2.5 text-sm text-destructive sm:col-span-3"
                         >
                           {passwordError}
                         </p>
@@ -1028,17 +1028,19 @@ function AccountPage() {
 
             {activeTab === "download" ? (
               <div className="space-y-6">
-                <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-                  <div className="crispy-grid relative border-b p-6 sm:p-8">
+                <section className="glass-panel overflow-hidden">
+                  <div className="crispy-grid relative border-b border-white/10 p-6 sm:p-8">
                     <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/15 blur-3xl" />
                     <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-                      <img
-                        src="/crispy-logo.png"
-                        alt="Crispy"
-                        width={80}
-                        height={80}
-                        className="size-20 rounded-2xl shadow-[0_0_36px_oklch(0.66_0.2_258_/_0.35)]"
-                      />
+                      <span className="block size-20 shrink-0 overflow-hidden rounded-[30%] shadow-[0_0_36px_oklch(0.66_0.2_258_/_0.35)] ring-1 ring-primary/35">
+                        <img
+                          src="/crispy-logo.png"
+                          alt="Crispy"
+                          width={80}
+                          height={80}
+                          className="size-full scale-[1.08] object-cover"
+                        />
+                      </span>
                       <div className="min-w-0">
                         <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
                           Executável principal
@@ -1061,7 +1063,7 @@ function AccountPage() {
                     </div>
                   </div>
                   <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
-                    <div className="rounded-xl border bg-muted/30 p-4">
+                    <div className="glass-tile p-4">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                         Versão
                       </div>
@@ -1069,7 +1071,7 @@ function AccountPage() {
                         v{CHEAT_DOWNLOAD.version}
                       </div>
                     </div>
-                    <div className="rounded-xl border bg-muted/30 p-4">
+                    <div className="glass-tile p-4">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                         Tamanho
                       </div>
@@ -1079,7 +1081,7 @@ function AccountPage() {
                           : CHEAT_DOWNLOAD.sizeLabel}
                       </div>
                     </div>
-                    <div className="rounded-xl border bg-muted/30 p-4">
+                    <div className="glass-tile p-4">
                       <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                         Atualizado em
                       </div>
@@ -1102,13 +1104,13 @@ function AccountPage() {
                         {copiedHash ? <Check className="text-primary" /> : <Copy />} Copiar
                       </Button>
                     </div>
-                    <code className="mt-2 block break-all rounded-lg border bg-background/60 px-3 py-2.5 font-mono text-[11px] leading-5 text-muted-foreground">
+                    <code className="mt-2 block break-all glass-inset px-3 py-2.5 font-mono text-[11px] leading-5 text-muted-foreground">
                       {CHEAT_DOWNLOAD.sha256}
                     </code>
                   </div>
                 </section>
 
-                <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+                <section className="glass-panel p-5 sm:p-6">
                   <h2 className="text-lg font-bold">Como usar</h2>
                   <div className="mt-4 grid gap-4 md:grid-cols-3">
                     {[
@@ -1128,7 +1130,7 @@ function AccountPage() {
                         text: "Use o mesmo usuário e senha deste site. O primeiro login válido vincula o computador à sua licença.",
                       },
                     ].map((item) => (
-                      <div key={item.step} className="rounded-xl border bg-muted/25 p-4">
+                      <div key={item.step} className="glass-tile p-4">
                         <div className="font-mono text-xs font-bold text-primary">{item.step}</div>
                         <div className="mt-2 font-bold">{item.title}</div>
                         <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -1137,7 +1139,7 @@ function AccountPage() {
                       </div>
                     ))}
                   </div>
-                  <div className="mt-4 flex gap-3 rounded-xl border border-primary/25 bg-primary/8 p-4 text-sm leading-6 text-muted-foreground">
+                  <div className="mt-4 flex gap-3 glass-inset border-primary/30 p-4 text-sm leading-6 text-muted-foreground">
                     <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
                     <div>
                       O executável verifica um selo de integridade ao iniciar e renova a sessão com
@@ -1153,9 +1155,9 @@ function AccountPage() {
 
             {activeTab === "noticias" ? (
               <div className="space-y-5">
-                <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+                <section className="glass-panel p-5 sm:p-6">
                   <div className="flex items-center gap-3">
-                    <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                    <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
                       <Newspaper className="size-5" />
                     </div>
                     <div>
@@ -1169,7 +1171,7 @@ function AccountPage() {
                 {NEWS_ENTRIES.map((entry) => (
                   <article
                     key={entry.id}
-                    className="rounded-2xl border bg-card p-5 shadow-sm transition-colors hover:border-primary/35 sm:p-6"
+                    className="glass-panel p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 sm:p-6"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge className="border-primary/30 bg-primary/10 text-[10px] font-bold uppercase tracking-wider text-primary">
@@ -1203,10 +1205,10 @@ function AccountPage() {
 
             {activeTab === "resgate" && !isAdmin ? (
               <div className="space-y-6">
-                <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+                <section className="glass-panel p-5 sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                      <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
                         <KeyRound className="size-5" />
                       </div>
                       <div>
@@ -1292,7 +1294,7 @@ function AccountPage() {
                   {redeemError ? (
                     <p
                       role="alert"
-                      className="mt-4 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                      className="mt-4 rounded-xl border border-destructive/35 bg-destructive/12 px-3.5 py-2.5 text-sm text-destructive"
                     >
                       {redeemError}
                     </p>
@@ -1312,7 +1314,7 @@ function AccountPage() {
                   ) : null}
                 </section>
 
-                <section className="rounded-2xl border bg-muted/25 p-5 sm:p-6">
+                <section className="glass-panel-soft p-5 sm:p-6">
                   <h3 className="font-bold">Como funciona o resgate</h3>
                   <ul className="mt-3 space-y-2.5">
                     {[
@@ -1358,14 +1360,14 @@ function QuickAction({
       type="button"
       onClick={onClick}
       className={cn(
-        "group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/45",
-        accent ? "border-primary/35 bg-primary/10" : "bg-card",
+        "glass-panel-soft group flex cursor-pointer items-center gap-3 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/45",
+        accent ? "border-primary/35 bg-primary/10" : "",
       )}
     >
       <span
         className={cn(
           "grid size-10 shrink-0 place-items-center rounded-xl",
-          accent ? "bg-primary text-primary-foreground" : "bg-primary/12 text-primary",
+          accent ? "btn-premium" : "border border-primary/25 bg-primary/12 text-primary",
         )}
       >
         <Icon className="size-5" />
@@ -1391,7 +1393,7 @@ function InfoTile({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-xl border bg-muted/25 p-4">
+    <div className="glass-tile p-4">
       <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
         <Icon className="size-3.5 text-primary" /> {label}
       </div>

@@ -147,7 +147,7 @@ export function LicenseKeyFormDialog({
             ) : null}
           </div>
 
-          <DialogFooter className="gap-2 border-t bg-muted/30 px-6 py-4">
+          <DialogFooter className="gap-2 border-t bg-white/[0.03] px-6 py-4">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
             </Button>

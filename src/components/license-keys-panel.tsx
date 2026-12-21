@@ -142,15 +142,16 @@ export function LicenseKeysPanel() {
   ];
 
   return (
-    <section id="keys" className="scroll-mt-8 overflow-hidden rounded-2xl border bg-card shadow-sm">
-      <div className="flex flex-col gap-4 border-b p-5 xl:flex-row xl:items-center xl:justify-between">
+    <section id="keys" className="glass-panel scroll-mt-8 overflow-hidden">
+      <div className="flex flex-col gap-4 border-b border-white/10 p-5 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <KeyRound className="size-5" /> Keys de ativação
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             O cliente cria a própria conta em <code className="font-mono">/criar-conta</code> usando
-            uma key e gerencia a licença em <code className="font-mono">/conta</code>. {data ? `${data.stats.total} keys no total.` : ""}
+            uma key e gerencia a licença em <code className="font-mono">/conta</code>.{" "}
+            {data ? `${data.stats.total} keys no total.` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -165,9 +166,9 @@ export function LicenseKeysPanel() {
         </div>
       </div>
 
-      <div className="grid gap-3 border-b p-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 border-b border-white/10 p-5 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((stat) => (
-          <div key={stat.label} className="rounded-xl border bg-muted/25 p-4">
+          <div key={stat.label} className="glass-tile p-4">
             <p className="text-xs font-semibold text-muted-foreground">{stat.label}</p>
             <div className={`mt-2 font-mono text-2xl font-bold ${stat.className}`}>
               {String(stat.value).padStart(2, "0")}
@@ -176,7 +177,7 @@ export function LicenseKeysPanel() {
         ))}
       </div>
 
-      <div className="flex flex-col gap-3 border-b p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-3 border-b border-white/10 p-5 lg:flex-row lg:items-center lg:justify-between">
         <form
           className="relative"
           onSubmit={(event) => {
@@ -240,7 +241,7 @@ export function LicenseKeysPanel() {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-muted/35 hover:bg-muted/35">
+                <TableRow className="bg-white/[0.04] hover:bg-white/[0.04]">
                   <TableHead className="px-5 py-4 text-[10px] uppercase tracking-wider">
                     Key
                   </TableHead>

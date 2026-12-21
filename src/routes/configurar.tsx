@@ -59,7 +59,7 @@ function SetupPage() {
   });
 
   return (
-    <main className="min-h-screen bg-sidebar px-6 py-8 text-sidebar-foreground sm:px-10">
+    <main className="min-h-screen px-6 py-8 text-sidebar-foreground sm:px-10">
       <div className="mx-auto max-w-6xl">
         <CrispyLogo inverse />
         <div className="mx-auto mt-16 max-w-lg pb-16">
@@ -70,7 +70,7 @@ function SetupPage() {
             <ArrowLeft className="size-4" /> Voltar para o login do administrador
           </Link>
           {setup.hasAdmin ? (
-            <div className="rounded-2xl border border-sidebar-border bg-sidebar-accent/50 p-8 text-center">
+            <div className="glass-panel border-primary/30 p-8 text-center">
               <CheckCircle2 className="mx-auto size-10 text-primary" />
               <h1 className="mt-5 text-2xl font-bold">Configuração concluída</h1>
               <p className="mt-3 text-sm leading-6 text-sidebar-foreground/55">
@@ -83,11 +83,11 @@ function SetupPage() {
               </Button>
             </div>
           ) : (
-            <div className="rounded-2xl border border-sidebar-border bg-background p-6 text-foreground shadow-2xl sm:p-8">
+            <div className="glass-panel p-6 text-foreground sm:p-8">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
                 Configuração única
               </p>
-              <h1 className="mt-2 text-3xl font-bold tracking-tight">Crie seu acesso</h1>
+              <h1 className="text-shine mt-2 text-3xl font-bold tracking-tight">Crie seu acesso</h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 Este será o único administrador do painel. A chave de configuração impede que outra
                 pessoa conclua esta etapa.
@@ -154,7 +154,7 @@ function SetupPage() {
                   {error ? (
                     <p
                       role="alert"
-                      className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                      className="rounded-xl border border-destructive/35 bg-destructive/12 px-3 py-2.5 text-sm text-destructive"
                     >
                       {error}
                     </p>

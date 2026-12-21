@@ -70,7 +70,7 @@ function AdminLoginPage() {
 
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="crispy-grid relative hidden overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
+      <section className="crispy-grid relative hidden overflow-hidden border-r border-white/10 bg-[radial-gradient(120%_90%_at_0%_0%,oklch(0.45_0.18_255_/_0.32),transparent_58%),radial-gradient(100%_80%_at_100%_100%,oklch(0.4_0.18_285_/_0.24),transparent_60%)] p-12 text-sidebar-foreground lg:flex lg:flex-col lg:justify-between">
         <div className="absolute -right-32 top-1/3 size-96 rounded-full border border-primary/15" />
         <div className="absolute -right-16 top-[42%] size-64 rounded-full border border-primary/20" />
         <div className="pointer-events-none absolute -left-24 bottom-24 size-72 rounded-full bg-primary/10 blur-3xl" />
@@ -94,13 +94,15 @@ function AdminLoginPage() {
       </section>
 
       <section className="flex items-center justify-center px-6 py-12 sm:px-12">
-        <div className="w-full max-w-[420px]">
+        <div className="glass-panel w-full max-w-[440px] p-7 sm:p-9">
           <CrispyLogo className="mb-12 lg:hidden" />
           <div className="mb-8">
             <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
               Painel do administrador
             </p>
-            <h2 className="text-3xl font-bold tracking-[-0.035em]">Bem-vindo de volta</h2>
+            <h2 className="text-shine text-3xl font-bold tracking-[-0.035em]">
+              Bem-vindo de volta
+            </h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Entre com seu e-mail e senha para continuar.
             </p>
@@ -135,7 +137,7 @@ function AdminLoginPage() {
             {error ? (
               <p
                 role="alert"
-                className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                className="rounded-xl border border-destructive/35 bg-destructive/12 px-3.5 py-2.5 text-sm text-destructive"
               >
                 {error}
               </p>

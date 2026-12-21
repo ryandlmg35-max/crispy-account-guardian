@@ -22,7 +22,7 @@ export function IntegrationPanel() {
   return (
     <section
       id="integracao"
-      className="scroll-mt-8 overflow-hidden rounded-2xl border bg-sidebar text-sidebar-foreground shadow-sm"
+      className="glass-panel scroll-mt-8 overflow-hidden text-sidebar-foreground"
     >
       <div className="grid gap-8 p-6 lg:grid-cols-[0.8fr_1.2fr] lg:p-8">
         <div>
@@ -60,7 +60,7 @@ export function IntegrationPanel() {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => copy("url", endpoint)}
-                className="shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary"
+                className="shrink-0 text-sidebar-foreground hover:bg-white/[0.06] hover:text-primary"
                 aria-label="Copiar endpoint"
               >
                 {copied === "url" ? <Check className="text-primary" /> : <Copy />}
@@ -77,7 +77,7 @@ export function IntegrationPanel() {
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => copy("development", developmentEndpoint)}
-                className="shrink-0 text-sidebar-foreground hover:bg-sidebar-accent hover:text-primary"
+                className="shrink-0 text-sidebar-foreground hover:bg-white/[0.06] hover:text-primary"
                 aria-label="Copiar endpoint de teste"
               >
                 {copied === "development" ? <Check className="text-primary" /> : <Copy />}
@@ -85,7 +85,7 @@ export function IntegrationPanel() {
             </div>
           </div>
         </div>
-        <div className="relative min-w-0 rounded-xl border border-sidebar-border bg-[oklch(0.14_0.025_165)]">
+        <div className="glass-inset relative min-w-0">
           <div className="flex items-center justify-between border-b border-sidebar-border px-4 py-3">
             <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-sidebar-foreground/50">
               <KeyRound className="size-3.5" /> Requisição
@@ -94,7 +94,7 @@ export function IntegrationPanel() {
               variant="ghost"
               size="sm"
               onClick={() => copy("json", requestExample)}
-              className="text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-primary"
+              className="text-sidebar-foreground/60 hover:bg-white/[0.06] hover:text-primary"
             >
               {copied === "json" ? <Check /> : <Copy />} Copiar
             </Button>

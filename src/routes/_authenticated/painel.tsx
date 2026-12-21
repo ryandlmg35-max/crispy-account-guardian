@@ -135,7 +135,7 @@ function DashboardError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
   const queryReset = useQueryErrorResetBoundary();
   return (
-    <main className="grid min-h-screen place-items-center bg-background p-6">
+    <main className="grid min-h-screen place-items-center p-6">
       <div className="max-w-md text-center">
         <ShieldCheck className="mx-auto size-10 text-destructive" />
         <h1 className="mt-4 text-2xl font-bold">Não foi possível carregar o painel</h1>
@@ -272,24 +272,24 @@ function DashboardPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-sidebar-border bg-sidebar px-5 py-6 text-sidebar-foreground lg:flex">
+    <div className="min-h-screen">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[oklch(0.065_0.02_264_/_0.78)] px-5 py-6 text-sidebar-foreground backdrop-blur-2xl lg:flex">
         <CrispyLogo inverse className="px-2" />
         <div className="mt-10 px-3 font-mono text-[9px] uppercase tracking-[0.2em] text-sidebar-foreground/35">
           Gerenciamento
         </div>
         <nav className="mt-3 space-y-1">
-          <button className="flex w-full items-center gap-3 rounded-xl bg-sidebar-accent px-3 py-3 text-left text-sm font-semibold text-primary">
+          <button className="btn-premium flex w-full items-center gap-3 px-3 py-3 text-left text-sm font-semibold">
             <LayoutDashboard className="size-4" /> Visão geral
           </button>
           <button
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-sidebar-foreground/55 transition-colors hover:bg-white/[0.06] hover:text-sidebar-foreground"
             onClick={() => document.getElementById("keys")?.scrollIntoView({ behavior: "smooth" })}
           >
             <KeyRound className="size-4" /> Keys de ativação
           </button>
           <button
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-sidebar-foreground/55 transition-colors hover:bg-white/[0.06] hover:text-sidebar-foreground"
             onClick={() =>
               document.getElementById("integracao")?.scrollIntoView({ behavior: "smooth" })
             }
@@ -297,7 +297,7 @@ function DashboardPage() {
             <PlugZap className="size-4" /> Integração
           </button>
         </nav>
-        <div className="mt-auto rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3">
+        <div className="glass-panel-soft mt-auto p-3">
           <div className="flex items-center gap-2 text-xs font-semibold">
             <ShieldCheck className="size-4 text-primary" /> Administrador
           </div>
@@ -314,7 +314,7 @@ function DashboardPage() {
       </aside>
 
       <div className="lg:pl-64">
-        <header className="flex items-center justify-between border-b bg-card px-5 py-4 lg:hidden">
+        <header className="flex items-center justify-between border-b border-white/10 bg-[oklch(0.07_0.02_264_/_0.7)] px-5 py-4 backdrop-blur-xl lg:hidden">
           <CrispyLogo />
           <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sair do painel">
             <LogOut />
@@ -327,7 +327,7 @@ function DashboardPage() {
               <div className="mb-3 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-success">
                 <span className="size-1.5 rounded-full bg-success" /> Painel administrativo
               </div>
-              <h1 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
+              <h1 className="text-shine text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
                 Visão geral
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
@@ -348,13 +348,10 @@ function DashboardPage() {
             aria-label="Resumo das licenças"
           >
             {stats.map((stat) => (
-              <article
-                key={stat.label}
-                className="rounded-2xl border bg-card p-5 shadow-[0_1px_2px_oklch(0.2_0.03_165_/_0.03)]"
-              >
+              <article key={stat.label} className="glass-panel-soft p-5">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-xs font-semibold text-muted-foreground">{stat.label}</p>
-                  <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary">
+                  <div className="grid size-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.06]">
                     <stat.icon className="size-4 text-foreground/65" />
                   </div>
                 </div>
@@ -366,8 +363,8 @@ function DashboardPage() {
             ))}
           </section>
 
-          <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-            <div className="flex flex-col gap-4 border-b p-5 xl:flex-row xl:items-center xl:justify-between">
+          <section className="glass-panel overflow-hidden">
+            <div className="flex flex-col gap-4 border-b border-white/10 p-5 xl:flex-row xl:items-center xl:justify-between">
               <div>
                 <h2 className="flex items-center gap-2 text-lg font-bold">
                   <UsersRound className="size-5" /> Usuários e licenças
@@ -416,7 +413,7 @@ function DashboardPage() {
               <>
                 <Table>
                   <TableHeader>
-                    <TableRow className="bg-muted/35 hover:bg-muted/35">
+                    <TableRow className="bg-white/[0.04] hover:bg-white/[0.04]">
                       <TableHead className="px-5 py-4 text-[10px] uppercase tracking-wider">
                         Usuário
                       </TableHead>

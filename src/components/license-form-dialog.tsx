@@ -143,7 +143,7 @@ export function LicenseFormDialog({
                 escolhido.
               </p>
             </div>
-            <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/40 p-4">
+            <div className="glass-tile flex items-center justify-between gap-4 p-4">
               <div>
                 <Label htmlFor="license-active" className="font-semibold">
                   Conta ativa
@@ -164,7 +164,7 @@ export function LicenseFormDialog({
             ) : null}
           </div>
 
-          <DialogFooter className="gap-2 border-t bg-muted/30 px-6 py-4">
+          <DialogFooter className="gap-2 border-t bg-white/[0.03] px-6 py-4">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancelar
             </Button>

@@ -67,7 +67,7 @@ function PixQrImage({ base64 }: { base64: string }) {
     <img
       src={source}
       alt="QR Code Pix"
-      className="mx-auto size-56 rounded-2xl border border-primary/25 bg-white p-2 shadow-[0_12px_40px_oklch(0.66_0.2_258_/_0.2)]"
+      className="mx-auto size-56 rounded-2xl border border-primary/30 bg-white p-2 shadow-[0_16px_50px_-10px_oklch(0.6_0.2_255_/_0.55)] ring-4 ring-primary/10"
     />
   );
 }
@@ -177,8 +177,8 @@ function PurchasePage() {
         </div>
 
         {!validOrder ? (
-          <section className="rounded-2xl border bg-card p-6 text-center shadow-sm sm:p-8">
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
+          <section className="glass-panel p-6 text-center sm:p-8">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-destructive/30 bg-destructive/12 text-destructive">
               <AlertTriangle className="size-7" />
             </div>
             <h1 className="mt-4 text-2xl font-extrabold tracking-[-0.03em]">Pedido inválido</h1>
@@ -193,7 +193,7 @@ function PurchasePage() {
             </Button>
           </section>
         ) : statusQuery.isPending ? (
-          <section className="rounded-2xl border bg-card p-8 text-center shadow-sm">
+          <section className="glass-panel p-8 text-center">
             <LoaderCircle className="mx-auto size-8 animate-spin text-primary" />
             <h1 className="mt-4 text-xl font-bold">Consultando seu pedido...</h1>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -201,8 +201,8 @@ function PurchasePage() {
             </p>
           </section>
         ) : statusQuery.isError ? (
-          <section className="rounded-2xl border bg-card p-6 text-center shadow-sm sm:p-8">
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
+          <section className="glass-panel p-6 text-center sm:p-8">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-destructive/30 bg-destructive/12 text-destructive">
               <AlertTriangle className="size-7" />
             </div>
             <h1 className="mt-4 text-2xl font-extrabold tracking-[-0.03em]">
@@ -217,8 +217,8 @@ function PurchasePage() {
             </Button>
           </section>
         ) : !data || !data.ok ? (
-          <section className="rounded-2xl border bg-card p-6 text-center shadow-sm sm:p-8">
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
+          <section className="glass-panel p-6 text-center sm:p-8">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-destructive/30 bg-destructive/12 text-destructive">
               <AlertTriangle className="size-7" />
             </div>
             <h1 className="mt-4 text-2xl font-extrabold tracking-[-0.03em]">
@@ -247,18 +247,18 @@ function PurchasePage() {
           </section>
         ) : data.status === "approved" ? (
           <div className="space-y-6">
-            <section className="overflow-hidden rounded-2xl border border-success/35 bg-card shadow-[0_16px_60px_oklch(0.66_0.2_258_/_0.16)]">
+            <section className="glass-panel overflow-hidden border-success/40 shadow-[0_16px_60px_-12px_oklch(0.66_0.2_258_/_0.45)]">
               <div className="crispy-grid relative border-b border-success/25 p-6 sm:p-8">
                 <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-success/15 blur-3xl" />
                 <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <div className="grid size-14 place-items-center rounded-2xl bg-success/15 text-success">
+                  <div className="grid size-14 place-items-center rounded-2xl border border-success/30 bg-success/15 text-success">
                     <CheckCircle2 className="size-7" />
                   </div>
                   <div>
                     <Badge className="border border-success/30 bg-success/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-success">
                       Pagamento aprovado
                     </Badge>
-                    <h1 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+                    <h1 className="text-shine mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
                       Sua key já está liberada
                     </h1>
                     <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
@@ -271,7 +271,7 @@ function PurchasePage() {
               </div>
 
               <div className="p-5 sm:p-6">
-                <div className="rounded-2xl border border-primary/30 bg-primary/8 p-4">
+                <div className="glass-inset border-primary/30 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
                       <KeyRound className="size-3.5" /> Sua key Crispy
@@ -287,7 +287,7 @@ function PurchasePage() {
                       {copiedKey ? "Copiada" : "Copiar key"}
                     </Button>
                   </div>
-                  <code className="mt-3 block break-all rounded-xl border bg-background/70 px-4 py-3 text-center font-mono text-lg font-bold tracking-[0.08em] text-foreground sm:text-xl">
+                  <code className="glass-inset mt-3 block break-all px-4 py-3 text-center font-mono text-lg font-bold tracking-[0.08em] text-foreground sm:text-xl">
                     {data.key}
                   </code>
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
@@ -350,7 +350,7 @@ function PurchasePage() {
               </div>
             </section>
 
-            <section className="flex gap-3 rounded-2xl border bg-card p-5 text-xs leading-5 text-muted-foreground shadow-sm">
+            <section className="glass-panel-soft flex gap-3 p-5 text-xs leading-5 text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
               <p>
                 A key foi emitida automaticamente pelo servidor do Crispy depois da confirmação do
@@ -362,18 +362,18 @@ function PurchasePage() {
           </div>
         ) : data.status === "pending" ? (
           <div className="space-y-6">
-            <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-              <div className="crispy-grid relative border-b p-6 sm:p-8">
+            <section className="glass-panel overflow-hidden">
+              <div className="crispy-grid relative border-b border-white/10 p-6 sm:p-8">
                 <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/15 blur-3xl" />
                 <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <div className="grid size-14 place-items-center rounded-2xl bg-primary/12 text-primary">
+                  <div className="grid size-14 place-items-center rounded-2xl border border-primary/30 bg-primary/12 text-primary">
                     <QrCode className="size-7" />
                   </div>
                   <div>
                     <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
                       Pagamento Pix
                     </p>
-                    <h1 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+                    <h1 className="text-shine mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
                       Pague para liberar sua key
                     </h1>
                     {plan && data.status === "pending" ? (
@@ -412,14 +412,14 @@ function PurchasePage() {
                         {copiedPix ? "Copiado" : "Copiar código"}
                       </Button>
                     </div>
-                    <code className="mt-2 block max-h-32 overflow-y-auto break-all rounded-xl border bg-background/60 px-3 py-2.5 font-mono text-[11px] leading-5 text-muted-foreground">
+                    <code className="glass-inset mt-2 block max-h-32 overflow-y-auto break-all px-3 py-2.5 font-mono text-[11px] leading-5 text-muted-foreground">
                       {data.qrCode}
                     </code>
                   </div>
                 ) : null}
 
                 {data.status === "pending" && !data.qrCode && !data.qrCodeBase64 ? (
-                  <p className="rounded-xl border bg-muted/25 p-4 text-sm leading-6 text-muted-foreground">
+                  <p className="glass-inset p-4 text-sm leading-6 text-muted-foreground">
                     O Mercado Pago ainda está gerando a cobrança Pix. Esta página atualiza sozinha
                     em alguns segundos.
                   </p>
@@ -451,7 +451,7 @@ function PurchasePage() {
                   </div>
                 ) : null}
 
-                <div className="mt-5 flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary/8 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="glass-inset mt-5 flex flex-col gap-3 border-primary/25 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex gap-3">
                     <LoaderCircle className="mt-0.5 size-4 shrink-0 animate-spin text-primary" />
                     <p className="leading-6 text-muted-foreground">
@@ -478,7 +478,7 @@ function PurchasePage() {
               </div>
             </section>
 
-            <section className="flex gap-3 rounded-2xl border bg-card p-5 text-xs leading-5 text-muted-foreground shadow-sm">
+            <section className="glass-panel-soft flex gap-3 p-5 text-xs leading-5 text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
               <p>
                 O pagamento é processado pelo Mercado Pago. O Crispy não vê nem armazena dados
@@ -487,8 +487,8 @@ function PurchasePage() {
             </section>
           </div>
         ) : (
-          <section className="rounded-2xl border bg-card p-6 text-center shadow-sm sm:p-8">
-            <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
+          <section className="glass-panel p-6 text-center sm:p-8">
+            <div className="mx-auto grid size-14 place-items-center rounded-2xl border border-destructive/30 bg-destructive/12 text-destructive">
               <AlertTriangle className="size-7" />
             </div>
             <h1 className="mt-4 text-2xl font-extrabold tracking-[-0.03em]">

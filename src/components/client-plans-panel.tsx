@@ -196,11 +196,11 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
 
   return (
     <div className="space-y-6">
-      <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
-        <div className="crispy-grid relative border-b p-5 sm:p-6">
+      <section className="glass-panel overflow-hidden">
+        <div className="crispy-grid relative border-b border-white/10 p-5 sm:p-6">
           <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/15 blur-3xl" />
           <div className="relative flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+            <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
               <Crown className="size-5" />
             </div>
             <div>
@@ -221,10 +221,10 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               <article
                 key={plan.id}
                 className={cn(
-                  "relative flex flex-col rounded-2xl border p-5 transition-all",
+                  "glass-tile relative flex flex-col p-5 transition-all duration-200",
                   active
-                    ? "border-primary/60 bg-primary/8 shadow-[0_12px_40px_oklch(0.66_0.2_258_/_0.18)]"
-                    : "border-border bg-muted/20 hover:border-primary/35",
+                    ? "border-primary/60 bg-primary/12 shadow-[0_16px_46px_-12px_oklch(0.6_0.2_255_/_0.5)]"
+                    : "hover:-translate-y-0.5 hover:border-primary/40",
                   plan.featured && !active && "border-primary/35",
                 )}
               >
@@ -290,7 +290,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
         </div>
       </section>
 
-      <section className="rounded-2xl border border-primary/25 bg-primary/8 p-5 shadow-sm sm:p-6">
+      <section className="glass-panel border-primary/30 p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
@@ -333,15 +333,12 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
         </div>
 
         {availabilityQuery.isPending ? (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border bg-background/40 p-4 text-sm text-muted-foreground">
+          <div className="glass-inset mt-4 flex items-center gap-2 p-4 text-sm text-muted-foreground">
             <LoaderCircle className="size-4 animate-spin text-primary" /> Verificando pagamento
             Pix...
           </div>
         ) : checkoutEnabled ? (
-          <form
-            onSubmit={submitCheckout}
-            className="mt-4 rounded-xl border border-primary/30 bg-background/50 p-4"
-          >
+          <form onSubmit={submitCheckout} className="glass-inset mt-4 border-primary/30 p-4">
             <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
               <QrCode className="size-3.5" /> Pagamento automático via Pix
             </div>
@@ -380,7 +377,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
             {checkoutError ? (
               <p
                 role="alert"
-                className="mt-3 flex gap-2 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                className="mt-3 flex gap-2 rounded-xl border border-destructive/35 bg-destructive/12 px-3.5 py-2.5 text-sm text-destructive"
               >
                 <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {checkoutError}
               </p>
@@ -417,7 +414,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               text: "Resgate na aba Resgatar key; o prazo entra somado à sua licença e libera o Crispy.exe.",
             },
           ].map((item) => (
-            <div key={item.step} className="rounded-xl border bg-background/40 p-3.5">
+            <div key={item.step} className="glass-inset p-3.5">
               <div className="font-mono text-[10px] font-bold text-primary">{item.step}</div>
               <div className="mt-1 text-sm font-bold">{item.title}</div>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.text}</p>
@@ -426,9 +423,9 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+      <section className="glass-panel p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+          <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
             <Sparkles className="size-5" />
           </div>
           <div>
@@ -442,7 +439,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
           {INCLUDED_GROUPS.map((group) => {
             const Icon = group.icon;
             return (
-              <article key={group.title} className="rounded-xl border bg-muted/20 p-4">
+              <article key={group.title} className="glass-tile p-4">
                 <div className="flex items-center gap-2">
                   <Icon className="size-4 text-primary" />
                   <h3 className="text-sm font-bold">{group.title}</h3>
@@ -461,13 +458,13 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
         </div>
       </section>
 
-      <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
+      <section className="glass-panel p-5 sm:p-6">
         <h2 className="text-lg font-bold">Perguntas sobre os planos</h2>
         <div className="mt-4 space-y-3">
           {PLAN_FAQ.map((entry) => (
             <details
               key={entry.question}
-              className="group rounded-xl border bg-muted/20 p-4 open:border-primary/30 open:bg-primary/5"
+              className="glass-tile group p-4 open:border-primary/30 open:bg-primary/[0.06]"
             >
               <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">
                 {entry.question}
