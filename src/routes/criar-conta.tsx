@@ -2,12 +2,14 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CheckCircle2, LoaderCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Copy, Gift, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
 
 import { CrispyLogo } from "@/components/crispy-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { claimFreeLicenseKey } from "@/lib/free-keys.functions";
 import { registerWithLicenseKey } from "@/lib/registration.functions";
 
 export const Route = createFileRoute("/criar-conta")({
@@ -37,6 +39,10 @@ function formatExpiration(value: string): string {
 }
 
 function CreateAccountPage() {
+  const [freeEmail, setFreeEmail] = useState("");
+  const [freeKey, setFreeKey] = useState("");
+  const [freeKeyError, setFreeKeyError] = useState("");
+  const [copiedFreeKey, setCopiedFreeKey] = useState(false);
   const [licenseKey, setLicenseKey] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -44,6 +50,31 @@ function CreateAccountPage() {
   const [error, setError] = useState("");
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const register = useServerFn(registerWithLicenseKey);
+  const claimFreeKey = useServerFn(claimFreeLicenseKey);
+
+  const freeKeyClaim = useMutation({
+    mutationFn: async () => {
+      const email = freeEmail.trim();
+      if (!email) throw new Error("Informe seu e-mail.");
+      const result = await claimFreeKey({ data: { email } });
+      if (!result.ok) throw new Error(result.message);
+      return result;
+    },
+    onSuccess: (result) => {
+      setLicenseKey(result.key);
+      setFreeKey(result.key);
+      setFreeKeyError("");
+      setError("");
+      setCopiedFreeKey(false);
+      toast.success("Key grátis de 1 dia liberada!");
+    },
+    onError: (cause) => {
+      setFreeKey("");
+      setFreeKeyError(
+        cause instanceof Error ? cause.message : "Não foi possível liberar a key grátis.",
+      );
+    },
+  });
 
   const createAccount = useMutation({
     mutationFn: async () => {
@@ -60,6 +91,24 @@ function CreateAccountPage() {
     },
     onError: (cause) => setError(cause.message),
   });
+
+  const claimFreeKeySubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setFreeKeyError("");
+    if (!freeEmail.trim()) return setFreeKeyError("Informe seu e-mail.");
+    freeKeyClaim.mutate();
+  };
+
+  const copyFreeKey = async () => {
+    if (!freeKey) return;
+    try {
+      await navigator.clipboard.writeText(freeKey);
+      setCopiedFreeKey(true);
+      toast.success("Key copiada.");
+    } catch {
+      toast.error("Não foi possível copiar a key.");
+    }
+  };
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -110,6 +159,78 @@ function CreateAccountPage() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Ative sua key para criar seu acesso.
               </p>
+
+              <div className="mt-5 rounded-xl border border-primary/25 bg-primary/8 p-4">
+                <div className="flex items-center gap-2 text-sm font-bold text-primary">
+                  <Gift className="size-4" />
+                  Key grátis de 1 dia
+                </div>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Informe um e-mail que ainda não resgatou a key gratuita. Cada e-mail libera uma
+                  única key de 1 dia.
+                </p>
+                <form
+                  onSubmit={claimFreeKeySubmit}
+                  className="mt-3 flex flex-col gap-2 sm:flex-row"
+                >
+                  <Input
+                    id="free-key-email"
+                    type="email"
+                    aria-label="E-mail para key grátis"
+                    value={freeEmail}
+                    onChange={(event) => setFreeEmail(event.target.value)}
+                    placeholder="seu@email.com"
+                    autoComplete="email"
+                    maxLength={254}
+                    disabled={freeKeyClaim.isPending}
+                    className="h-11"
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    disabled={freeKeyClaim.isPending}
+                    className="h-11 shrink-0 font-bold"
+                  >
+                    {freeKeyClaim.isPending ? <LoaderCircle className="animate-spin" /> : <Gift />}
+                    Pegar key
+                  </Button>
+                </form>
+                {freeKeyError ? (
+                  <p
+                    role="alert"
+                    className="mt-2 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
+                  >
+                    {freeKeyError}
+                  </p>
+                ) : null}
+                {freeKey ? (
+                  <div className="mt-3 rounded-lg border border-success/30 bg-success/10 p-3">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-success">
+                      Sua key gratuita de 1 dia
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <code className="min-w-0 flex-1 break-all font-mono text-sm font-bold text-foreground">
+                        {freeKey}
+                      </code>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void copyFreeKey()}
+                        className="shrink-0"
+                      >
+                        {copiedFreeKey ? <CheckCircle2 /> : <Copy />}
+                        {copiedFreeKey ? "Copiada" : "Copiar"}
+                      </Button>
+                    </div>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      A key já foi preenchida abaixo. Ela libera 1 dia de acesso depois de criar a
+                      conta.
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+
               <form onSubmit={submit} className="mt-6 space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="activation-key">Key de ativação</Label>
