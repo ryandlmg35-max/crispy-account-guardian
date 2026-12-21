@@ -6,9 +6,11 @@ import { ArrowRight, CheckCircle2, Copy, Gift, LoaderCircle } from "lucide-react
 import { toast } from "sonner";
 
 import { CrispyLogo } from "@/components/crispy-logo";
+import { TurnstileWidget } from "@/components/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getDeviceFingerprint, getOrCreateDeviceId } from "@/lib/device-identity";
 import { claimFreeLicenseKey } from "@/lib/free-keys.functions";
 import { registerWithLicenseKey } from "@/lib/registration.functions";
 
@@ -43,12 +45,15 @@ function CreateAccountPage() {
   const [freeKey, setFreeKey] = useState("");
   const [freeKeyError, setFreeKeyError] = useState("");
   const [copiedFreeKey, setCopiedFreeKey] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [licenseKey, setLicenseKey] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
   const [created, setCreated] = useState<CreatedAccount | null>(null);
+  const turnstileSiteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "").trim();
   const register = useServerFn(registerWithLicenseKey);
   const claimFreeKey = useServerFn(claimFreeLicenseKey);
 
@@ -56,7 +61,17 @@ function CreateAccountPage() {
     mutationFn: async () => {
       const email = freeEmail.trim();
       if (!email) throw new Error("Informe seu e-mail.");
-      const result = await claimFreeKey({ data: { email } });
+      if (turnstileSiteKey && !turnstileToken) {
+        throw new Error("Complete a verificação antiabuso antes de pegar a key.");
+      }
+      const result = await claimFreeKey({
+        data: {
+          email,
+          deviceId: getOrCreateDeviceId(),
+          deviceFingerprint: getDeviceFingerprint(),
+          turnstileToken,
+        },
+      });
       if (!result.ok) throw new Error(result.message);
       return result;
     },
@@ -67,6 +82,10 @@ function CreateAccountPage() {
       setError("");
       setCopiedFreeKey(false);
       toast.success("Key grátis de 1 dia liberada!");
+    },
+    onSettled: () => {
+      setTurnstileToken("");
+      setTurnstileReset((value) => value + 1);
     },
     onError: (cause) => {
       setFreeKey("");
@@ -195,6 +214,15 @@ function CreateAccountPage() {
                     Pegar key
                   </Button>
                 </form>
+                {turnstileSiteKey ? (
+                  <div className="mt-3">
+                    <TurnstileWidget
+                      siteKey={turnstileSiteKey}
+                      resetKey={turnstileReset}
+                      onToken={(token) => setTurnstileToken(token ?? "")}
+                    />
+                  </div>
+                ) : null}
                 {freeKeyError ? (
                   <p
                     role="alert"

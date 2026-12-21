@@ -14,6 +14,7 @@ import {
   type ClientLoginResult,
 } from "@/lib/account-model";
 import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
+import { isFreeKeyLedgerCode } from "@/lib/free-key-model";
 import { normalizeLicenseKey } from "@/lib/license-key-model";
 import { licenseKeysTable, type LicenseKeyRow } from "@/lib/license-keys.server";
 import { hashPassword, verifyPassword } from "@/lib/password.server";
@@ -254,7 +255,11 @@ export async function redeemAccountKeyByToken(
       .maybeSingle();
     if (keyResult.error) return { ok: false, message: "Serviço temporariamente indisponível." };
     const licenseKey = keyResult.data;
-    if (!licenseKey || licenseKey.code.startsWith(FREEZE_LEDGER_PREFIX)) {
+    if (
+      !licenseKey ||
+      licenseKey.code.startsWith(FREEZE_LEDGER_PREFIX) ||
+      isFreeKeyLedgerCode(licenseKey.code)
+    ) {
       return { ok: false, message: "Key inválida ou não encontrada." };
     }
     if (licenseKey.revoked_at) return { ok: false, message: "Esta key foi revogada." };

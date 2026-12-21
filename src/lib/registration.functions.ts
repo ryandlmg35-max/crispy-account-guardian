@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { isFreeKeyLedgerCode } from "./free-key-model";
 import {
   normalizeLicenseKey,
   type LicenseKeyRecord,
@@ -34,6 +35,9 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
     }
     const licenseKey = keyResult.data;
     if (!licenseKey) {
+      return { ok: false, message: "Key inválida ou não encontrada." };
+    }
+    if (isFreeKeyLedgerCode(licenseKey.code) || licenseKey.code.startsWith("FRZ-")) {
       return { ok: false, message: "Key inválida ou não encontrada." };
     }
     if (licenseKey.revoked_at) {
