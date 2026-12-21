@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   Clock3,
   Copy,
+  Crown,
   Download,
   KeyRound,
   LoaderCircle,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { ClientPlansPanel } from "@/components/client-plans-panel";
 import { CrispyLogo } from "@/components/crispy-logo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,13 +53,13 @@ export const Route = createFileRoute("/conta")({
       {
         name: "description",
         content:
-          "Perfil, download do Crispy.exe, notícias, resgate de key e congelamento da licença Crispy.",
+          "Perfil, planos, download do Crispy.exe, notícias, resgate de key e congelamento da licença Crispy.",
       },
       { property: "og:title", content: "Minha conta | Crispy" },
       {
         property: "og:description",
         content:
-          "Perfil, download do Crispy.exe, notícias, resgate de key e congelamento da licença Crispy.",
+          "Perfil, planos, download do Crispy.exe, notícias, resgate de key e congelamento da licença Crispy.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -67,13 +69,14 @@ export const Route = createFileRoute("/conta")({
   component: AccountPage,
 });
 
-type TabKey = "perfil" | "download" | "noticias" | "resgate";
+type TabKey = "perfil" | "planos" | "resgate" | "download" | "noticias";
 
 const TABS: Array<{ key: TabKey; label: string; icon: LucideIcon }> = [
-  { key: "perfil", label: "Perfil", icon: UserRound },
+  { key: "perfil", label: "Visão geral", icon: UserRound },
+  { key: "planos", label: "Planos", icon: Crown },
+  { key: "resgate", label: "Resgatar key", icon: KeyRound },
   { key: "download", label: "Baixar cheat", icon: Download },
   { key: "noticias", label: "Notícias", icon: Newspaper },
-  { key: "resgate", label: "Resgatar key", icon: KeyRound },
 ];
 
 function formatDate(value: string | null, includeTime = false): string {
@@ -421,7 +424,9 @@ function AccountPage() {
   const freezeDots = isAdmin
     ? []
     : Array.from({ length: account.freezeLimit }, (_, index) => index < account.freezeCount);
-  const visibleTabs = isAdmin ? TABS.filter((tab) => tab.key !== "resgate") : TABS;
+  const visibleTabs = isAdmin
+    ? TABS.filter((tab) => tab.key !== "resgate" && tab.key !== "planos")
+    : TABS;
 
   return (
     <div className="min-h-screen">
@@ -465,6 +470,53 @@ function AccountPage() {
           <Badge className={cn("h-8 w-fit border px-3 text-xs font-bold", status.className)}>
             {status.label}
           </Badge>
+        </section>
+
+        <section className="mb-6 grid gap-3 sm:grid-cols-3">
+          {isAdmin ? (
+            <>
+              <QuickAction
+                icon={ShieldCheck}
+                label="Painel administrativo"
+                detail="Gerenciar keys e contas"
+                onClick={() => void navigate({ to: "/painel" })}
+              />
+              <QuickAction
+                icon={Download}
+                label="Baixar Crispy.exe"
+                detail={`Versão v${CHEAT_DOWNLOAD.version}`}
+                onClick={() => setActiveTab("download")}
+              />
+              <QuickAction
+                icon={Newspaper}
+                label="Notícias"
+                detail="Novidades e atualizações"
+                onClick={() => setActiveTab("noticias")}
+              />
+            </>
+          ) : (
+            <>
+              <QuickAction
+                icon={KeyRound}
+                label="Resgatar key"
+                detail="Renove com uma key CRISPY"
+                accent
+                onClick={() => setActiveTab("resgate")}
+              />
+              <QuickAction
+                icon={Crown}
+                label="Planos Crispy"
+                detail="Diário, semanal e mensal"
+                onClick={() => setActiveTab("planos")}
+              />
+              <QuickAction
+                icon={Download}
+                label="Baixar Crispy.exe"
+                detail={`Versão v${CHEAT_DOWNLOAD.version}`}
+                onClick={() => setActiveTab("download")}
+              />
+            </>
+          )}
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
@@ -697,6 +749,97 @@ function AccountPage() {
                         value={formatDate(account.createdAt)}
                       />
                     </div>
+                  </section>
+
+                  <section className="rounded-2xl border border-primary/25 bg-primary/8 p-5 shadow-sm sm:p-6">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                          <KeyRound className="size-5" />
+                        </div>
+                        <div>
+                          <h2 className="text-lg font-bold">Resgatar key rapidamente</h2>
+                          <p className="text-xs text-muted-foreground">
+                            Já tem uma key? Cole aqui e some o tempo direto na sua licença
+                          </p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-9 font-semibold"
+                        onClick={() => setActiveTab("planos")}
+                      >
+                        <Crown /> Ver planos
+                      </Button>
+                    </div>
+                    <form
+                      onSubmit={submitRedeem}
+                      className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"
+                    >
+                      <div className="flex-1 space-y-2">
+                        <Label htmlFor="quick-redeem-key">Key Crispy</Label>
+                        <Input
+                          id="quick-redeem-key"
+                          value={redeemKey}
+                          onChange={(event) => {
+                            setRedeemKey(event.target.value);
+                            if (redeemError) setRedeemError("");
+                          }}
+                          placeholder="CRISPY-XXXX-XXXX-XXXX"
+                          autoComplete="off"
+                          spellCheck={false}
+                          maxLength={64}
+                          required
+                          className="h-12 font-mono uppercase"
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        className="h-12 shrink-0 px-5 font-bold"
+                        disabled={redeemMutation.isPending}
+                      >
+                        {redeemMutation.isPending ? (
+                          <LoaderCircle className="animate-spin" />
+                        ) : (
+                          <KeyRound />
+                        )}
+                        Resgatar
+                      </Button>
+                    </form>
+                    {redeemError ? (
+                      <p
+                        role="alert"
+                        className="mt-3 rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+                      >
+                        {redeemError}
+                      </p>
+                    ) : null}
+                    {lastRedeem ? (
+                      <div className="mt-3 flex gap-3 rounded-xl border border-success/30 bg-success/10 p-4 text-sm text-foreground">
+                        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
+                        <div>
+                          <div className="font-semibold">{lastRedeem.message}</div>
+                          {lastRedeem.newExpiresAt ? (
+                            <div className="mt-1 text-xs text-muted-foreground">
+                              Nova validade: {formatDate(lastRedeem.newExpiresAt)}
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    ) : null}
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      Ainda não tem key? Veja os planos diário, semanal e mensal na aba{" "}
+                      <button
+                        type="button"
+                        className="cursor-pointer font-semibold text-primary underline underline-offset-2"
+                        onClick={() => setActiveTab("planos")}
+                      >
+                        Planos
+                      </button>
+                      .
+                    </p>
                   </section>
 
                   <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
@@ -1054,19 +1197,57 @@ function AccountPage() {
               </div>
             ) : null}
 
+            {activeTab === "planos" && !isAdmin ? (
+              <ClientPlansPanel canRedeem onGoToRedeem={() => setActiveTab("resgate")} />
+            ) : null}
+
             {activeTab === "resgate" && !isAdmin ? (
               <div className="space-y-6">
                 <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-6">
-                  <div className="flex items-center gap-3">
-                    <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
-                      <KeyRound className="size-5" />
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="grid size-11 place-items-center rounded-xl bg-primary/12 text-primary">
+                        <KeyRound className="size-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold">Resgatar key de renovação</h2>
+                        <p className="text-xs text-muted-foreground">
+                          Renove sua licença adicionando o tempo da key ao seu prazo
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h2 className="text-lg font-bold">Resgatar key de renovação</h2>
-                      <p className="text-xs text-muted-foreground">
-                        Renove sua licença adicionando o tempo da key ao seu prazo
-                      </p>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-9 font-semibold"
+                      onClick={() => setActiveTab("planos")}
+                    >
+                      <Crown /> Ver planos
+                    </Button>
+                  </div>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <InfoTile
+                      icon={ShieldCheck}
+                      label="Status"
+                      value={account.isFrozen ? "Congelada — login bloqueado" : status.label}
+                    />
+                    <InfoTile
+                      icon={CalendarDays}
+                      label="Validade"
+                      value={
+                        account.expiresAt ? formatDate(account.expiresAt) : "Sem prazo (vitalícia)"
+                      }
+                    />
+                    <InfoTile
+                      icon={Clock3}
+                      label="Tempo restante"
+                      value={
+                        account.isFrozen
+                          ? "Pausado enquanto congelada"
+                          : formatRemaining(account.expiresAt, account.serverNow)
+                      }
+                    />
                   </div>
                   <p className="mt-4 text-sm leading-6 text-muted-foreground">
                     Sua licença atual expira em{" "}
@@ -1156,6 +1337,45 @@ function AccountPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+function QuickAction({
+  icon: Icon,
+  label,
+  detail,
+  accent = false,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  detail: string;
+  accent?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "group flex cursor-pointer items-center gap-3 rounded-2xl border p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/45",
+        accent ? "border-primary/35 bg-primary/10" : "bg-card",
+      )}
+    >
+      <span
+        className={cn(
+          "grid size-10 shrink-0 place-items-center rounded-xl",
+          accent ? "bg-primary text-primary-foreground" : "bg-primary/12 text-primary",
+        )}
+      >
+        <Icon className="size-5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-bold text-foreground">{label}</span>
+        <span className="block truncate text-xs text-muted-foreground">{detail}</span>
+      </span>
+      <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+    </button>
   );
 }
 
