@@ -16,10 +16,10 @@ Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para to
    - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
      - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\CrispyLauncher\r6\bypass`;
      - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
-     - semeia `%APPDATA%\RCSR6\keys.dat` com uma key fake (backup em `keys.dat.crispy.bak`) para o auto-login do app;
+     - semeia `%APPDATA%\RCSR6\keys.dat` com uma key fake (backup em `keys.dat.crispy.bak`) e esconde temporariamente `%APPDATA%\RCSR6\account.dat` (backup em `account.dat.crispy.bak`) para o RCSR6 iniciar direto no menu, sem a tela de login usuário/senha;
      - sobe o servidor KeyAuth falso em `203.0.113.10:443`;
-     - abre o `RCSR6.exe` e aplica o patch IL em `rcsr6.dll + 0x3ACF70 + 12` (`sigCheck`) por `WriteProcessMemory`;
-     - aguarda o cheat fechar e desfaz hosts, IP, CA e `keys.dat`. O menu original do R6 não é alterado.
+     - abre o `RCSR6.exe`, aplica o patch IL em `rcsr6.dll + 0x3ACF70 + 12` (`sigCheck`) por `WriteProcessMemory` e traz a janela do RCSR6 para frente quando ela aparece;
+     - aguarda o cheat fechar e desfaz hosts, IP, CA, `keys.dat` e `account.dat`. O menu original do R6 não é alterado.
 5. **Protocolo**: a cada execução o launcher registra `crispy://` em `HKCU\Software\Classes\crispy`. O botão **Iniciar R6** do site (`requestR6LaunchTicket`) abre `crispy://launch?ticket=...`; o launcher chama `POST /api/public/launcher/authorize`, revalida o ticket no banco e usa o manifesto R6 retornado.
 6. **Minha conta / Configurações**: usuário, key ativa, expiração, status; servidor, versão e pasta de downloads.
 
@@ -48,7 +48,7 @@ Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.p
 
 - `CrispyLauncher.exe` — 22.949.978 bytes, SHA-256 `928386bb1e83bf3cb56752b77c037c0ca7810c64b06a8b7e1ad52c703e255cb4`
 - `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
-- `CrispyR6Bypass.exe` — 14.086.855 bytes, SHA-256 `c5419f5370c57a5544e377f5e48afe39414cddf409d502362c76026b594458c8`
+- `CrispyR6Bypass.exe` — 14.089.306 bytes, SHA-256 `36f0541c7439740cd4632e42c40fd308926e99588232714c847a1d8538bf1f23`
 - `CrispyR6.exe` — painel R6 legado
 
 Flags: `-NoInstall`, `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`.

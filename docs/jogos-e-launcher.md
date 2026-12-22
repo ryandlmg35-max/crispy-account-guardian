@@ -48,7 +48,7 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 ## Launcher R6 legado e bypass
 
 - `CrispyR6.exe` (11,5 MB) — painel antigo do R6, mantido em `public/downloads/` por compatibilidade.
-- `CrispyR6Bypass.exe` (14,1 MB) — bypass silencioso: CA local + hosts + IP loopback, servidor KeyAuth falso em `203.0.113.10:443`, `keys.dat` fake, patch `sigCheck` em memória e limpeza ao fechar o R6. É o mesmo bypass usado pelo **Injetar** do R6 no launcher unificado.
+- `CrispyR6Bypass.exe` (14,1 MB) — bypass silencioso: CA local + hosts + IP loopback, servidor KeyAuth falso em `203.0.113.10:443`, `keys.dat` fake, `account.dat` escondido temporariamente (inicia direto no menu, sem tela de login), patch `sigCheck` em memória e limpeza ao fechar o R6. É o mesmo bypass usado pelo **Injetar** do R6 no launcher unificado.
 - `Crispy.exe` (13,0 MB) — cheat externo de CS2, baixado pelo **Injetar** do CS2 e aberto já autenticado pelo token do launcher (sem tela de login/key).
 - Todos compilados em `public/downloads/`. Para recompilar: `powershell -ExecutionPolicy Bypass -File .\launcher\build.ps1` (ou `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`, `-NoInstall`).
 
@@ -76,6 +76,6 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 ## Observações
 
 - O bypass é baseado no `bypass.py` fornecido em `Downloads\rcsr6_bypass` (mesmo KeyAuth falso, mesmos hosts, mesmo RVA/offset de `sigCheck` em `rcsr6.dll`). Se o cheat atualizar a DLL, o patch falha com segurança e encerra o processo; atualize `SIGCHECK_RVA`/`SIGCHECK_PROLOGUE` em `launcher/r6_bypass_service.py` e recompile.
-- O clean-up (hosts, IP, CA, `keys.dat`) roda ao fechar o R6. Use `CrispyR6Bypass.exe --cleanup` se algo ficar para trás.
+- O clean-up (hosts, IP, CA, `keys.dat`, `account.dat`) roda ao fechar o R6. Use `CrispyR6Bypass.exe --cleanup` se algo ficar para trás.
 - Um arquivo em `public/downloads` é público por URL direta (inclusive `CrispyLauncher.exe`); o controle de acesso fica na verificação de key do launcher e no ticket do R6.
 - O cheat é externo ao jogo; não há garantia de indetectabilidade.

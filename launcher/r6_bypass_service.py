@@ -33,6 +33,8 @@ LOG = os.path.join(LOG_DIR, "bypass.log")
 APPDATA_RCSR6 = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "RCSR6")
 KEYS_DAT = os.path.join(APPDATA_RCSR6, "keys.dat")
 KEYS_BACKUP = os.path.join(APPDATA_RCSR6, "keys.dat.crispy.bak")
+ACCOUNT_DAT = os.path.join(APPDATA_RCSR6, "account.dat")
+ACCOUNT_BACKUP = os.path.join(APPDATA_RCSR6, "account.dat.crispy.bak")
 HOSTS = r"C:\Windows\System32\drivers\etc\hosts"
 FAKE_IP = "203.0.113.10"
 FAKE_HOSTS = ["keyauth.win", "api-worker.keyauth.win"]
@@ -282,6 +284,33 @@ def remove_ip() -> None:
 
 
 # ---------------- keys.dat ----------------
+def hide_account() -> None:
+    """Forca o boot do RCSR6 no modo 'so chave' (sem tela de login usuario/senha)."""
+    try:
+        if os.path.exists(ACCOUNT_DAT):
+            if os.path.exists(ACCOUNT_BACKUP):
+                # backup de uma execucao interrompida: o account.dat atual foi gerado pelo app
+                os.remove(ACCOUNT_DAT)
+            else:
+                os.replace(ACCOUNT_DAT, ACCOUNT_BACKUP)
+            log("account.dat hidden")
+        elif os.path.exists(ACCOUNT_BACKUP):
+            log("account.dat already hidden")
+    except Exception as exc:
+        log("hide_account failed: %r" % exc)
+
+
+def restore_account() -> None:
+    try:
+        if os.path.exists(ACCOUNT_BACKUP):
+            if os.path.exists(ACCOUNT_DAT):
+                os.remove(ACCOUNT_DAT)
+            os.replace(ACCOUNT_BACKUP, ACCOUNT_DAT)
+            log("account.dat restored")
+    except Exception as exc:
+        log("restore_account failed: %r" % exc)
+
+
 def seed_keys() -> None:
     os.makedirs(APPDATA_RCSR6, exist_ok=True)
     if os.path.exists(KEYS_DAT) and not os.path.exists(KEYS_BACKUP):
@@ -307,6 +336,7 @@ def restore_keys() -> None:
             os.remove(KEYS_DAT)
     except Exception as exc:
         log("restore_keys failed: %r" % exc)
+    restore_account()
 
 
 # ---------------- servidor KeyAuth falso ----------------
@@ -521,6 +551,65 @@ def patch_sigcheck(pid: int, timeout: float = 60.0) -> bool:
     return False
 
 
+_user32 = ctypes.WinDLL("user32", use_last_error=True)
+_EnumWindowsProc = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+_user32.EnumWindows.argtypes = [_EnumWindowsProc, wt.LPARAM]
+_user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
+_user32.GetWindowThreadProcessId.restype = wt.DWORD
+_user32.IsWindowVisible.argtypes = [wt.HWND]
+_user32.GetWindowTextLengthW.argtypes = [wt.HWND]
+_user32.ShowWindow.argtypes = [wt.HWND, ctypes.c_int]
+_user32.SetForegroundWindow.argtypes = [wt.HWND]
+_user32.BringWindowToTop.argtypes = [wt.HWND]
+_user32.AttachThreadInput.argtypes = [wt.DWORD, wt.DWORD, wt.BOOL]
+_user32.GetForegroundWindow.restype = wt.HWND
+_k32.GetCurrentThreadId.restype = wt.DWORD
+
+
+def _find_visible_window(pid: int):
+    found = []
+
+    def callback(hwnd, lparam):
+        owner = wt.DWORD()
+        _user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value == pid and _user32.IsWindowVisible(hwnd):
+            if _user32.GetWindowTextLengthW(hwnd) > 0:
+                found.append(hwnd)
+        return True
+
+    _user32.EnumWindows(_EnumWindowsProc(callback), 0)
+    return found[0] if found else None
+
+
+def bring_process_window_to_front(pid: int, timeout: float = 150.0) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        hwnd = _find_visible_window(pid)
+        if hwnd:
+            time.sleep(0.8)  # deixa o WebView2 pintar antes de aparecer
+            hwnd = _find_visible_window(pid) or hwnd
+            _user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            foreground = _user32.GetForegroundWindow()
+            foreground_tid = (
+                _user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
+            )
+            current_tid = _k32.GetCurrentThreadId()
+            attached = bool(
+                foreground_tid
+                and foreground_tid != current_tid
+                and _user32.AttachThreadInput(current_tid, foreground_tid, True)
+            )
+            try:
+                _user32.BringWindowToTop(hwnd)
+                _user32.SetForegroundWindow(hwnd)
+            finally:
+                if attached:
+                    _user32.AttachThreadInput(current_tid, foreground_tid, False)
+            log("window focused hwnd=0x%X" % hwnd)
+            return
+        time.sleep(0.5)
+
+
 def launch_and_patch(exe_path: str, game_dir: str):
     flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
     proc = subprocess.Popen(
@@ -539,6 +628,9 @@ def launch_and_patch(exe_path: str, game_dir: str):
         except Exception:
             pass
         return None
+    threading.Thread(
+        target=bring_process_window_to_front, args=(proc.pid,), daemon=True
+    ).start()
     return proc
 
 
@@ -595,6 +687,7 @@ def main() -> int:
         setup_hosts()
         setup_ip()
         seed_keys()
+        hide_account()
         server = start_server()
         proc = launch_and_patch(exe_path, game_dir)
         if proc is None:
