@@ -1,25 +1,22 @@
-import {
-  AlertTriangle,
-  Check,
-  Copy,
-  Download,
-  Gamepad2,
-  LoaderCircle,
-  LockKeyhole,
-  Play,
-} from "lucide-react";
+import { AlertTriangle, Check, Download, Gamepad2, LockKeyhole, Play } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AccountOverview } from "@/lib/account-model";
-import { CRISPY_APP, GAMES, gameIdFromProduct, type GameDefinition } from "@/lib/games";
+import {
+  GAMES,
+  LAUNCHER_DOWNLOAD,
+  gameIdFromProduct,
+  type GameDefinition,
+  type GameId,
+} from "@/lib/games";
 
 type GameHubProps = {
   account: AccountOverview;
   isAdmin: boolean;
   launchBusy: boolean;
-  onLaunch: () => void;
-  copiedHash: boolean;
-  onCopyHash: () => void;
+  onGoToDownload: (game: GameId) => void;
+  onLaunchR6: () => void;
 };
 
 const STATUS_NOTICE = {
@@ -32,9 +29,8 @@ export function GameHub({
   account,
   isAdmin,
   launchBusy,
-  onLaunch,
-  copiedHash,
-  onCopyHash,
+  onGoToDownload,
+  onLaunchR6,
 }: GameHubProps) {
   const accountGameId = gameIdFromProduct(account.product) ?? "cs2";
   const blockedReason = account.isFrozen
@@ -64,51 +60,6 @@ export function GameHub({
           </div>
         ) : null}
 
-        <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-primary/25 bg-primary/[0.07] p-4 sm:p-5 lg:flex-row lg:items-center">
-          <span className="block size-16 shrink-0 overflow-hidden rounded-[30%] shadow-[0_0_30px_oklch(0.66_0.2_258_/_0.32)] ring-1 ring-primary/35">
-            <img
-              src="/crispy-logo.png"
-              alt="Crispy"
-              width={64}
-              height={64}
-              className="size-full scale-[1.08] object-cover"
-            />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
-              Crispy global
-            </p>
-            <h3 className="mt-0.5 text-xl font-extrabold tracking-[-0.03em]">
-              {CRISPY_APP.fileName}
-            </h3>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Um app, dois cheats: Counter-Strike 2 e Rainbow Six Siege.
-            </p>
-          </div>
-          <Button asChild className="h-12 shrink-0 px-6 font-bold">
-            <a href={CRISPY_APP.href} download={CRISPY_APP.fileName}>
-              <Download className="size-4" /> Baixar Crispy
-            </a>
-          </Button>
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-          <span>v{CRISPY_APP.version}</span>
-          <span aria-hidden>·</span>
-          <span>{CRISPY_APP.sizeLabel}</span>
-          <span aria-hidden>·</span>
-          <span>Atualizado em {formatAppDate(CRISPY_APP.updatedAt)}</span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="ml-auto h-7 px-2 text-[10px]"
-            onClick={onCopyHash}
-          >
-            {copiedHash ? <Check className="text-primary" /> : <Copy />} SHA-256
-          </Button>
-        </div>
-
         <div className="mt-6 grid gap-5 lg:grid-cols-2">
           {GAMES.map((game) => (
             <GameCard
@@ -118,7 +69,8 @@ export function GameHub({
               blocked={Boolean(blockedReason)}
               isAdmin={isAdmin}
               launchBusy={launchBusy}
-              onLaunch={onLaunch}
+              onGoToDownload={() => onGoToDownload(game.id)}
+              onLaunchR6={onLaunchR6}
             />
           ))}
         </div>
@@ -127,26 +79,22 @@ export function GameHub({
   );
 }
 
-function formatAppDate(value: string): string {
-  const date = new Date(`${value}T12:00:00`);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(date);
-}
-
 function GameCard({
   game,
   unlocked,
   blocked,
   isAdmin,
   launchBusy,
-  onLaunch,
+  onGoToDownload,
+  onLaunchR6,
 }: {
   game: GameDefinition;
   unlocked: boolean;
   blocked: boolean;
   isAdmin: boolean;
   launchBusy: boolean;
-  onLaunch: () => void;
+  onGoToDownload: () => void;
+  onLaunchR6: () => void;
 }) {
   const playable = unlocked && (!blocked || isAdmin);
   return (
@@ -195,42 +143,46 @@ function GameCard({
           ))}
         </ul>
 
-        <div className="mt-auto flex flex-col gap-2 pt-2">
+        <div className="mt-auto flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
           {unlocked ? (
-            isAdmin ? (
-              <Button asChild variant="outline" className="h-12 w-full font-semibold">
-                <a href={CRISPY_APP.href} download={CRISPY_APP.fileName}>
-                  <Download className="size-4" /> Baixar Crispy
-                </a>
-              </Button>
+            game.id === "r6" ? (
+              <>
+                <Button
+                  type="button"
+                  className="game-cta h-12 min-w-40 px-6 font-bold"
+                  data-game="r6"
+                  disabled={!playable || launchBusy}
+                  onClick={onLaunchR6}
+                >
+                  <Play className="size-4" />
+                  {launchBusy ? "Abrindo..." : "Iniciar R6"}
+                </Button>
+                <Button asChild variant="outline" className="h-12 font-semibold">
+                  <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
+                    <Download className="size-4" /> Baixar launcher
+                  </a>
+                </Button>
+              </>
             ) : (
               <Button
                 type="button"
-                className="game-cta h-12 w-full font-bold"
-                data-game={game.id}
-                disabled={!playable || launchBusy}
-                onClick={onLaunch}
+                className="game-cta h-12 min-w-40 px-6 font-bold"
+                data-game="cs2"
+                disabled={!playable}
+                onClick={onGoToDownload}
               >
-                {launchBusy ? (
-                  <LoaderCircle className="size-4 animate-spin" />
-                ) : (
-                  <Play className="size-4" />
-                )}
-                {launchBusy ? "Abrindo..." : `Iniciar ${game.shortName}`}
+                <Download className="size-4" /> Baixar Crispy.exe
               </Button>
             )
           ) : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                className="h-12 w-full font-semibold"
-              >
-                <LockKeyhole className="size-4" /> Bloqueado
-              </Button>
-              <p className="text-center text-xs text-muted-foreground">{game.lockedHint}</p>
-            </>
+            <Button
+              type="button"
+              variant="outline"
+              disabled
+              className="h-12 min-w-40 px-6 font-semibold"
+            >
+              <LockKeyhole className="size-4" /> Bloqueado
+            </Button>
           )}
         </div>
       </div>

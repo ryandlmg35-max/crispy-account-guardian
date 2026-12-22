@@ -45,8 +45,9 @@ import {
 } from "@/lib/account.functions";
 import type { AccountOverview, AccountStatus } from "@/lib/account-model";
 import { clearClientToken, readClientToken } from "@/lib/client-storage";
-import { requestLaunchTicket } from "@/lib/games.functions";
-import { CRISPY_APP, gameById, gameIdFromProduct } from "@/lib/games";
+import { CHEAT_DOWNLOAD } from "@/lib/download-info";
+import { requestR6LaunchTicket } from "@/lib/games.functions";
+import { LAUNCHER_DOWNLOAD, gameById, gameIdFromProduct } from "@/lib/games";
 import { NEWS_ENTRIES, formatNewsDate } from "@/lib/news";
 import { cn } from "@/lib/utils";
 
@@ -73,13 +74,14 @@ export const Route = createFileRoute("/conta")({
   component: AccountPage,
 });
 
-type TabKey = "cheats" | "perfil" | "planos" | "resgate" | "noticias";
+type TabKey = "jogos" | "perfil" | "planos" | "resgate" | "download" | "noticias";
 
 const TABS: Array<{ key: TabKey; label: string; icon: LucideIcon }> = [
-  { key: "cheats", label: "Cheats", icon: Gamepad2 },
+  { key: "jogos", label: "Jogos", icon: Gamepad2 },
   { key: "perfil", label: "Visão geral", icon: UserRound },
   { key: "planos", label: "Planos", icon: Crown },
   { key: "resgate", label: "Resgatar key", icon: KeyRound },
+  { key: "download", label: "Baixar cheat", icon: Download },
   { key: "noticias", label: "Notícias", icon: Newspaper },
 ];
 
@@ -91,6 +93,13 @@ function formatDate(value: string | null, includeTime = false): string {
     dateStyle: "medium",
     ...(includeTime ? { timeStyle: "short" } : {}),
   }).format(date);
+}
+
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "—";
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} bytes`;
 }
 
 function formatRemaining(expiresAt: string | null, serverNow: string): string {
@@ -157,7 +166,7 @@ function AccountPage() {
   const [token, setToken] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>("cheats");
+  const [activeTab, setActiveTab] = useState<TabKey>("jogos");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -179,7 +188,7 @@ function AccountPage() {
   const runFreeze = useServerFn(freezeAccount);
   const runUnfreeze = useServerFn(unfreezeAccount);
   const runRedeem = useServerFn(redeemAccountKey);
-  const runLaunchTicket = useServerFn(requestLaunchTicket);
+  const runLaunchTicket = useServerFn(requestR6LaunchTicket);
 
   useEffect(() => {
     let cancelled = false;
@@ -337,16 +346,16 @@ function AccountPage() {
       }
       setPendingLaunchUrl(result.launchUrl);
       window.location.href = result.launchUrl;
-      toast.success("Abrindo o Crispy...", {
+      toast.success("Abrindo o Crispy Launcher...", {
         description:
-          "Se nada acontecer, baixe o Crispy no topo do painel e abra o app uma vez para registrar o protocolo.",
+          "Se nada acontecer, use o aviso na tela ou baixe o CrispyLauncher.exe uma vez para registrar o protocolo.",
       });
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Não foi possível iniciar o jogo."),
+      toast.error(error instanceof Error ? error.message : "Não foi possível iniciar o R6."),
   });
 
-  const launchGame = () => {
+  const launchR6 = () => {
     if (launchMutation.isPending) return;
     launchMutation.mutate();
   };
@@ -381,7 +390,7 @@ function AccountPage() {
 
   const copyHash = async () => {
     try {
-      await navigator.clipboard.writeText(CRISPY_APP.sha256);
+      await navigator.clipboard.writeText(CHEAT_DOWNLOAD.sha256);
       setCopiedHash(true);
       toast.success("SHA-256 copiado.");
       window.setTimeout(() => setCopiedHash(false), 1800);
@@ -461,7 +470,7 @@ function AccountPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
           <button
             type="button"
-            onClick={() => setActiveTab("cheats")}
+            onClick={() => setActiveTab("jogos")}
             className="cursor-pointer text-left"
             aria-label="Ir para a biblioteca de jogos"
           >
@@ -510,9 +519,9 @@ function AccountPage() {
               />
               <QuickAction
                 icon={Download}
-                label="Baixar Crispy"
-                detail={`Versão v${CRISPY_APP.version}`}
-                onClick={() => setActiveTab("cheats")}
+                label="Baixar Crispy.exe"
+                detail={`Versão v${CHEAT_DOWNLOAD.version}`}
+                onClick={() => setActiveTab("download")}
               />
               <QuickAction
                 icon={Newspaper}
@@ -528,7 +537,7 @@ function AccountPage() {
                 label="Iniciar R6"
                 detail="Abrir o cheat"
                 accent
-                onClick={launchGame}
+                onClick={launchR6}
               />
               <QuickAction
                 icon={KeyRound}
@@ -538,31 +547,31 @@ function AccountPage() {
               />
               <QuickAction
                 icon={Download}
-                label="Baixar Crispy"
-                detail={`Versão v${CRISPY_APP.version}`}
-                onClick={() => setActiveTab("cheats")}
+                label={LAUNCHER_DOWNLOAD.fileName}
+                detail={`Launcher v${LAUNCHER_DOWNLOAD.version}`}
+                onClick={() => setActiveTab("download")}
               />
             </>
           ) : (
             <>
               <QuickAction
-                icon={Play}
-                label="Iniciar CS2"
-                detail="Abrir o cheat"
-                accent
-                onClick={launchGame}
-              />
-              <QuickAction
                 icon={KeyRound}
                 label="Resgatar key"
                 detail="Renove com uma key CRISPY"
+                accent
                 onClick={() => setActiveTab("resgate")}
               />
               <QuickAction
+                icon={Crown}
+                label="Planos Crispy"
+                detail="Diário, semanal e mensal"
+                onClick={() => setActiveTab("planos")}
+              />
+              <QuickAction
                 icon={Download}
-                label="Baixar Crispy"
-                detail={`Versão v${CRISPY_APP.version}`}
-                onClick={() => setActiveTab("cheats")}
+                label="Baixar Crispy.exe"
+                detail={`Versão v${CHEAT_DOWNLOAD.version}`}
+                onClick={() => setActiveTab("download")}
               />
             </>
           )}
@@ -573,8 +582,8 @@ function AccountPage() {
             <div className="flex gap-3">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#ffb366]" />
               <div>
-                O navegador tentou abrir o <strong>Crispy.exe</strong>. Se nada abriu, baixe o app
-                uma vez e execute para registrar o protocolo.
+                O navegador tentou abrir o <strong>CrispyLauncher.exe</strong>. Se nada abriu, o
+                protocolo ainda não está registrado neste PC — baixe e execute o launcher uma vez.
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
@@ -589,8 +598,8 @@ function AccountPage() {
                 <Play /> Abrir de novo
               </Button>
               <Button asChild size="sm" variant="outline" className="h-9 font-semibold">
-                <a href={CRISPY_APP.href} download={CRISPY_APP.fileName}>
-                  <Download /> Baixar Crispy
+                <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
+                  <Download /> Baixar launcher
                 </a>
               </Button>
             </div>
@@ -664,14 +673,13 @@ function AccountPage() {
           </aside>
 
           <div className="min-w-0">
-            {activeTab === "cheats" ? (
+            {activeTab === "jogos" ? (
               <GameHub
                 account={account}
                 isAdmin={isAdmin}
                 launchBusy={launchMutation.isPending}
-                onLaunch={launchGame}
-                copiedHash={copiedHash}
-                onCopyHash={() => void copyHash()}
+                onGoToDownload={() => setActiveTab("download")}
+                onLaunchR6={launchR6}
               />
             ) : null}
 
@@ -1117,6 +1125,16 @@ function AccountPage() {
               )
             ) : null}
 
+            {activeTab === "download" ? (
+              <DownloadsPanel
+                unlockedGameId={isAdmin ? "all" : accountGame.id}
+                launchBusy={launchMutation.isPending}
+                onLaunchR6={launchR6}
+                copiedHash={copiedHash}
+                onCopyHash={() => void copyHash()}
+              />
+            ) : null}
+
             {activeTab === "noticias" ? (
               <div className="space-y-5">
                 <section className="glass-panel p-5 sm:p-6">
@@ -1369,6 +1387,233 @@ function InfoTile({
       >
         {value}
       </div>
+    </div>
+  );
+}
+
+function DownloadsPanel({
+  unlockedGameId,
+  launchBusy,
+  onLaunchR6,
+  copiedHash,
+  onCopyHash,
+}: {
+  unlockedGameId: "cs2" | "r6" | "all";
+  launchBusy: boolean;
+  onLaunchR6: () => void;
+  copiedHash: boolean;
+  onCopyHash: () => void;
+}) {
+  const cs2Unlocked = unlockedGameId === "all" || unlockedGameId === "cs2";
+  const r6Unlocked = unlockedGameId === "all" || unlockedGameId === "r6";
+  const r6 = gameById("r6");
+
+  return (
+    <div className="space-y-6">
+      <section className={cn("glass-panel overflow-hidden", !cs2Unlocked && "opacity-60")}>
+        <div className="crispy-grid relative border-b border-white/10 p-6 sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/15 blur-3xl" />
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+            <span className="block size-20 shrink-0 overflow-hidden rounded-[30%] shadow-[0_0_36px_oklch(0.66_0.2_258_/_0.35)] ring-1 ring-primary/35">
+              <img
+                src="/crispy-logo.png"
+                alt="Crispy"
+                width={80}
+                height={80}
+                className="size-full scale-[1.08] object-cover"
+              />
+            </span>
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+                Counter-Strike 2
+              </p>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+                {CHEAT_DOWNLOAD.fileName}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Cheat externo Crispy para Windows 10/11 (64 bits), com ícone oficial do Crispy e
+                login protegido por sessão assinada.
+              </p>
+            </div>
+          </div>
+          <div className="relative mt-6 flex flex-wrap gap-3">
+            {cs2Unlocked ? (
+              <Button asChild className="h-12 px-6 font-bold">
+                <a href={CHEAT_DOWNLOAD.href} download={CHEAT_DOWNLOAD.fileName}>
+                  <Download /> Baixar {CHEAT_DOWNLOAD.fileName}
+                </a>
+              </Button>
+            ) : (
+              <Button type="button" variant="outline" disabled className="h-12 px-6 font-semibold">
+                <LockKeyhole /> Bloqueado — key CRISPY necessária
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
+          <div className="glass-tile p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              Versão
+            </div>
+            <div className="mt-1 font-mono text-lg font-bold">v{CHEAT_DOWNLOAD.version}</div>
+          </div>
+          <div className="glass-tile p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              Tamanho
+            </div>
+            <div className="mt-1 font-mono text-lg font-bold">
+              {CHEAT_DOWNLOAD.sizeBytes > 0
+                ? formatBytes(CHEAT_DOWNLOAD.sizeBytes)
+                : CHEAT_DOWNLOAD.sizeLabel}
+            </div>
+          </div>
+          <div className="glass-tile p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              Atualizado em
+            </div>
+            <div className="mt-1 font-mono text-lg font-bold">
+              {formatDate(`${CHEAT_DOWNLOAD.updatedAt}T12:00:00`)}
+            </div>
+          </div>
+        </div>
+        <div className="border-t px-5 py-5 sm:px-6">
+          <div className="flex items-center justify-between gap-3">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              SHA-256 do arquivo
+            </div>
+            <Button variant="ghost" size="sm" className="h-8" onClick={onCopyHash}>
+              {copiedHash ? <Check className="text-primary" /> : <Copy />} Copiar
+            </Button>
+          </div>
+          <code className="mt-2 block break-all glass-inset px-3 py-2.5 font-mono text-[11px] leading-5 text-muted-foreground">
+            {CHEAT_DOWNLOAD.sha256}
+          </code>
+        </div>
+      </section>
+
+      {cs2Unlocked ? (
+        <section className="glass-panel p-5 sm:p-6">
+          <h2 className="text-lg font-bold">Como usar</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {[
+              {
+                step: "01",
+                title: "Baixe o arquivo",
+                text: "Clique em Baixar Crispy.exe e salve o executável em uma pasta local do seu computador.",
+              },
+              {
+                step: "02",
+                title: "Execute no Windows",
+                text: "Abra o Crispy.exe. O ícone azul do C na janela de login confirma que é o executável oficial.",
+              },
+              {
+                step: "03",
+                title: "Entre com sua conta",
+                text: "Use o mesmo usuário e senha deste site. O primeiro login válido vincula o computador à sua licença.",
+              },
+            ].map((item) => (
+              <div key={item.step} className="glass-tile p-4">
+                <div className="font-mono text-xs font-bold text-primary">{item.step}</div>
+                <div className="mt-2 font-bold">{item.title}</div>
+                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{item.text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex gap-3 glass-inset border-primary/30 p-4 text-sm leading-6 text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+            <div>
+              O executável verifica um selo de integridade ao iniciar e renova a sessão com o
+              servidor a cada 60 segundos. Se a licença estiver congelada, expirada ou desativada, o
+              login no Crispy.exe é recusado.
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className={cn("glass-panel overflow-hidden", !r6Unlocked && "opacity-60")}>
+        <div
+          className="relative border-b border-white/10 p-6 sm:p-8"
+          style={{
+            background:
+              "radial-gradient(120% 130% at 0% 0%, rgba(255, 159, 67, 0.18), transparent 58%), linear-gradient(160deg, rgba(28, 16, 9, 0.6), rgba(8, 8, 12, 0.15))",
+          }}
+        >
+          <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
+            <span
+              className="grid size-20 shrink-0 place-items-center rounded-[30%] border text-2xl font-black tracking-[-0.06em] text-[#ffd2a1]"
+              style={{
+                borderColor: "rgba(255, 159, 67, 0.4)",
+                background:
+                  "linear-gradient(135deg, rgba(255, 159, 67, 0.32), rgba(40, 20, 8, 0.6))",
+                boxShadow: "0 0 36px rgba(255, 159, 67, 0.32)",
+              }}
+            >
+              R6
+            </span>
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#ffb366]">
+                {r6.kicker} · {r6.name}
+              </p>
+              <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+                {LAUNCHER_DOWNLOAD.fileName}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{r6.tagline}</p>
+            </div>
+          </div>
+          <div className="relative mt-6 flex flex-wrap gap-3">
+            {r6Unlocked ? (
+              <>
+                <Button
+                  type="button"
+                  className="game-cta h-12 px-6 font-bold"
+                  data-game="r6"
+                  disabled={launchBusy}
+                  onClick={onLaunchR6}
+                >
+                  {launchBusy ? <LoaderCircle className="animate-spin" /> : <Play />}
+                  {launchBusy ? "Abrindo..." : "Iniciar R6"}
+                </Button>
+                <Button asChild variant="outline" className="h-12 font-semibold">
+                  <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
+                    <Download /> Baixar {LAUNCHER_DOWNLOAD.fileName}
+                  </a>
+                </Button>
+              </>
+            ) : (
+              <Button type="button" variant="outline" disabled className="h-12 px-6 font-semibold">
+                <LockKeyhole /> Bloqueado — key R6 necessária
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-6">
+          <div className="glass-tile p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              Versão
+            </div>
+            <div className="mt-1 font-mono text-lg font-bold">v{LAUNCHER_DOWNLOAD.version}</div>
+          </div>
+          <div className="glass-tile p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              Tamanho
+            </div>
+            <div className="mt-1 font-mono text-lg font-bold">{LAUNCHER_DOWNLOAD.sizeLabel}</div>
+          </div>
+          <div className="glass-tile p-4">
+            <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+              Atualizado em
+            </div>
+            <div className="mt-1 font-mono text-lg font-bold">
+              {formatDate(`${LAUNCHER_DOWNLOAD.updatedAt}T12:00:00`)}
+            </div>
+          </div>
+        </div>
+        {r6Unlocked ? (
+          <p className="border-t border-white/10 px-5 py-4 text-xs leading-5 text-muted-foreground sm:px-6">
+            Baixe o launcher uma vez. Depois é só clicar em Iniciar R6 pelo painel.
+          </p>
+        ) : null}
+      </section>
     </div>
   );
 }

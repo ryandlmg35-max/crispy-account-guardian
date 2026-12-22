@@ -442,7 +442,7 @@ function CreateAccountPage() {
                         <p className="text-xs text-muted-foreground">
                           {detectedDef.id === "r6"
                             ? "Sua conta será criada para Rainbow Six Siege (aimbot + macro)."
-                            : "Sua conta será criada para Counter-Strike 2 (aimbot + visual)."}
+                            : "Sua conta será criada para Counter-Strike 2 (Crispy.exe externo)."}
                         </p>
                       ) : null}
                     </div>
