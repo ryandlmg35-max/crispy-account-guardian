@@ -2,7 +2,7 @@
  * Contas com acesso total: liberam todos os jogos do launcher e CS2 + R6 no site,
  * independente do produto da key original.
  */
-const ALL_ACCESS_USERNAMES = new Set(["principal", "principal01"]);
+const ALL_ACCESS_USERNAMES = new Set(["principal"]);
 
 export function isAllAccessUsername(username: string | null | undefined): boolean {
   if (!username) return false;

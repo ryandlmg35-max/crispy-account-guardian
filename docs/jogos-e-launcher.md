@@ -29,7 +29,7 @@ Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README
      - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` (Dropbox, valida SHA-256), extrai o `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa o bypass via `ShellExecuteW("runas")` (UAC), que inicia o RCSR6 com o menu original.
   6. **Minha conta** mostra usuário, key ativa, expiração e status; **Configurações** mostra servidor, versão e pasta de downloads.
 - O launcher também continua aceitando `crispy://launch?ticket=...` / `--ticket` e registra o protocolo `crispy://` em `HKCU\Software\Classes\crispy` a cada execução (para o botão **Iniciar R6** do site).
-- Contas liberadas manualmente em `src/lib/panel-access.ts` (`principal`, `principal01`) têm acesso total: todos os cards do launcher aparecem **LIBERADO**, o painel `/conta` mostra CS2 + R6 desbloqueados, e tanto o CS2 (sessão assinada) quanto o R6 (manifesto/ticket) funcionam independente do produto original da key.
+- Conta liberada manualmente em `src/lib/panel-access.ts` (`principal`, cujo login é `principal` / senha `principal01`) tem acesso total: todos os cards do launcher aparecem **LIBERADO**, o painel `/conta` mostra CS2 + R6 desbloqueados, e tanto o CS2 (sessão assinada) quanto o R6 (manifesto/ticket) funcionam independente do produto original da key.
 - O app usa `PANEL_CLIENT_HWID = "panel-client"` no token do painel, sem interferir no HWID do cheat CS2.
 
 ### Endpoints do painel (públicos, JSON)
