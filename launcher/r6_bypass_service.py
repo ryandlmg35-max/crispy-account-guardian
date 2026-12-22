@@ -440,6 +440,16 @@ def parse_expiry(raw: str | None) -> float | None:
         return None
 
 
+def format_expiry(timestamp: float) -> str:
+    try:
+        moment = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc) + datetime.timedelta(
+            seconds=timestamp
+        )
+        return moment.strftime("%Y-%m-%d %H:%M:%S UTC")
+    except (OverflowError, OSError, ValueError):
+        return repr(timestamp)
+
+
 def _license_expired(now: int | None = None) -> bool:
     if _license_expires_at is None:
         return False
@@ -833,10 +843,7 @@ def main() -> int:
         if _license_expired():
             log("license already expired - not launching RCSR6")
             return 4
-        log(
-            "license expiry enforced at %s"
-            % datetime.datetime.fromtimestamp(_license_expires_at).strftime("%Y-%m-%d %H:%M:%S")
-        )
+        log("license expiry enforced at %s" % format_expiry(_license_expires_at))
     if not acquire_single_instance():
         log("another bypass instance is running")
         return 0
