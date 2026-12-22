@@ -44,16 +44,16 @@ MB_ICONERROR = 0x10
 MB_ICONINFORMATION = 0x40
 
 COLORS = {
-    "bg": "#070b16",
-    "panel": "#0e1526",
-    "panel_edge": "#1d2942",
-    "field": "#0a101d",
-    "text": "#e8f1ff",
-    "muted": "#8ea0c4",
-    "primary": "#ff9f43",
-    "text_on_primary": "#1c0f03",
-    "orange_text": "#ffb366",
-    "cover": "#3a2412",
+    "bg": "#07162c",
+    "panel": "#0a2140",
+    "panel_edge": "#1d3557",
+    "field": "#051022",
+    "text": "#e8eef8",
+    "muted": "#97a3bb",
+    "primary": "#3b82f6",
+    "text_on_primary": "#ffffff",
+    "accent_text": "#7db2ff",
+    "cover": "#0c2a52",
     "danger": "#ff6b6b",
 }
 
@@ -80,7 +80,7 @@ def log(message: str) -> None:
         pass
 
 
-def message_box(text: str, title: str = "Crispy R6", flags: int = MB_OK) -> None:
+def message_box(text: str, title: str = "Crispy", flags: int = MB_OK) -> None:
     try:
         ctypes.windll.user32.MessageBoxW(None, text, title, flags)
     except Exception:
@@ -100,7 +100,7 @@ def register_protocol() -> None:
     base = rf"Software\Classes\{PROTOCOL}"
     try:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, base) as key:
-            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:Crispy R6 Protocol")
+            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:Crispy Protocol")
             winreg.SetValueEx(key, "URL Protocol", 0, winreg.REG_SZ, "")
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, base + r"\DefaultIcon") as key:
             winreg.SetValueEx(key, "", 0, winreg.REG_SZ, f"{exe},0")
@@ -212,7 +212,7 @@ def fetch_panel_manifest(site: str, token: str | None) -> dict:
         result = post_json(f"{site}/api/public/panel/manifest", {"token": token})
     except Exception as exc:
         log("panel manifest error: %r" % exc)
-        raise RuntimeError("Não foi possível falar com o servidor do Crispy R6.")
+        raise RuntimeError("Não foi possível falar com o servidor do Crispy.")
     if not result.get("ok") and result.get("status") == 401:
         raise SessionExpired(result.get("message") or "Sessão expirada. Entre novamente.")
     return result
@@ -394,17 +394,17 @@ class ProgressWindow:
             self.root.transient(master)
         else:
             self.root = tk.Tk()
-        self.root.title("Crispy R6")
+        self.root.title("Crispy")
         self.root.geometry("460x170")
         self.root.resizable(False, False)
-        self.root.configure(bg="#070b16")
+        self.root.configure(bg=COLORS["bg"])
         self.root.attributes("-topmost", True)
         self.title_var = tk.StringVar(value="Preparando o R6...")
         self.label = tk.Label(
             self.root,
             textvariable=self.title_var,
-            bg="#070b16",
-            fg="#e8f1ff",
+            bg=COLORS["bg"],
+            fg=COLORS["text"],
             font=("Segoe UI", 11, "bold"),
             wraplength=420,
             justify="left",
@@ -414,11 +414,11 @@ class ProgressWindow:
         style.theme_use("clam")
         style.configure(
             "Crispy.Horizontal.TProgressbar",
-            troughcolor="#101a33",
-            background="#ff9f43",
-            bordercolor="#101a33",
-            lightcolor="#ff9f43",
-            darkcolor="#ff9f43",
+            troughcolor=COLORS["field"],
+            background=COLORS["primary"],
+            bordercolor=COLORS["field"],
+            lightcolor=COLORS["primary"],
+            darkcolor=COLORS["primary"],
         )
         self.bar = ttk.Progressbar(
             self.root, style="Crispy.Horizontal.TProgressbar", mode="determinate", maximum=1000
@@ -427,8 +427,8 @@ class ProgressWindow:
         self.note = tk.Label(
             self.root,
             text="O R6 abre automaticamente. Não feche esta janela antes de aparecer o jogo.",
-            bg="#070b16",
-            fg="#8ea0c4",
+            bg=COLORS["bg"],
+            fg=COLORS["muted"],
             font=("Segoe UI", 8),
         )
         self.note.pack(padx=20, pady=(0, 12))
@@ -527,7 +527,7 @@ class PanelApp:
         self.login_error = None
 
         self.root = tk.Tk()
-        self.root.title("Crispy R6")
+        self.root.title("Crispy")
         self.root.geometry("560x640")
         self.root.minsize(500, 600)
         self.root.configure(bg=COLORS["bg"])
@@ -545,7 +545,7 @@ class PanelApp:
             header,
             text="R6",
             font=("Consolas", 10, "bold"),
-            fg=COLORS["orange_text"],
+            fg=COLORS["accent_text"],
             bg=COLORS["bg"],
         ).pack(side="left", padx=(10, 0), pady=(10, 0))
         self.user_area = tk.Frame(header, bg=COLORS["bg"])
@@ -654,7 +654,7 @@ class PanelApp:
         card.pack()
         tk.Label(
             card,
-            text="Entrar no Crispy R6",
+            text="Entrar no Crispy",
             font=("Segoe UI", 20, "bold"),
             fg=COLORS["text"],
             bg=COLORS["panel"],
@@ -758,7 +758,7 @@ class PanelApp:
             if result.get("product") != "r6":
                 self.login_button.config(state="normal")
                 self.login_error.config(
-                    text="Esta conta é de CS2. O Crispy R6 precisa de uma conta criada com uma key R6.",
+                    text="Esta conta é de CS2. O Crispy precisa de uma conta criada com uma key R6.",
                     fg=COLORS["danger"],
                 )
                 return
@@ -807,7 +807,7 @@ class PanelApp:
             cover,
             text=R6["short"],
             font=("Segoe UI", 36, "bold"),
-            fg=COLORS["orange_text"],
+            fg=COLORS["accent_text"],
             bg=COLORS["cover"],
         ).pack(side="left", padx=(20, 16))
         meta = tk.Frame(cover, bg=COLORS["cover"])
@@ -816,7 +816,7 @@ class PanelApp:
             meta,
             text=R6["kicker"].upper(),
             font=("Consolas", 9, "bold"),
-            fg=COLORS["orange_text"],
+            fg=COLORS["accent_text"],
             bg=COLORS["cover"],
         ).pack(anchor="w")
         tk.Label(
@@ -833,7 +833,7 @@ class PanelApp:
             body,
             text="DESBLOQUEADO",
             font=("Consolas", 9, "bold"),
-            fg=COLORS["orange_text"],
+            fg=COLORS["accent_text"],
             bg=COLORS["panel"],
         ).pack(anchor="w")
         tk.Label(

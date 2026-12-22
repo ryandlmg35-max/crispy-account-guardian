@@ -53,6 +53,23 @@ LEAF_PEM = os.path.join(BYPASS_DIR, "leaf.pem")
 LEAF_KEY = os.path.join(BYPASS_DIR, "leaf.key")
 FULLCHAIN = os.path.join(BYPASS_DIR, "fullchain.pem")
 
+CONFIGS_DIR = os.path.join(APPDATA_RCSR6, "configs")
+CRISPY_WINDOW_TITLE = "Crispy"
+# Tema azul/preto do Crispy no menu do macro RCSR6 (preset "blue" do proprio app).
+CRISPY_THEME_COLORS = {
+    "preset": "blue",
+    "v": {
+        "primary": "#3b82f6",
+        "bg-primary": "#080b12",
+        "bg-secondary": "#0f1420",
+        "text-primary": "#e8eef8",
+        "text-secondary": "#97a3bb",
+        "border": "#243049",
+    },
+    "a": {},
+}
+CRISPY_THEME_ACCENT = "#3b82f6"
+
 
 def log(msg: str) -> None:
     line = "[%s] %s" % (time.strftime("%H:%M:%S"), msg)
@@ -339,6 +356,55 @@ def restore_keys() -> None:
     restore_account()
 
 
+def apply_crispy_theme() -> None:
+    """Aplica o tema azul/preto do Crispy em todos os perfis do RCSR6."""
+    try:
+        names = sorted(os.listdir(CONFIGS_DIR))
+    except OSError:
+        return
+    for name in names:
+        if not name.lower().endswith(".json") or name.startswith("_"):
+            continue
+        path = os.path.join(CONFIGS_DIR, name)
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except Exception as exc:
+            log("theme skipped %s: %r" % (name, exc))
+            continue
+        if not isinstance(data, dict):
+            continue
+        ui = data.get("ui")
+        if not isinstance(ui, dict):
+            continue
+        if (
+            ui.get("vr.colors") == CRISPY_THEME_COLORS
+            and ui.get("vr.theme5") == CRISPY_THEME_ACCENT
+        ):
+            continue
+        backup = path + ".crispy.bak"
+        if not os.path.exists(backup):
+            try:
+                shutil.copyfile(path, backup)
+            except Exception as exc:
+                log("theme backup failed %s: %r" % (name, exc))
+        ui["vr.colors"] = json.loads(json.dumps(CRISPY_THEME_COLORS))
+        ui["vr.theme5"] = CRISPY_THEME_ACCENT
+        tmp = path + ".crispy.tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
+                json.dump(data, handle, ensure_ascii=False, indent=2)
+            os.replace(tmp, path)
+            log("theme applied -> %s" % name)
+        except Exception as exc:
+            log("theme write failed %s: %r" % (name, exc))
+            try:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            except Exception:
+                pass
+
+
 # ---------------- servidor KeyAuth falso ----------------
 class _State:
     sid = None
@@ -598,6 +664,8 @@ _user32.GetWindowThreadProcessId.argtypes = [wt.HWND, ctypes.POINTER(wt.DWORD)]
 _user32.GetWindowThreadProcessId.restype = wt.DWORD
 _user32.IsWindowVisible.argtypes = [wt.HWND]
 _user32.GetWindowTextLengthW.argtypes = [wt.HWND]
+_user32.GetWindowTextW.argtypes = [wt.HWND, wt.LPWSTR, ctypes.c_int]
+_user32.SetWindowTextW.argtypes = [wt.HWND, wt.LPCWSTR]
 _user32.ShowWindow.argtypes = [wt.HWND, ctypes.c_int]
 _user32.SetForegroundWindow.argtypes = [wt.HWND]
 _user32.BringWindowToTop.argtypes = [wt.HWND]
@@ -606,19 +674,49 @@ _user32.GetForegroundWindow.restype = wt.HWND
 _k32.GetCurrentThreadId.restype = wt.DWORD
 
 
-def _find_visible_window(pid: int):
-    found = []
+def _visible_windows(pid: int) -> list[int]:
+    found: list[int] = []
 
     def callback(hwnd, lparam):
         owner = wt.DWORD()
         _user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
         if owner.value == pid and _user32.IsWindowVisible(hwnd):
-            if _user32.GetWindowTextLengthW(hwnd) > 0:
-                found.append(hwnd)
+            found.append(hwnd)
         return True
 
     _user32.EnumWindows(_EnumWindowsProc(callback), 0)
-    return found[0] if found else None
+    return found
+
+
+def _find_visible_window(pid: int):
+    for hwnd in _visible_windows(pid):
+        if _user32.GetWindowTextLengthW(hwnd) > 0:
+            return hwnd
+    return None
+
+
+def _rename_windows(pid: int) -> bool:
+    renamed = False
+    for hwnd in _visible_windows(pid):
+        buffer = ctypes.create_unicode_buffer(256)
+        _user32.GetWindowTextW(hwnd, buffer, len(buffer))
+        current = buffer.value
+        if not current or current == CRISPY_WINDOW_TITLE:
+            continue
+        _user32.SetWindowTextW(hwnd, CRISPY_WINDOW_TITLE)
+        log("window renamed %r -> %r hwnd=0x%X" % (current, CRISPY_WINDOW_TITLE, hwnd))
+        renamed = True
+    return renamed
+
+
+def keep_crispy_window_title(proc) -> None:
+    while proc.poll() is None:
+        try:
+            _rename_windows(proc.pid)
+        except Exception as exc:
+            log("rename failed: %r" % exc)
+            return
+        time.sleep(0.5)
 
 
 def bring_process_window_to_front(pid: int, timeout: float = 150.0) -> None:
@@ -628,6 +726,7 @@ def bring_process_window_to_front(pid: int, timeout: float = 150.0) -> None:
         if hwnd:
             time.sleep(0.8)  # deixa o WebView2 pintar antes de aparecer
             hwnd = _find_visible_window(pid) or hwnd
+            _rename_windows(pid)
             _user32.ShowWindow(hwnd, 9)  # SW_RESTORE
             foreground = _user32.GetForegroundWindow()
             foreground_tid = (
@@ -683,6 +782,7 @@ def launch_and_patch(exe_path: str, game_dir: str):
     threading.Thread(
         target=bring_process_window_to_front, args=(proc.pid,), daemon=True
     ).start()
+    threading.Thread(target=keep_crispy_window_title, args=(proc,), daemon=True).start()
     return proc
 
 
@@ -751,6 +851,7 @@ def main() -> int:
         setup_ip()
         seed_keys()
         hide_account()
+        apply_crispy_theme()
         server = start_server()
         proc = launch_and_patch(exe_path, game_dir)
         if proc is None:

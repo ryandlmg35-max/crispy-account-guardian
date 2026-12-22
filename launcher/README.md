@@ -17,9 +17,10 @@ Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para to
      - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\CrispyLauncher\r6\bypass`;
      - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
      - semeia `%APPDATA%\RCSR6\keys.dat` com uma key fake (backup em `keys.dat.crispy.bak`) e esconde temporariamente `%APPDATA%\RCSR6\account.dat` (backup em `account.dat.crispy.bak`) para o RCSR6 iniciar direto no menu, sem a tela de login usuário/senha;
+     - aplica o tema azul/preto do Crispy no menu do macro (`%APPDATA%\RCSR6\configs\*.json`: `ui["vr.colors"]` preset `blue`, `#3b82f6`/`#080b12`/`#0f1420`, e `ui["vr.theme5"]`; backup original único em `*.json.crispy.bak`);
      - sobe o servidor KeyAuth falso em `203.0.113.10:443`, devolvendo em `license` o `expiry` real da licença da conta e `success: false` em `init`/`license`/`check` depois de expirada;
-     - abre o `RCSR6.exe`, aplica o patch IL em `rcsr6.dll + 0x3ACF70 + 12` (`sigCheck`) por `WriteProcessMemory` e traz a janela do RCSR6 para frente quando ela aparece;
-     - aguarda o cheat fechar; quando `licenseExpiresAt` chega, encerra o `RCSR6.exe` (árvore de processos) e desfaz hosts, IP, CA, `keys.dat` e `account.dat`. Se a licença já estiver expirada, nem abre o R6. O menu original do R6 não é alterado.
+     - abre o `RCSR6.exe`, aplica o patch IL em `rcsr6.dll + 0x3ACF70 + 12` (`sigCheck`) por `WriteProcessMemory`, traz a janela do RCSR6 para frente e renomeia o título das janelas visíveis do processo para `Crispy` via `SetWindowTextW` (mantido enquanto o jogo roda);
+     - aguarda o cheat fechar; quando `licenseExpiresAt` chega, encerra o `RCSR6.exe` (árvore de processos) e desfaz hosts, IP, CA, `keys.dat` e `account.dat`. Se a licença já estiver expirada, nem abre o R6. O tema azul/preto permanece aplicado (o menu original do R6 não é alterado além das cores e do título da janela).
 5. **Protocolo**: a cada execução o launcher registra `crispy://` em `HKCU\Software\Classes\crispy`. O botão **Iniciar R6** do site (`requestR6LaunchTicket`) abre `crispy://launch?ticket=...`; o launcher chama `POST /api/public/launcher/authorize`, revalida o ticket no banco e usa o manifesto R6 retornado.
 6. **Minha conta / Configurações**: usuário, key ativa, expiração, status; servidor, versão e pasta de downloads.
 
@@ -34,7 +35,7 @@ Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para to
 | `ui/fonts/`, `ui/fonts.css`| Fontes Inter e Barlow Condensed locais (sem CDN).                                                           |
 | `ui/assets/`               | Artes dos jogos e logo Crispy.                                                                              |
 | `build.ps1`                | Compila `CrispyLauncher.exe`, `CrispyR6.exe` e `CrispyR6Bypass.exe` (PyInstaller onefile) em `public\downloads`. |
-| `crispy_r6_panel.py`       | Painel R6 antigo (`CrispyR6.exe`), mantido por compatibilidade.                                              |
+| `crispy_r6_panel.py`       | Painel R6 antigo (`CrispyR6.exe`), mantido por compatibilidade; tema azul/preto do Crispy.                   |
 | `r6_bypass_service.py`     | Bypass do R6 (usado pelo launcher unificado e pelo painel antigo).                                           |
 
 ### Build
@@ -48,7 +49,7 @@ Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.p
 
 - `CrispyLauncher.exe` — 22.950.574 bytes, SHA-256 `5f93b79ccfc060878a82fdaf22df1c44a647964cb49d7ba93e2681342e0067a1`
 - `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
-- `CrispyR6Bypass.exe` — 14.091.285 bytes, SHA-256 `03b63098eb5f50062c83db29a5f319a62cf63492f595f3ab0f603eacbdf0742e`
+- `CrispyR6Bypass.exe` — 14.094.323 bytes, SHA-256 `025716733d812cb7829cc0e058bd184009b5f5224e785ab8ae6b501a8bd030a2`
 - `CrispyR6.exe` — painel R6 legado
 
 Flags: `-NoInstall`, `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`.

@@ -21,7 +21,7 @@ const DEFAULT_PACKAGE_VERSION = "1.0";
 const DEFAULT_BYPASS_URL = "/downloads/CrispyR6Bypass.exe";
 // Hash do build v1.0 compilado por launcher/build.ps1. Atualize (ou defina R6_BYPASS_SHA256)
 // quando o bypass for recompilado para forçar a troca nos clientes.
-const DEFAULT_BYPASS_SHA256 = "03b63098eb5f50062c83db29a5f319a62cf63492f595f3ab0f603eacbdf0742e";
+const DEFAULT_BYPASS_SHA256 = "025716733d812cb7829cc0e058bd184009b5f5224e785ab8ae6b501a8bd030a2";
 
 export type LaunchTicketPayload = {
   sub: string;

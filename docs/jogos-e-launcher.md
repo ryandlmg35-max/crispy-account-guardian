@@ -47,8 +47,8 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 
 ## Launcher R6 legado e bypass
 
-- `CrispyR6.exe` (11,5 MB) — painel antigo do R6, mantido em `public/downloads/` por compatibilidade.
-- `CrispyR6Bypass.exe` (14,1 MB) — bypass silencioso: CA local + hosts + IP loopback, servidor KeyAuth falso em `203.0.113.10:443` (com o `expiry` real da licença), `keys.dat` fake, `account.dat` escondido temporariamente (inicia direto no menu, sem tela de login), patch `sigCheck` em memória, fechamento automático do RCSR6 quando a licença expira e limpeza ao fechar o R6. É o mesmo bypass usado pelo **Injetar** do R6 no launcher unificado.
+- `CrispyR6.exe` (11,5 MB) — painel antigo do R6, mantido em `public/downloads/` por compatibilidade; tema azul/preto e janela `Crispy`.
+- `CrispyR6Bypass.exe` (14,1 MB) — bypass silencioso: CA local + hosts + IP loopback, servidor KeyAuth falso em `203.0.113.10:443` (com o `expiry` real da licença), `keys.dat` fake, `account.dat` escondido temporariamente (inicia direto no menu, sem tela de login), tema azul/preto do Crispy aplicado no menu do macro RCSR6 (configs `*.json`, backup `*.crispy.bak`), título da janela renomeado para `Crispy`, patch `sigCheck` em memória, fechamento automático do RCSR6 quando a licença expira e limpeza ao fechar o R6. É o mesmo bypass usado pelo **Injetar** do R6 no launcher unificado.
 - `Crispy.exe` (13,0 MB) — cheat externo de CS2, baixado pelo **Injetar** do CS2 e aberto já autenticado pelo token do launcher (sem tela de login/key).
 - Todos compilados em `public/downloads/`. Para recompilar: `powershell -ExecutionPolicy Bypass -File .\launcher\build.ps1` (ou `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`, `-NoInstall`).
 
