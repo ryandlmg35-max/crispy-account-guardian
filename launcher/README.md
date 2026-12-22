@@ -48,8 +48,8 @@ O script imprime tamanho e SHA-256 de cada EXE. Para builds offline use `-NoInst
 | Variável             | Default                                                                      | Uso                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LAUNCHER_SECRET`    | fallback `PAID_KEY_SECRET` → `FREE_KEY_SECRET` → `SUPABASE_SERVICE_ROLE_KEY` | Assina os tickets de lançamento.                                                                                                                                                               |
-| `R6_PACKAGE_URL`     | `/downloads/r6/rcsr6.zip`                                                    | ZIP do pacote `macro` (`RCSR6.exe`, `RCSR6.dll`, `CONFIG.json`).                                                                                                                               |
-| `R6_PACKAGE_SHA256`  | vazio                                                                        | Se definido, o launcher recusa ZIP com hash diferente.                                                                                                                                         |
+| `R6_PACKAGE_URL`     | link direto do `rcsr6.zip` no Dropbox (`dl=1`)                               | ZIP do pacote `macro` (`RCSR6.exe`, `RCSR6.dll`, `CONFIG.json`).                                                                                                                               |
+| `R6_PACKAGE_SHA256`  | `e0aa6716…fa388` (build atual)                                               | Se definido, o launcher recusa ZIP com hash diferente.                                                                                                                                         |
 | `R6_PACKAGE_VERSION` | `1.0`                                                                        | Muda a chave de cache local: suba a versão para forçar redistribuição.                                                                                                                         |
 | `R6_BYPASS_URL`      | `/downloads/CrispyR6Bypass.exe`                                              | URL do bypass compilado.                                                                                                                                                                       |
 | `R6_BYPASS_SHA256`   | hash do build v1.0                                                           | Se definido, o launcher rebaixa o bypass quando o hash divergir. Recompile o bypass, gere o novo SHA-256 e atualize a env (ou `DEFAULT_BYPASS_SHA256` em `src/lib/launcher-ticket.server.ts`). |
@@ -58,10 +58,9 @@ URLs relativas são resolvidas contra a origem da requisição de `/api/public/l
 
 ## Pacote R6
 
-O pacote tem ~240 MB e **não vai para o git**. Opções:
+O pacote tem ~126 MB e **não vai para o git**. O link padrão é o Dropbox publicado em `DEFAULT_PACKAGE_URL` (em `src/lib/launcher-ticket.server.ts`), com o SHA-256 do build atual em `DEFAULT_PACKAGE_SHA256`. Para trocar de host, defina `R6_PACKAGE_URL`/`R6_PACKAGE_SHA256`/`R6_PACKAGE_VERSION` no ambiente. O layout do ZIP pode ter o `RCSR6.exe` na raiz ou dentro de uma subpasta (ex.: `macro/`); o launcher encontra o executável em qualquer nível.
 
-1. **Hospedar no próprio domínio**: colocar o ZIP em `public/downloads/r6/rcsr6.zip` no servidor/deploy que serve os estáticos. O layout do ZIP pode ter o `RCSR6.exe` na raiz ou dentro de uma subpasta (ex.: `macro/`); o launcher encontra o executável em qualquer nível.
-2. **Hospedar externo**: subir para storage privado/objeto e definir `R6_PACKAGE_URL` (e `R6_PACKAGE_SHA256`) nas variáveis de ambiente.
+Se o link do Dropbox for revogado ou o arquivo mudar, gere um novo link com `dl=1` e atualize `DEFAULT_PACKAGE_URL`/`DEFAULT_PACKAGE_SHA256` (ou as envs).
 
 Observação: um arquivo em `public/downloads` é estático e público por URL direta. Se quiser fechar o download só para quem tem ticket, sirva o ZIP por URL assinada de bucket privado e use `R6_PACKAGE_URL`.
 

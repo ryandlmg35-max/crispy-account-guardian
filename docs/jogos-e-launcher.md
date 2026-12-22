@@ -29,18 +29,18 @@ Código em `launcher/` (veja `launcher/README.md`):
 
 ## Variáveis de ambiente
 
-| Variável             | Default                         | Observação                                                                      |
-| -------------------- | ------------------------------- | ------------------------------------------------------------------------------- |
-| `LAUNCHER_SECRET`    | fallback service role           | Recomendado definir um valor próprio e estável em produção.                     |
-| `R6_PACKAGE_URL`     | `/downloads/r6/rcsr6.zip`       | ZIP com `RCSR6.exe`, `RCSR6.dll`, `CONFIG.json` (~240 MB). **Não está no git.** |
-| `R6_PACKAGE_SHA256`  | vazio                           | Ative para o launcher validar o ZIP.                                            |
-| `R6_PACKAGE_VERSION` | `1.0`                           | Suba a cada pacote novo para invalidar o cache local.                           |
-| `R6_BYPASS_URL`      | `/downloads/CrispyR6Bypass.exe` | Já existe em `public/downloads`.                                                |
-| `R6_BYPASS_SHA256`   | hash do build v1.0 embutido     | Atualize ao recompilar o bypass.                                                |
+| Variável             | Default                                        | Observação                                                                      |
+| -------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| `LAUNCHER_SECRET`    | fallback service role                          | Recomendado definir um valor próprio e estável em produção.                     |
+| `R6_PACKAGE_URL`     | link direto do `rcsr6.zip` no Dropbox (`dl=1`) | ZIP com `RCSR6.exe`, `RCSR6.dll`, `CONFIG.json` (~126 MB). **Não está no git.** |
+| `R6_PACKAGE_SHA256`  | `e0aa6716…fa388` (build atual)                 | Ative/atualize para o launcher validar o ZIP.                                   |
+| `R6_PACKAGE_VERSION` | `1.0`                                          | Suba a cada pacote novo para invalidar o cache local.                           |
+| `R6_BYPASS_URL`      | `/downloads/CrispyR6Bypass.exe`                | Já existe em `public/downloads`.                                                |
+| `R6_BYPASS_SHA256`   | hash do build v1.0 embutido                    | Atualize ao recompilar o bypass.                                                |
 
 ## Para o R6 funcionar em produção
 
-1. Hospedar o pacote `macro` zipado em `public/downloads/r6/rcsr6.zip` (ou definir `R6_PACKAGE_URL`/`R6_PACKAGE_SHA256`/`R6_PACKAGE_VERSION` no ambiente do Lovable). O ZIP pode ter os arquivos na raiz ou dentro de uma subpasta `macro/`.
+1. O pacote `macro` zipado já está publicado no Dropbox (link padrão em `src/lib/launcher-ticket.server.ts`, com `dl=1`, e SHA-256 embutido). Se trocar de host, defina `R6_PACKAGE_URL`/`R6_PACKAGE_SHA256`/`R6_PACKAGE_VERSION` no ambiente do Lovable. O ZIP pode ter os arquivos na raiz ou dentro de uma subpasta `macro/`.
 2. Definir `LAUNCHER_SECRET` (opcional se aceitar o fallback pelo service role).
 3. Fazer **Publish / Update** no Lovable depois do push.
 4. Testar: gerar uma key R6 no admin → criar conta em `/criar-conta` com essa key → baixar e abrir `CrispyLauncher.exe` uma vez → voltar em `/conta` → **Iniciar R6** → aceitar o UAC → o bypass abre o RCSR6 com o menu original.

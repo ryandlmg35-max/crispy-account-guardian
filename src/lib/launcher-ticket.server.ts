@@ -7,7 +7,11 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const TICKET_TTL_SECONDS = 5 * 60;
-const DEFAULT_PACKAGE_URL = "/downloads/r6/rcsr6.zip";
+// Pacote R6 (~126 MB) hospedado no Dropbox; o link direto usa dl=1. Pode ser sobrescrito por
+// R6_PACKAGE_URL se o arquivo for movido para outro host.
+const DEFAULT_PACKAGE_URL =
+  "https://www.dropbox.com/scl/fi/mnjk9f88fgimfgdeah0bn/rcsr6.zip?rlkey=65pt09ekn696j4twoqcp5s1j2&dl=1";
+const DEFAULT_PACKAGE_SHA256 = "e0aa6716a97efed3b4a088b4a165f6cb4511de9c82d561efe9a4dc49f04fa388";
 const DEFAULT_PACKAGE_VERSION = "1.0";
 const DEFAULT_BYPASS_URL = "/downloads/CrispyR6Bypass.exe";
 // Hash do build v1.0 compilado por launcher/build.ps1. Atualize (ou defina R6_BYPASS_SHA256)
@@ -273,7 +277,8 @@ export async function authorizeLauncher(
     const bypassUrl = absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin);
     const manifest: LauncherManifest = {
       packageUrl,
-      packageSha256: process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || null,
+      packageSha256:
+        process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || DEFAULT_PACKAGE_SHA256,
       packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
       bypassUrl,
       bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
