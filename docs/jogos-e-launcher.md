@@ -19,7 +19,7 @@
 
 Código em `launcher/void_launcher.py` + `launcher/ui/` (veja `launcher/README.md`).
 
-- `VoidLauncher.exe` (21,8 MB, SHA-256 `679f5cdb…253bb0`) — janela desktop em pywebview (WebView2) com o menu único:
+- `VoidLauncher.exe` (21,8 MB, SHA-256 `756d4749…e54e673`) — janela desktop em pywebview (WebView2) com o menu único:
   1. **Login** com usuário/senha do site (`POST /api/public/panel/login`). A sessão fica salva em `%LOCALAPPDATA%\VoidCheats\session.json` e é revalidada no boot por `POST /api/public/panel/account`.
   2. **Painel** com 8 jogos (CS2, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG e Call of Duty). A conta tem uma key ativa de um jogo; o card desse jogo aparece **LIBERADO** e os demais **BLOQUEADO**.
   3. Ao clicar num jogo, o launcher chama `POST /api/public/panel/check` com `{token, game}`. Se `allowed` for `false`, o card treme e aparece o aviso de bloqueado; se `true`, abre a tela do jogo.

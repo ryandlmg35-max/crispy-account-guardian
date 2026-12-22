@@ -46,7 +46,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `VoidLauncher.exe` — 22.854.355 bytes, SHA-256 `679f5cdbbe9700faabb768a7f1c591d3f69099d1fb6e679c3c2def0ada253bb0`
+- `VoidLauncher.exe` — 22.851.922 bytes, SHA-256 `756d474934566cdd819f8598fc262ec84d3b17a45551638dcf3b50081e54e673`
 - `CrispyR6Bypass.exe` — 14.086.855 bytes, SHA-256 `c5419f5370c57a5544e377f5e48afe39414cddf409d502362c76026b594458c8`
 - `CrispyR6.exe` — painel R6 legado
 

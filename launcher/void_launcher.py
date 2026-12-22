@@ -241,7 +241,7 @@ class LauncherBridge:
     def __init__(self, site: str, pending_ticket: str | None = None) -> None:
         self.site = site
         self.pending_ticket = pending_ticket
-        self.window = None
+        self._window = None
         self.token: str | None = None
         self.user: str | None = None
         self.product: str | None = None
@@ -407,11 +407,11 @@ class LauncherBridge:
     # ---------- inject ----------
 
     def _emit(self, **payload) -> None:
-        if self.window is None:
+        if self._window is None:
             return
         try:
             script = "window.VoidUI && window.VoidUI.onInjectEvent(%s);" % json.dumps(payload)
-            self.window.evaluate_js(script)
+            self._window.evaluate_js(script)
         except Exception as exc:
             log("emit failed: %r" % exc)
 
@@ -624,19 +624,19 @@ class LauncherBridge:
 
     def window_minimize(self) -> dict:
         try:
-            if self.window is not None:
-                self.window.minimize()
+            if self._window is not None:
+                self._window.minimize()
         except Exception as exc:
             log("minimize failed: %r" % exc)
         return {"ok": True}
 
     def window_maximize(self) -> dict:
         try:
-            if self.window is not None:
+            if self._window is not None:
                 if self._maximized:
-                    self.window.restore()
+                    self._window.restore()
                 else:
-                    self.window.maximize()
+                    self._window.maximize()
                 self._maximized = not self._maximized
         except Exception as exc:
             log("maximize failed: %r" % exc)
@@ -644,8 +644,8 @@ class LauncherBridge:
 
     def window_close(self) -> dict:
         try:
-            if self.window is not None:
-                self.window.destroy()
+            if self._window is not None:
+                self._window.destroy()
         except Exception as exc:
             log("close failed: %r" % exc)
         return {"ok": True}
@@ -702,7 +702,7 @@ def main(argv: list[str]) -> int:
         background_color="#05080f",
         text_select=False,
     )
-    bridge.window = window
+    bridge._window = window
     try:
         webview.start(gui="edgechromium", debug=False)
     finally:

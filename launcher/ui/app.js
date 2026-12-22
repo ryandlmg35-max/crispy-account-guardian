@@ -151,7 +151,7 @@
 
   function fitCanvas() {
     const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
-    launcher.style.transform = `scale(${scale})`;
+    launcher.style.transform = `translate(-50%, -50%) scale(${scale})`;
   }
   window.addEventListener("resize", fitCanvas);
   fitCanvas();
