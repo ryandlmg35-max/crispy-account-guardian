@@ -104,7 +104,7 @@ export function LicenseKeyFormDialog({
                       className={cn(
                         "flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all",
                         selected
-                          ? "border-primary/60 bg-primary/12 shadow-[0_0_28px_-12px_var(--primary)]"
+                          ? "border-primary/60 bg-primary/12"
                           : "border-white/10 bg-white/[0.03] hover:border-white/25",
                       )}
                     >

@@ -9,9 +9,8 @@ export function CrispyLogo({
 }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <span className="relative grid size-11 shrink-0 place-items-center">
-        <span className="pointer-events-none absolute -inset-1.5 rounded-full bg-primary/35 blur-xl" />
-        <span className="relative block size-full overflow-hidden rounded-[30%] ring-1 ring-primary/35 shadow-[0_8px_28px_-6px_oklch(0.6_0.2_255_/_0.65)]">
+      <span className="grid size-11 shrink-0 place-items-center">
+        <span className="block size-full overflow-hidden rounded-full border border-primary/35">
           <img
             src="/crispy-logo.png"
             alt="Logo Crispy"

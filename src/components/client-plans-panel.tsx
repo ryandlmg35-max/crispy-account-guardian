@@ -7,18 +7,11 @@ import {
   Check,
   Copy,
   Crown,
-  Eye,
   KeyRound,
   LoaderCircle,
   Mail,
-  Map,
   QrCode,
-  ShieldCheck,
   Sparkles,
-  Target,
-  Terminal,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -42,69 +35,6 @@ type ClientPlansPanelProps = {
   canRedeem: boolean;
   onGoToRedeem: () => void;
 };
-
-const INCLUDED_GROUPS: Array<{ icon: LucideIcon; title: string; items: string[] }> = [
-  {
-    icon: Target,
-    title: "Combate completo",
-    items: [
-      "Aimbot com RCS, smoothing, humanizer, multipoint, predição e FOV por distância",
-      "Triggerbot com seed, chance, delays e outliers",
-      "Checagens de visibilidade, smoke, flash, air e alvo letal",
-      "Auto Stop preditivo e perfis por grupo de arma",
-    ],
-  },
-  {
-    icon: Eye,
-    title: "ESP e Chams",
-    items: [
-      "Caixas, skeleton, head marker, nome, vida, armadura, arma, munição, ping e flags",
-      "Chams visível/oculto com visibilidade por pixel e editor de ESP arrastável",
-      "Setas off-screen, sound ESP, hitboxes, bloom e efeitos de abate",
-      "Sync de legit/spectator para controlar o que aparece na tela",
-    ],
-  },
-  {
-    icon: Map,
-    title: "Mapa e granadas",
-    items: [
-      "Radar completo e radar web opcional via Lua",
-      "Predição de granadas, trajetórias, quiques e raio de explosão",
-      "Nade Helper com lineups, alinhamento e release automático",
-      "Bomba marcada no mapa, timer, defuse e Bomb Safe Zone",
-    ],
-  },
-  {
-    icon: Zap,
-    title: "Movimento e automação",
-    items: [
-      "Bunny Hop, Edge Jump e Auto Stop no mesmo controle de input",
-      "Walk Bot com rotas, auto buy/reload, rejoin e disconnect",
-      "Auto Accept de partidas e loadouts configuráveis",
-      "Watermark, spectator list, keybind list e event log",
-    ],
-  },
-  {
-    icon: Terminal,
-    title: "Lua API e personalização",
-    items: [
-      "Runtime Lua 5.4 em sandbox com hot reload e orçamento de recursos",
-      "Storage, UI, desenho e snapshots imutáveis do jogo",
-      "Perfis prontos (legit, full legit, semi rage) e configuração portátil",
-      "DPI scaling, paleta customizada e layout arrastável",
-    ],
-  },
-  {
-    icon: ShieldCheck,
-    title: "Segurança e licenciamento",
-    items: [
-      "Cliente externo somente leitura: sem injeção, sem driver e sem escrita no CS2",
-      "Login assinado ECDSA P-256 com vínculo por HWID",
-      "Heartbeat a cada 60s, tolerância offline de 5 min e selo de integridade do executável",
-      "Congelamento de licença até 3 vezes por licença",
-    ],
-  },
-];
 
 const PLAN_FAQ: Array<{ question: string; answer: string }> = [
   {
@@ -195,25 +125,19 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
   };
 
   return (
-    <div className="space-y-6">
-      <section className="glass-panel overflow-hidden">
-        <div className="crispy-grid relative border-b border-white/10 p-5 sm:p-6">
-          <div className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-primary/15 blur-3xl" />
-          <div className="relative flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
-              <Crown className="size-5" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold">Planos Crispy</h2>
-              <p className="text-xs text-muted-foreground">
-                Mesmo cheat completo em todos os planos. Pague via Pix e receba a key
-                automaticamente.
-              </p>
-            </div>
+    <div className="space-y-4">
+      <section>
+        <div className="flex items-center gap-2.5">
+          <Crown className="size-5 text-primary" />
+          <div>
+            <h2 className="text-xl font-extrabold tracking-[-0.03em]">Planos Crispy</h2>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Mesmo cheat completo em todos os planos. Pague via Pix e receba a key automaticamente.
+            </p>
           </div>
         </div>
 
-        <div className="grid gap-4 p-5 md:grid-cols-3 sm:p-6">
+        <div className="mt-4 grid gap-4 md:grid-cols-3">
           {CRISPY_PLANS.map((plan) => {
             const active = plan.id === selectedId;
             const savings = planSavingsPercent(plan);
@@ -221,11 +145,8 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               <article
                 key={plan.id}
                 className={cn(
-                  "glass-tile relative flex flex-col p-5 transition-all duration-200",
-                  active
-                    ? "border-primary/60 bg-primary/12 shadow-[0_16px_46px_-12px_oklch(0.6_0.2_255_/_0.5)]"
-                    : "hover:-translate-y-0.5 hover:border-primary/40",
-                  plan.featured && !active && "border-primary/35",
+                  "cl-card relative flex flex-col p-5 transition-colors",
+                  active ? "border-primary bg-primary/8" : "hover:border-white/20",
                 )}
               >
                 {plan.badge ? (
@@ -272,7 +193,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
                 </ul>
                 <Button
                   type="button"
-                  variant={active || plan.featured ? "default" : "outline"}
+                  variant={active ? "default" : "outline"}
                   onClick={() => setSelectedId(plan.id)}
                   className="mt-5 h-11 w-full font-bold"
                 >
@@ -290,7 +211,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
         </div>
       </section>
 
-      <section className="glass-panel border-primary/30 p-5 sm:p-6">
+      <section className="cl-card p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
@@ -320,12 +241,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               {copied ? "Copiado" : "Copiar resumo"}
             </Button>
             {canRedeem ? (
-              <Button
-                type="button"
-                variant="secondary"
-                className="h-10 font-bold"
-                onClick={onGoToRedeem}
-              >
+              <Button type="button" variant="secondary" className="h-10 font-bold" onClick={onGoToRedeem}>
                 <KeyRound /> Já tenho a key
               </Button>
             ) : null}
@@ -333,12 +249,12 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
         </div>
 
         {availabilityQuery.isPending ? (
-          <div className="glass-inset mt-4 flex items-center gap-2 p-4 text-sm text-muted-foreground">
+          <div className="cl-tile mt-4 flex items-center gap-2 text-sm text-muted-foreground">
             <LoaderCircle className="size-4 animate-spin text-primary" /> Verificando pagamento
             Pix...
           </div>
         ) : checkoutEnabled ? (
-          <form onSubmit={submitCheckout} className="glass-inset mt-4 border-primary/30 p-4">
+          <form onSubmit={submitCheckout} className="cl-tile mt-4 border-primary/25">
             <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
               <QrCode className="size-3.5" /> Pagamento automático via Pix
             </div>
@@ -366,11 +282,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
                 className="h-12 shrink-0 px-5 font-bold"
                 disabled={checkoutMutation.isPending}
               >
-                {checkoutMutation.isPending ? (
-                  <LoaderCircle className="animate-spin" />
-                ) : (
-                  <QrCode />
-                )}
+                {checkoutMutation.isPending ? <LoaderCircle className="animate-spin" /> : <QrCode />}
                 Comprar {selected.name} — {planPriceLabel(selected)}
               </Button>
             </div>
@@ -383,9 +295,9 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               </p>
             ) : null}
             <p className="mt-3 flex gap-2 text-xs leading-5 text-muted-foreground">
-              <Mail className="mt-0.5 size-3.5 shrink-0 text-primary" />A cobrança Pix é gerada pelo
-              Mercado Pago. Assim que o pagamento for confirmado, a key aparece automaticamente na
-              página do pedido — sem esperar atendimento.
+              <Mail className="mt-0.5 size-3.5 shrink-0 text-primary" />
+              A cobrança Pix é gerada pelo Mercado Pago. Assim que o pagamento for confirmado, a key
+              aparece automaticamente na página do pedido — sem esperar atendimento.
             </p>
           </form>
         ) : (
@@ -414,7 +326,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               text: "Resgate na aba Resgatar key; o prazo entra somado à sua licença e libera o Crispy.exe.",
             },
           ].map((item) => (
-            <div key={item.step} className="glass-inset p-3.5">
+            <div key={item.step} className="cl-tile">
               <div className="font-mono text-[10px] font-bold text-primary">{item.step}</div>
               <div className="mt-1 text-sm font-bold">{item.title}</div>
               <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.text}</p>
@@ -423,49 +335,11 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
         </div>
       </section>
 
-      <section className="glass-panel p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
-            <Sparkles className="size-5" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold">Tudo incluso em qualquer plano</h2>
-            <p className="text-xs text-muted-foreground">
-              Diário, semanal e mensal liberam o mesmo Crispy completo — muda só o tempo de licença.
-            </p>
-          </div>
-        </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {INCLUDED_GROUPS.map((group) => {
-            const Icon = group.icon;
-            return (
-              <article key={group.title} className="glass-tile p-4">
-                <div className="flex items-center gap-2">
-                  <Icon className="size-4 text-primary" />
-                  <h3 className="text-sm font-bold">{group.title}</h3>
-                </div>
-                <ul className="mt-3 space-y-2">
-                  {group.items.map((item) => (
-                    <li key={item} className="flex gap-2 text-xs leading-5 text-muted-foreground">
-                      <span className="mt-1.5 size-1 shrink-0 rounded-full bg-primary" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="glass-panel p-5 sm:p-6">
+      <section>
         <h2 className="text-lg font-bold">Perguntas sobre os planos</h2>
-        <div className="mt-4 space-y-3">
+        <div className="mt-3 space-y-2">
           {PLAN_FAQ.map((entry) => (
-            <details
-              key={entry.question}
-              className="glass-tile group p-4 open:border-primary/30 open:bg-primary/[0.06]"
-            >
+            <details key={entry.question} className="cl-tile group">
               <summary className="cursor-pointer list-none text-sm font-semibold text-foreground">
                 {entry.question}
               </summary>

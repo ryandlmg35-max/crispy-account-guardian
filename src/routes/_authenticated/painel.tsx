@@ -274,7 +274,7 @@ function DashboardPage() {
 
   return (
     <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/10 bg-[oklch(0.065_0.02_264_/_0.78)] px-5 py-6 text-sidebar-foreground backdrop-blur-2xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/8 bg-[#081b36] px-5 py-6 text-sidebar-foreground lg:flex">
         <CrispyLogo inverse className="px-2" />
         <div className="mt-10 px-3 font-mono text-[9px] uppercase tracking-[0.2em] text-sidebar-foreground/35">
           Gerenciamento
@@ -315,7 +315,7 @@ function DashboardPage() {
       </aside>
 
       <div className="lg:pl-64">
-        <header className="flex items-center justify-between border-b border-white/10 bg-[oklch(0.07_0.02_264_/_0.7)] px-5 py-4 backdrop-blur-xl lg:hidden">
+        <header className="flex items-center justify-between border-b border-white/8 bg-[#07162c] px-5 py-4 lg:hidden">
           <CrispyLogo />
           <Button variant="ghost" size="icon" onClick={signOut} aria-label="Sair do painel">
             <LogOut />
@@ -328,7 +328,7 @@ function DashboardPage() {
               <div className="mb-3 flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-success">
                 <span className="size-1.5 rounded-full bg-success" /> Painel administrativo
               </div>
-              <h1 className="text-shine text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
+              <h1 className="text-3xl font-extrabold tracking-[-0.04em] sm:text-4xl">
                 Visão geral
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">

@@ -1,9 +1,9 @@
 import { AlertTriangle, Check, Download, Gamepad2, LockKeyhole, Play } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AccountOverview } from "@/lib/account-model";
 import { GAMES, LAUNCHER_DOWNLOAD, gameIdFromProduct, type GameDefinition } from "@/lib/games";
+import { cn } from "@/lib/utils";
 
 type GameHubProps = {
   account: AccountOverview;
@@ -29,38 +29,32 @@ export function GameHub({ account, isAdmin, launchBusy, onLaunchR6 }: GameHubPro
         : null;
 
   return (
-    <div className="space-y-6">
-      <section className="glass-panel overflow-hidden p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
-            <Gamepad2 className="size-5" />
-          </div>
-          <h2 className="text-2xl font-extrabold tracking-[-0.03em]">
-            <span className="text-shine">Seus cheats</span>
-          </h2>
-        </div>
+    <div className="space-y-4">
+      <div className="flex items-center gap-2.5">
+        <Gamepad2 className="size-5 text-primary" />
+        <h2 className="text-xl font-extrabold tracking-[-0.03em]">Seus cheats</h2>
+      </div>
 
-        {blockedReason && !isAdmin ? (
-          <div className="mt-5 flex gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm text-foreground">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-            <div>{blockedReason}</div>
-          </div>
-        ) : null}
-
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          {GAMES.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              unlocked={isAdmin || Boolean(account.allGames) || game.id === accountGameId}
-              blocked={Boolean(blockedReason)}
-              isAdmin={isAdmin}
-              launchBusy={launchBusy}
-              onLaunchR6={onLaunchR6}
-            />
-          ))}
+      {blockedReason && !isAdmin ? (
+        <div className="flex gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm text-foreground">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
+          <div>{blockedReason}</div>
         </div>
-      </section>
+      ) : null}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {GAMES.map((game) => (
+          <GameCard
+            key={game.id}
+            game={game}
+            unlocked={isAdmin || Boolean(account.allGames) || game.id === accountGameId}
+            blocked={Boolean(blockedReason)}
+            isAdmin={isAdmin}
+            launchBusy={launchBusy}
+            onLaunchR6={onLaunchR6}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -83,92 +77,63 @@ function GameCard({
   const playable = unlocked && (!blocked || isAdmin);
   return (
     <article
-      className="game-card flex flex-col"
+      className={cn("cl-card flex flex-col p-5 sm:p-6", !unlocked && "opacity-70")}
       data-game={game.id}
-      data-locked={unlocked ? "false" : "true"}
     >
-      <div className="game-cover" style={{ ["--game-cover" as string]: game.cover }}>
-        <span className="game-cover-orb" />
-        <span className="game-cover-ring" />
-        <span className="game-monogram">{game.shortName}</span>
-        <div className="game-cover-meta">
-          <span className="game-chip">
-            <span className="game-feature-dot" style={{ margin: 0 }} />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
             {game.kicker}
-          </span>
-          <span className="text-2xl font-extrabold tracking-[-0.03em] text-white sm:text-3xl">
-            {game.name}
-          </span>
+          </p>
+          <h3 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">{game.name}</h3>
         </div>
+        {unlocked ? (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-success/35 bg-success/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-success">
+            <Check className="size-3" /> Desbloqueado
+          </span>
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
+            <LockKeyhole className="size-3" /> Bloqueado
+          </span>
+        )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          {unlocked ? (
-            <span className="game-chip">
-              <Check className="size-3" /> Desbloqueado
-            </span>
-          ) : (
-            <span className="game-chip game-chip-muted">
-              <LockKeyhole className="size-3" /> Bloqueado
-            </span>
-          )}
-          <span className="game-chip game-chip-muted">{game.badge}</span>
-        </div>
+      <p className="mt-3 text-sm leading-6 text-muted-foreground">{game.tagline}</p>
 
-        <p className="text-sm leading-6 text-muted-foreground">{game.tagline}</p>
+      <ul className="mt-4 space-y-2">
+        {game.features.map((feature) => (
+          <li key={feature} className="flex gap-2.5 text-sm leading-5 text-foreground/85">
+            <span className="mt-2 size-1 shrink-0 rounded-full bg-primary" />
+            {feature}
+          </li>
+        ))}
+      </ul>
 
-        <ul className="space-y-2">
-          {game.features.map((feature) => (
-            <li key={feature} className="flex gap-2.5 text-sm leading-5 text-foreground/85">
-              <span className="game-feature-dot mt-2" />
-              {feature}
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-auto flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
-          {unlocked ? (
-            <>
-              {game.id === "r6" ? (
-                <Button
-                  type="button"
-                  className="game-cta h-12 min-w-40 px-6 font-bold"
-                  data-game="r6"
-                  disabled={!playable || launchBusy}
-                  onClick={onLaunchR6}
-                >
-                  <Play className="size-4" />
-                  {launchBusy ? "Abrindo..." : "Iniciar R6"}
-                </Button>
-              ) : null}
+      <div className="mt-auto flex flex-col gap-2.5 pt-5 sm:flex-row sm:items-center">
+        {unlocked ? (
+          <>
+            {game.id === "r6" ? (
               <Button
-                asChild
-                variant={game.id === "r6" ? "outline" : undefined}
-                className={
-                  game.id === "r6" ? "h-12 font-semibold" : "game-cta h-12 min-w-40 px-6 font-bold"
-                }
+                type="button"
+                className="h-11 px-5 font-bold"
+                disabled={!playable || launchBusy}
+                onClick={onLaunchR6}
               >
-                <a
-                  href={LAUNCHER_DOWNLOAD.href}
-                  download={LAUNCHER_DOWNLOAD.fileName}
-                  data-game={game.id}
-                >
-                  <Download className="size-4" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
-                </a>
+                <Play className="size-4" />
+                {launchBusy ? "Abrindo..." : "Iniciar R6"}
               </Button>
-            </>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              disabled
-              className="h-12 min-w-40 px-6 font-semibold"
-            >
-              <LockKeyhole className="size-4" /> Bloqueado
+            ) : null}
+            <Button asChild variant={game.id === "r6" ? "outline" : "default"} className="h-11 px-5 font-bold">
+              <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
+                <Download className="size-4" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
+              </a>
             </Button>
-          )}
-        </div>
+          </>
+        ) : (
+          <Button type="button" variant="outline" disabled className="h-11 px-5 font-semibold">
+            <LockKeyhole className="size-4" /> Bloqueado
+          </Button>
+        )}
       </div>
     </article>
   );

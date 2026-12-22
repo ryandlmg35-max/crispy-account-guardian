@@ -5,17 +5,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "btn-premium",
         destructive:
-          "border border-destructive/50 bg-destructive/90 text-destructive-foreground shadow-[0_10px_26px_-10px_oklch(0.64_0.22_22_/_0.7)] hover:bg-destructive",
+          "border border-destructive/50 bg-destructive/90 text-destructive-foreground hover:bg-destructive",
         outline:
-          "border border-white/12 bg-white/[0.04] text-foreground shadow-[inset_0_1px_0_0_oklch(1_0_0_/_0.06)] backdrop-blur-md hover:border-primary/45 hover:bg-primary/12 hover:text-foreground",
+          "border border-white/12 bg-white/[0.04] text-foreground hover:border-primary/45 hover:bg-primary/12 hover:text-foreground",
         secondary:
-          "border border-white/10 bg-white/[0.07] text-secondary-foreground shadow-[inset_0_1px_0_0_oklch(1_0_0_/_0.06)] backdrop-blur-md hover:border-primary/35 hover:bg-white/[0.11]",
+          "border border-white/12 bg-white/[0.08] text-secondary-foreground hover:border-primary/35 hover:bg-white/[0.13]",
         ghost: "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
