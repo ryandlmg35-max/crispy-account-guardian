@@ -159,7 +159,7 @@ function GameCard({
                 </Button>
                 <Button asChild variant="outline" className="h-12 font-semibold">
                   <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
-                    <Download className="size-4" /> Baixar launcher
+                    <Download className="size-4" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
                   </a>
                 </Button>
               </>

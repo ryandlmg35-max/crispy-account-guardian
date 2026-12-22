@@ -1,16 +1,15 @@
-# Crispy Launcher (R6)
+# CrispyR6 (painel do cheat R6)
 
-Launcher local do cheat de Rainbow Six Siege. O navegador não abre `RCSR6.exe` sozinho, então o painel gera um **ticket assinado curto** e redireciona para `crispy://launch?ticket=...`. O `CrispyLauncher.exe` intercepta esse protocolo, valida o ticket no site, prepara o pacote e executa o bypass elevado antes de abrir o cheat.
+Painel local do cheat de Rainbow Six Siege, no mesmo estilo do `Crispy.exe` de CS2. Ao abrir (duplo clique) mostra a tela de login com usuário e senha do site; se a conta for R6, entra no painel do R6 com o botão **Iniciar R6**. O navegador não abre `RCSR6.exe` sozinho, então o painel do site também gera um **ticket assinado curto** e redireciona para `crispy://launch?ticket=...`. O `CrispyR6.exe` intercepta esse protocolo, valida o ticket no site, prepara o pacote e executa o bypass elevado antes de abrir o cheat.
 
 ## Fluxo
 
-1. Cliente logado em `/conta` (conta com `license_users.product = "r6"`) clica em **Iniciar R6**.
-2. `requestR6LaunchTicket` (server fn) valida a sessão web, confere que a conta é R6, ativa, não expirada e não congelada e emite um ticket HMAC-SHA256 com TTL de 5 minutos.
-3. O navegador abre `crispy://launch?ticket=...`.
-4. `CrispyLauncher.exe`:
+1. Cliente R6 abre o `CrispyR6.exe` e entra com usuário/senha do site — ou, logado em `/conta`, clica em **Iniciar R6**.
+2. No painel do app, `POST /api/public/panel/login` valida usuário/senha, confere que a conta é do produto `r6` (ativa, não expirada, não congelada) e devolve um token ECDSA; o botão **Iniciar R6** chama `POST /api/public/panel/manifest` com esse token. No site, `requestR6LaunchTicket` emite um ticket HMAC-SHA256 (TTL de 5 minutos) e abre `crispy://launch?ticket=...`.
+3. O navegador abre `crispy://launch?ticket=...` (quando iniciado pelo site).
+4. `CrispyR6.exe`:
    - registra o protocolo em `HKCU\Software\Classes\crispy` a cada execução;
-   - faz `POST /api/public/launcher/authorize` com o ticket;
-   - o endpoint revalida o ticket e **consulta a licença real no banco** (produto R6, ativa, não congelada, não expirada);
+   - no modo ticket, faz `POST /api/public/launcher/authorize` com o ticket; o endpoint revalida o ticket e **consulta a licença real no banco** (produto R6, ativa, não congelada, não expirada);
    - baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` em `%LOCALAPPDATA%\Crispy\R6`;
    - executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` — um UAC só.
 5. `CrispyR6Bypass.exe` (elevado, sem console):
@@ -23,11 +22,11 @@ Launcher local do cheat de Rainbow Six Siege. O navegador não abre `RCSR6.exe` 
 
 ## Arquivos
 
-| Arquivo                | Função                                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `crispy_launcher.py`   | Registro do protocolo, autorização, download/verificação, UI de progresso e execução elevada do bypass.       |
-| `r6_bypass_service.py` | Bypass silencioso (certificados, hosts, IP, KeyAuth falso, patch em memória, limpeza).                        |
-| `build.ps1`            | Compila `CrispyLauncher.exe` e `CrispyR6Bypass.exe` (PyInstaller onefile, sem console) em `public\downloads`. |
+| Arquivo                | Função                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `crispy_launcher.py`   | Painel do Crispy R6: login, autorização, download/verificação, UI de progresso e execução elevada do bypass. |
+| `r6_bypass_service.py` | Bypass silencioso (certificados, hosts, IP, KeyAuth falso, patch em memória, limpeza).                       |
+| `build.ps1`            | Compila `CrispyR6.exe` e `CrispyR6Bypass.exe` (PyInstaller onefile, sem console) em `public\downloads`.      |
 
 ## Build
 
@@ -38,7 +37,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH. O script instala `pyinstaller` e `cryptography` se faltarem. Saída:
 
-- `public\downloads\CrispyLauncher.exe`
+- `public\downloads\CrispyR6.exe`
 - `public\downloads\CrispyR6Bypass.exe`
 
 O script imprime tamanho e SHA-256 de cada EXE. Para builds offline use `-NoInstall`.
@@ -67,9 +66,9 @@ Observação: um arquivo em `public/downloads` é estático e público por URL d
 ## Manutenção
 
 - **Patch do cheat**: o `sigCheck` é localizado por RVA fixo (`SIGCHECK_RVA`) e validado pelo prólogo (`SIGCHECK_PROLOGUE`). Se o `RCSR6.dll` mudar, o patch falha com segurança e o bypass encerra o processo (`rc=3`). Atualize as constantes em `r6_bypass_service.py` e recompile o bypass; suba `R6_BYPASS_SHA256` para forçar a troca nos clientes.
-- **URL do site**: default `https://crispy-account-guardian.lovable.app`. Para testar local: `CrispyLauncher.exe --site http://localhost:3000 --ticket <ticket>` ou variável `CRISPY_SITE_URL`.
+- **URL do site**: default `https://crispy-account-guardian.lovable.app`. Para testar local: `CrispyR6.exe --site http://localhost:3000 --ticket <ticket>` ou variável `CRISPY_SITE_URL`.
 - **Logs**: `%LOCALAPPDATA%\Crispy\R6\logs\launcher.log` e `bypass.log`.
-- **Remover registro**: `CrispyLauncher.exe --unregister`; `CrispyR6Bypass.exe --cleanup` remove hosts/IP/CA remanescentes.
+- **Remover registro**: `CrispyR6.exe --unregister`; `CrispyR6Bypass.exe --cleanup` remove hosts/IP/CA remanescentes.
 - **UAC**: instalar CA em `Root`, editar `hosts` e criar endereço loopback exigem elevação. O launcher pede uma vez por sessão de jogo.
 
 ## Limitações conhecidas

@@ -346,9 +346,8 @@ function AccountPage() {
       }
       setPendingLaunchUrl(result.launchUrl);
       window.location.href = result.launchUrl;
-      toast.success("Abrindo o Crispy Launcher...", {
-        description:
-          "Se nada acontecer, use o aviso na tela ou baixe o CrispyLauncher.exe uma vez para registrar o protocolo.",
+      toast.success("Abrindo o Crispy R6...", {
+        description: `Se nada acontecer, baixe o ${LAUNCHER_DOWNLOAD.fileName} uma vez para registrar o protocolo.`,
       });
     },
     onError: (error) =>
@@ -548,7 +547,7 @@ function AccountPage() {
               <QuickAction
                 icon={Download}
                 label={LAUNCHER_DOWNLOAD.fileName}
-                detail={`Launcher v${LAUNCHER_DOWNLOAD.version}`}
+                detail={`Painel R6 v${LAUNCHER_DOWNLOAD.version}`}
                 onClick={() => setActiveTab("download")}
               />
             </>
@@ -582,8 +581,8 @@ function AccountPage() {
             <div className="flex gap-3">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#ffb366]" />
               <div>
-                O navegador tentou abrir o <strong>CrispyLauncher.exe</strong>. Se nada abriu, o
-                protocolo ainda não está registrado neste PC — baixe e execute o launcher uma vez.
+                O navegador tentou abrir o <strong>{LAUNCHER_DOWNLOAD.fileName}</strong>. Se nada
+                abriu, baixe e execute o painel R6 uma vez para registrar o protocolo.
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
@@ -599,7 +598,7 @@ function AccountPage() {
               </Button>
               <Button asChild size="sm" variant="outline" className="h-9 font-semibold">
                 <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
-                  <Download /> Baixar launcher
+                  <Download /> Baixar {LAUNCHER_DOWNLOAD.fileName}
                 </a>
               </Button>
             </div>
@@ -1557,7 +1556,10 @@ function DownloadsPanel({
               <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
                 {LAUNCHER_DOWNLOAD.fileName}
               </h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{r6.tagline}</p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Painel do Crispy R6 para Windows 10/11 (64 bits): entre com a mesma conta do site e
+                inicie o cheat por ele.
+              </p>
             </div>
           </div>
           <div className="relative mt-6 flex flex-wrap gap-3">
@@ -1608,12 +1610,45 @@ function DownloadsPanel({
             </div>
           </div>
         </div>
-        {r6Unlocked ? (
-          <p className="border-t border-white/10 px-5 py-4 text-xs leading-5 text-muted-foreground sm:px-6">
-            Baixe o launcher uma vez. Depois é só clicar em Iniciar R6 pelo painel.
-          </p>
-        ) : null}
       </section>
+
+      {r6Unlocked ? (
+        <section className="glass-panel p-5 sm:p-6">
+          <h2 className="text-lg font-bold">Como usar</h2>
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            {[
+              {
+                step: "01",
+                title: "Baixe o arquivo",
+                text: `Clique em Baixar ${LAUNCHER_DOWNLOAD.fileName} e salve o executável em uma pasta local do seu computador.`,
+              },
+              {
+                step: "02",
+                title: "Entre no painel",
+                text: `Abra o ${LAUNCHER_DOWNLOAD.fileName} e use o mesmo usuário e senha deste site.`,
+              },
+              {
+                step: "03",
+                title: "Inicie o R6",
+                text: "Clique em Iniciar R6. O Windows pode pedir permissão de administrador na primeira vez.",
+              },
+            ].map((item) => (
+              <div key={item.step} className="glass-tile p-4">
+                <div className="font-mono text-xs font-bold text-[#ffb366]">{item.step}</div>
+                <div className="mt-2 font-bold">{item.title}</div>
+                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{item.text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex gap-3 glass-inset p-4 text-sm leading-6 text-muted-foreground">
+            <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#ffb366]" />
+            <div>
+              O painel valida sua licença no servidor antes de abrir o R6. Se a licença estiver
+              congelada, expirada ou desativada, o início é recusado.
+            </div>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

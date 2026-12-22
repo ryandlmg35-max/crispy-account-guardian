@@ -1,4 +1,4 @@
-# Jogos separados + Crispy Launcher (R6)
+# Jogos separados + painel Crispy R6
 
 ## O que mudou no site
 
@@ -12,8 +12,8 @@
   - Key grátis (`FRL-`) continua exclusiva do CS2; `/criar-conta` detecta key R6, troca o badge, esconde a caixa de key grátis e orienta o fluxo R6.
 - **Painel `/conta`**:
   - Nova aba inicial **Jogos** (`src/components/game-hub.tsx`) com dois cards cinematográficos 3D (CS2 azul, R6 laranja), jogo da conta desbloqueado e o outro explicitamente bloqueado.
-  - Aba de download adaptada: conta R6 baixa o `CrispyLauncher.exe`; conta CS2 continua baixando o `Crispy.exe`.
-  - Botão **Iniciar R6** chama `requestR6LaunchTicket`, abre `crispy://launch?ticket=...` e mostra um aviso com fallback para baixar/abrir o launcher de novo.
+  - Aba de download adaptada: conta R6 baixa o painel `CrispyR6.exe`; conta CS2 continua baixando o `Crispy.exe` como estava.
+  - `CrispyR6.exe` abre com login (usuário/senha do site) e painel do R6 com **Iniciar R6**; também aceita `crispy://launch?ticket=...` via `requestR6LaunchTicket` (aviso com fallback para baixar/abrir o painel de novo).
 - **Lançamento R6**:
   - `src/lib/launcher-ticket.server.ts`: ticket HMAC-SHA256 (TTL 5 min), assinado com `LAUNCHER_SECRET` (fallback `PAID_KEY_SECRET` → `FREE_KEY_SECRET` → `SUPABASE_SERVICE_ROLE_KEY`).
   - `src/routes/api/public/launcher/authorize.ts`: `POST/GET /api/public/launcher/authorize?ticket=...` revalida o ticket, consulta a licença real no banco (produto `r6`, ativa, não congelada, não expirada) e devolve o manifesto de download.
@@ -23,7 +23,7 @@
 
 Código em `launcher/` (veja `launcher/README.md`):
 
-- `CrispyLauncher.exe` (12,0 MB) — registra `crispy://`, valida ticket, baixa/atualiza pacote e bypass, executa o bypass elevado.
+- `CrispyR6.exe` (11,5 MB) — painel do R6: login com a conta do site, botão Iniciar R6, registro de `crispy://`, validação de ticket/sessão, download/atualização do pacote e bypass + execução elevada.
 - `CrispyR6Bypass.exe` (14,1 MB) — bypass silencioso: CA local + hosts + IP loopback, servidor KeyAuth falso em `203.0.113.10:443`, `keys.dat` fake, patch `sigCheck` em memória e limpeza ao fechar o R6.
 - Ambos já compilados em `public/downloads/`. Para recompilar: `powershell -ExecutionPolicy Bypass -File .\launcher\build.ps1`.
 
@@ -43,7 +43,7 @@ Código em `launcher/` (veja `launcher/README.md`):
 1. O pacote `macro` zipado já está publicado no Dropbox (link padrão em `src/lib/launcher-ticket.server.ts`, com `dl=1`, e SHA-256 embutido). Se trocar de host, defina `R6_PACKAGE_URL`/`R6_PACKAGE_SHA256`/`R6_PACKAGE_VERSION` no ambiente do Lovable. O ZIP pode ter os arquivos na raiz ou dentro de uma subpasta `macro/`.
 2. Definir `LAUNCHER_SECRET` (opcional se aceitar o fallback pelo service role).
 3. Fazer **Publish / Update** no Lovable depois do push.
-4. Testar: gerar uma key R6 no admin → criar conta em `/criar-conta` com essa key → baixar e abrir `CrispyLauncher.exe` uma vez → voltar em `/conta` → **Iniciar R6** → aceitar o UAC → o bypass abre o RCSR6 com o menu original.
+4. Testar: gerar uma key R6 no admin → criar conta em `/criar-conta` com essa key → baixar o `CrispyR6.exe` em `/conta` → abrir, entrar com usuário/senha do site e clicar em **Iniciar R6** → aceitar o UAC → o bypass abre o RCSR6 com o menu original.
 
 ## Observações
 

@@ -13,11 +13,11 @@ export const GAME_PRODUCTS: Record<GameId, AuthProduct> = {
 export const LAUNCHER_PROTOCOL = "crispy";
 
 export const LAUNCHER_DOWNLOAD = {
-  fileName: "CrispyLauncher.exe",
-  href: "/downloads/CrispyLauncher.exe",
+  fileName: "CrispyR6.exe",
+  href: "/downloads/CrispyR6.exe",
   version: "1.0",
   sizeLabel: "11,5 MB",
-  updatedAt: "2026-12-21",
+  updatedAt: "2026-12-22",
 };
 
 export type GameDefinition = {

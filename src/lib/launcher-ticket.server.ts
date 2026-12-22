@@ -228,8 +228,20 @@ export async function createR6LaunchTicket(token: string): Promise<LauncherTicke
   }
 }
 
+/** Monta o manifesto do pacote R6 + bypass a partir do ambiente e do host da requisição. */
+export function buildLauncherManifest(requestUrl: string): LauncherManifest {
+  const origin = new URL(requestUrl).origin;
+  return {
+    packageUrl: absoluteUrl(process.env["R6_PACKAGE_URL"] ?? DEFAULT_PACKAGE_URL, origin),
+    packageSha256: process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || DEFAULT_PACKAGE_SHA256,
+    packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
+    bypassUrl: absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin),
+    bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
+  };
+}
+
 /**
- * Chamado pelo CrispyLauncher.exe: revalida o ticket e a licença no banco e devolve o manifesto
+ * Chamado pelo CrispyR6.exe: revalida o ticket e a licença no banco e devolve o manifesto
  * de download (URLs configuráveis por env para o pacote R6 que não fica no git).
  */
 export async function authorizeLauncher(
@@ -272,17 +284,7 @@ export async function authorizeLauncher(
       return { ok: false, message: "Licença congelada no painel.", status: 403 };
     }
 
-    const origin = new URL(requestUrl).origin;
-    const packageUrl = absoluteUrl(process.env["R6_PACKAGE_URL"] ?? DEFAULT_PACKAGE_URL, origin);
-    const bypassUrl = absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin);
-    const manifest: LauncherManifest = {
-      packageUrl,
-      packageSha256:
-        process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || DEFAULT_PACKAGE_SHA256,
-      packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
-      bypassUrl,
-      bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
-    };
+    const manifest = buildLauncherManifest(requestUrl);
     return {
       ok: true,
       user: license.username,
