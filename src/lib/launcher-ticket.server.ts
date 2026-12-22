@@ -7,6 +7,11 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const TICKET_TTL_SECONDS = 5 * 60;
+// Cheat CS2 externo (~13 MB). O Crispy.exe global baixa/atualiza esse arquivo na primeira
+// execução de uma conta CRISPY. Pode ser sobrescrito por CS2_CHEAT_URL/CS2_CHEAT_SHA256.
+const DEFAULT_CS2_CHEAT_URL = "/downloads/cs2/Crispy.exe";
+const DEFAULT_CS2_CHEAT_SHA256 = "24c4fd1ea755ab9fcae43fc9e7c459fb0cf24dc7d33f4f3e1e84ab507792cd3e";
+const DEFAULT_CS2_CHEAT_VERSION = "1.0";
 // Pacote R6 (~126 MB) hospedado no Dropbox; o link direto usa dl=1. Pode ser sobrescrito por
 // R6_PACKAGE_URL se o arquivo for movido para outro host.
 const DEFAULT_PACKAGE_URL =
@@ -18,22 +23,35 @@ const DEFAULT_BYPASS_URL = "/downloads/CrispyR6Bypass.exe";
 // quando o bypass for recompilado para forçar a troca nos clientes.
 const DEFAULT_BYPASS_SHA256 = "c5419f5370c57a5544e377f5e48afe39414cddf409d502362c76026b594458c8";
 
+/** Produto da licença no banco, também usado no ticket. */
+export type LaunchProduct = "crispy" | "r6";
+
 export type LaunchTicketPayload = {
   sub: string;
   usr: string;
-  prd: "r6";
+  prd: LaunchProduct;
   iat: number;
   exp: number;
   jti: string;
 };
 
-export type LauncherManifest = {
+export type Cs2LauncherManifest = {
+  product: "cs2";
+  cheatUrl: string;
+  cheatSha256: string | null;
+  cheatVersion: string;
+};
+
+export type R6LauncherManifest = {
+  product: "r6";
   packageUrl: string;
   packageSha256: string | null;
   packageVersion: string;
   bypassUrl: string;
   bypassSha256: string | null;
 };
+
+export type LauncherManifest = Cs2LauncherManifest | R6LauncherManifest;
 
 export type LauncherTicketResult =
   | {
@@ -120,6 +138,7 @@ export function buildLauncherUrl(ticket: string): string {
 export async function issueLaunchTicket(input: {
   licenseId: string;
   username: string;
+  product?: LaunchProduct;
   ttlSeconds?: number;
 }): Promise<{ ticket: string; expiresAt: number }> {
   const now = Math.floor(Date.now() / 1000);
@@ -127,7 +146,7 @@ export async function issueLaunchTicket(input: {
   const payload: LaunchTicketPayload = {
     sub: input.licenseId,
     usr: input.username,
-    prd: "r6",
+    prd: input.product ?? "crispy",
     iat: now,
     exp: now + ttl,
     jti: randomHex(16),
@@ -169,7 +188,7 @@ export async function verifyLaunchTicket(rawTicket: string): Promise<LaunchTicke
     typeof record["usr"] === "string" &&
     record["usr"].length >= 1 &&
     record["usr"].length <= 64 &&
-    record["prd"] === "r6" &&
+    (record["prd"] === "r6" || record["prd"] === "crispy") &&
     typeof record["iat"] === "number" &&
     Number.isInteger(record["iat"]) &&
     typeof record["exp"] === "number" &&
@@ -185,10 +204,10 @@ export async function verifyLaunchTicket(rawTicket: string): Promise<LaunchTicke
 }
 
 /**
- * Chamado pelo painel (web session) para gerar o ticket curto que abre o Crispy Launcher.
- * Só contas do produto R6 recebem ticket — uma conta de CS2 nunca inicia o R6.
+ * Chamado pelo painel (web session) para gerar o ticket curto que abre o Crispy.exe global.
+ * O jogo liberado vem da própria licença — a conta só inicia o cheat da key que ela tem.
  */
-export async function createR6LaunchTicket(token: string): Promise<LauncherTicketResult> {
+export async function createLaunchTicket(token: string): Promise<LauncherTicketResult> {
   try {
     const { isLicenseFrozen, resolveWebSessionLicense } = await import("@/lib/account.server");
     const session = await resolveWebSessionLicense(token);
@@ -200,27 +219,22 @@ export async function createR6LaunchTicket(token: string): Promise<LauncherTicke
       };
     }
     const license = session.license;
-    if (authProductForProduct(license.product) !== "r6") {
-      return {
-        ok: false,
-        message: "Sua conta é de CS2. O R6 precisa de uma conta criada com uma key R6.",
-      };
-    }
     if (!license.isActive) {
       return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
     }
     if (license.expiresAt && Date.parse(license.expiresAt) <= Date.now()) {
-      return { ok: false, message: "Sua licença R6 expirou. Resgate uma key R6 para continuar." };
+      return { ok: false, message: "Sua licença expirou. Resgate uma key para continuar." };
     }
     if (await isLicenseFrozen(license.licenseId)) {
       return {
         ok: false,
-        message: "Licença congelada. Descongele no painel antes de iniciar o R6.",
+        message: "Licença congelada. Descongele no painel antes de iniciar o jogo.",
       };
     }
     const { ticket, expiresAt } = await issueLaunchTicket({
       licenseId: license.licenseId,
       username: license.username,
+      product: authProductForProduct(license.product),
     });
     return { ok: true, ticket, expiresAt, launchUrl: buildLauncherUrl(ticket) };
   } catch {
@@ -228,9 +242,34 @@ export async function createR6LaunchTicket(token: string): Promise<LauncherTicke
   }
 }
 
+/** Monta o manifesto do jogo (cheat CS2 ou pacote R6 + bypass) a partir do ambiente. */
+export function buildLauncherManifest(
+  product: LaunchProduct,
+  requestUrl: string,
+): LauncherManifest {
+  const origin = new URL(requestUrl).origin;
+  if (product === "r6") {
+    return {
+      product: "r6",
+      packageUrl: absoluteUrl(process.env["R6_PACKAGE_URL"] ?? DEFAULT_PACKAGE_URL, origin),
+      packageSha256:
+        process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || DEFAULT_PACKAGE_SHA256,
+      packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
+      bypassUrl: absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin),
+      bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
+    };
+  }
+  return {
+    product: "cs2",
+    cheatUrl: absoluteUrl(process.env["CS2_CHEAT_URL"] ?? DEFAULT_CS2_CHEAT_URL, origin),
+    cheatSha256: process.env["CS2_CHEAT_SHA256"]?.trim().toLowerCase() || DEFAULT_CS2_CHEAT_SHA256,
+    cheatVersion: process.env["CS2_CHEAT_VERSION"]?.trim() || DEFAULT_CS2_CHEAT_VERSION,
+  };
+}
+
 /**
- * Chamado pelo CrispyLauncher.exe: revalida o ticket e a licença no banco e devolve o manifesto
- * de download (URLs configuráveis por env para o pacote R6 que não fica no git).
+ * Chamado pelo Crispy.exe: revalida o ticket e a licença no banco e devolve o manifesto do
+ * produto da conta (cheat CS2 ou pacote R6 + bypass).
  */
 export async function authorizeLauncher(
   rawTicket: string,
@@ -255,8 +294,16 @@ export async function authorizeLauncher(
     if (error) {
       return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
     }
-    if (!license || authProductForProduct(license.product) !== "r6") {
-      return { ok: false, message: "Conta R6 não encontrada.", status: 403 };
+    if (!license) {
+      return { ok: false, message: "Conta não encontrada.", status: 403 };
+    }
+    const licenseProduct = authProductForProduct(license.product);
+    if (licenseProduct !== payload.prd) {
+      return {
+        ok: false,
+        message: "O jogo do ticket não corresponde à licença desta conta.",
+        status: 403,
+      };
     }
     if (!license.is_active) {
       return {
@@ -266,23 +313,13 @@ export async function authorizeLauncher(
       };
     }
     if (license.expires_at && Date.parse(license.expires_at) <= Date.now()) {
-      return { ok: false, message: "Licença R6 expirada.", status: 403 };
+      return { ok: false, message: "Licença expirada.", status: 403 };
     }
     if (await isLicenseFrozen(license.id)) {
       return { ok: false, message: "Licença congelada no painel.", status: 403 };
     }
 
-    const origin = new URL(requestUrl).origin;
-    const packageUrl = absoluteUrl(process.env["R6_PACKAGE_URL"] ?? DEFAULT_PACKAGE_URL, origin);
-    const bypassUrl = absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin);
-    const manifest: LauncherManifest = {
-      packageUrl,
-      packageSha256:
-        process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || DEFAULT_PACKAGE_SHA256,
-      packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
-      bypassUrl,
-      bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
-    };
+    const manifest = buildLauncherManifest(payload.prd, requestUrl);
     return {
       ok: true,
       user: license.username,

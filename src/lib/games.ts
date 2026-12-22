@@ -12,12 +12,14 @@ export const GAME_PRODUCTS: Record<GameId, AuthProduct> = {
 
 export const LAUNCHER_PROTOCOL = "crispy";
 
-export const LAUNCHER_DOWNLOAD = {
-  fileName: "CrispyLauncher.exe",
-  href: "/downloads/CrispyLauncher.exe",
+/** App único do Crispy: o mesmo executável abre o cheat do jogo liberado pela key. */
+export const CRISPY_APP = {
+  fileName: "Crispy.exe",
+  href: "/downloads/Crispy.exe",
   version: "1.0",
   sizeLabel: "11,5 MB",
   updatedAt: "2026-12-21",
+  sha256: "e240d411cd0a4cb9ea857f0a1c4589a0c019341112ce2b60e9c0d22ac1383b3d",
 };
 
 export type GameDefinition = {

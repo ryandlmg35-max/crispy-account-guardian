@@ -63,21 +63,30 @@ describe("Game separation (CS2 vs R6)", () => {
     expect(payload?.prd).toBe("r6");
   });
 
-  it("signs and verifies short-lived launch tickets", async () => {
+  it("signs and verifies short-lived launch tickets for each product", async () => {
     const { ticket, expiresAt } = await issueLaunchTicket({
       licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
       username: "cliente_r6",
+      product: "r6",
     });
     expect(expiresAt).toBeGreaterThan(Math.floor(Date.now() / 1000));
     const payload = await verifyLaunchTicket(ticket);
     expect(payload?.sub).toBe("7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d");
     expect(payload?.prd).toBe("r6");
+
+    const cs2Ticket = await issueLaunchTicket({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_cs2",
+      product: "crispy",
+    });
+    expect((await verifyLaunchTicket(cs2Ticket.ticket))?.prd).toBe("crispy");
   });
 
   it("rejects tampered or expired launch tickets", async () => {
     const { ticket } = await issueLaunchTicket({
       licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
       username: "cliente_r6",
+      product: "r6",
     });
     const [payloadPart, signature] = ticket.split(".");
     expect(await verifyLaunchTicket(`${payloadPart}x.${signature}`)).toBeNull();
@@ -87,6 +96,7 @@ describe("Game separation (CS2 vs R6)", () => {
     const expired = await issueLaunchTicket({
       licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
       username: "cliente_r6",
+      product: "r6",
       ttlSeconds: -10,
     });
     expect(await verifyLaunchTicket(expired.ticket)).toBeNull();

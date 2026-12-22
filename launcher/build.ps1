@@ -1,5 +1,5 @@
 # language: PowerShell 7+, file: launcher/build.ps1, target: Windows 10/11 x64
-# Compila CrispyLauncher.exe e CrispyR6Bypass.exe com PyInstaller (onefile, sem console)
+# Compila Crispy.exe (app global: CS2 + R6) e CrispyR6Bypass.exe com PyInstaller (onefile, sem console)
 # e copia os executaveis para public\downloads (ou para a pasta indicada em -OutDir).
 param(
   [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) "public\downloads"),
@@ -56,12 +56,12 @@ if (-not $SkipBypass) {
 }
 
 if (-not $SkipLauncher) {
-  Write-Host "==> Compilando CrispyLauncher.exe"
+  Write-Host "==> Compilando Crispy.exe (app global)"
   $launcherArgs = @(
     "-m", "PyInstaller",
     "--noconfirm", "--clean",
     "--onefile", "--noconsole",
-    "--name", "CrispyLauncher",
+    "--name", "Crispy",
     "--distpath", $dist,
     "--workpath", (Join-Path $work "launcher"),
     "--specpath", $work,
@@ -70,7 +70,7 @@ if (-not $SkipLauncher) {
     (Join-Path $here "crispy_launcher.py")
   )
   Invoke-Python $launcherArgs
-  Copy-Item -Force (Join-Path $dist "CrispyLauncher.exe") (Join-Path $OutDir "CrispyLauncher.exe")
+  Copy-Item -Force (Join-Path $dist "Crispy.exe") (Join-Path $OutDir "Crispy.exe")
 }
 
 Write-Host ""

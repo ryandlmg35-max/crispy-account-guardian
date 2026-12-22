@@ -1,6 +1,6 @@
 # language: Python 3.12, file: launcher/r6_bypass_service.py, target: Windows 10/11 x64
 # RCSR6 KeyAuth bypass silencioso: servidor KeyAuth falso + patch IL de sigCheck em memoria.
-# Executado elevado pelo CrispyLauncher.exe antes de abrir o RCSR6.exe.
+# Executado elevado pelo Crispy.exe antes de abrir o RCSR6.exe.
 #   CrispyR6Bypass.exe --game-dir "C:\...\Crispy\R6\game\macro"
 #   CrispyR6Bypass.exe --cleanup
 from __future__ import annotations
