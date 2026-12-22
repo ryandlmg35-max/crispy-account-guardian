@@ -1,78 +1,104 @@
-# CrispyR6 (painel do cheat R6)
+# Launchers VOID CHEATS / Crispy
 
-Painel local do cheat de Rainbow Six Siege, no mesmo estilo do `Crispy.exe` de CS2. Ao abrir (duplo clique) mostra a tela de login com usuário e senha do site; se a conta for R6, entra no painel do R6 com o botão **Iniciar R6**. O navegador não abre `RCSR6.exe` sozinho, então o painel do site também gera um **ticket assinado curto** e redireciona para `crispy://launch?ticket=...`. O `CrispyR6.exe` intercepta esse protocolo, valida o ticket no site, prepara o pacote e executa o bypass elevado antes de abrir o cheat.
+## VOID CHEATS — launcher unificado (`VoidLauncher.exe`)
 
-## Fluxo
+Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para todas as contas do site. O código fica em `launcher/void_launcher.py` (backend) e `launcher/ui/` (HTML/CSS/JS + fontes + artes dos jogos).
 
-1. Cliente R6 abre o `CrispyR6.exe` e entra com usuário/senha do site — ou, logado em `/conta`, clica em **Iniciar R6**.
-2. No painel do app, `POST /api/public/panel/login` valida usuário/senha, confere que a conta é do produto `r6` (ativa, não expirada, não congelada) e devolve um token ECDSA; o botão **Iniciar R6** chama `POST /api/public/panel/manifest` com esse token. No site, `requestR6LaunchTicket` emite um ticket HMAC-SHA256 (TTL de 5 minutos) e abre `crispy://launch?ticket=...`.
-3. O navegador abre `crispy://launch?ticket=...` (quando iniciado pelo site).
-4. `CrispyR6.exe`:
-   - registra o protocolo em `HKCU\Software\Classes\crispy` a cada execução;
-   - no modo ticket, faz `POST /api/public/launcher/authorize` com o ticket; o endpoint revalida o ticket e **consulta a licença real no banco** (produto R6, ativa, não congelada, não expirada);
-   - baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` em `%LOCALAPPDATA%\Crispy\R6`;
-   - executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` — um UAC só.
-5. `CrispyR6Bypass.exe` (elevado, sem console):
-   - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\Crispy\R6\bypass`;
-   - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
-   - semeia `%APPDATA%\RCSR6\keys.dat` com uma key fake (backup em `keys.dat.crispy.bak`) para o auto-login do app;
-   - sobe o servidor KeyAuth falso em `203.0.113.10:443`;
-   - abre o `RCSR6.exe` e aplica o patch IL em `rcsr6.dll + 0x3ACF70 + 12` (`sigCheck`) por `WriteProcessMemory`;
-   - aguarda o cheat fechar e desfaz hosts, IP, CA e `keys.dat`. O menu do cheat não é alterado.
+### Fluxo
 
-## Arquivos
+1. **Login**: o cliente abre o `VoidLauncher.exe` e entra com usuário/senha do site. `POST /api/public/panel/login` valida a conta (ativa, não expirada, não congelada) e devolve um token ECDSA; a sessão é salva em `%LOCALAPPDATA%\VoidCheats\session.json`. No boot seguinte, `POST /api/public/panel/account` revalida o token.
+2. **Painel**: grade com 8 jogos (CS2, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG, Call of Duty). A conta tem key ativa de um jogo (`cs2` → produto `crispy`; `r6` → produto `r6`); o card desse jogo aparece como **LIBERADO** e os outros como **BLOQUEADO**.
+3. **Escolha do jogo**: ao clicar no card, o launcher chama `POST /api/public/panel/check` com `{ token, game }`.
+   - `allowed: false` → card treme e aparece o aviso "Bloqueado: sua conta não tem key ativa para este jogo."
+   - `allowed: true` → abre a tela do jogo, com o botão **Injetar** e o tutorial de injeção daquele jogo (CS2 ou R6).
+4. **Injetar**: chama `POST /api/public/panel/manifest` com `{ token, game }` e valida o SHA-256 dos arquivos:
+   - **CS2**: baixa/atualiza `Crispy.exe` em `%LOCALAPPDATA%\VoidCheats\cs2\Crispy.exe` e abre o executável externo. O menu do Crispy aparece durante o jogo.
+   - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\VoidCheats\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
+     - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\VoidCheats\r6\bypass`;
+     - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
+     - semeia `%APPDATA%\RCSR6\keys.dat` com uma key fake (backup em `keys.dat.crispy.bak`) para o auto-login do app;
+     - sobe o servidor KeyAuth falso em `203.0.113.10:443`;
+     - abre o `RCSR6.exe` e aplica o patch IL em `rcsr6.dll + 0x3ACF70 + 12` (`sigCheck`) por `WriteProcessMemory`;
+     - aguarda o cheat fechar e desfaz hosts, IP, CA e `keys.dat`. O menu original do R6 não é alterado.
+5. **Protocolo**: a cada execução o launcher registra `crispy://` em `HKCU\Software\Classes\crispy`. O botão **Iniciar R6** do site (`requestR6LaunchTicket`) abre `crispy://launch?ticket=...`; o launcher chama `POST /api/public/launcher/authorize`, revalida o ticket no banco e usa o manifesto R6 retornado.
+6. **Minha conta / Configurações**: usuário, key ativa, expiração, status; servidor, versão e pasta de downloads.
 
-| Arquivo                | Função                                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `crispy_launcher.py`   | Painel do Crispy R6: login, autorização, download/verificação, UI de progresso e execução elevada do bypass. |
-| `r6_bypass_service.py` | Bypass silencioso (certificados, hosts, IP, KeyAuth falso, patch em memória, limpeza).                       |
-| `build.ps1`            | Compila `CrispyR6.exe` e `CrispyR6Bypass.exe` (PyInstaller onefile, sem console) em `public\downloads`.      |
+### Arquivos
 
-## Build
+| Arquivo                    | Função                                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `void_launcher.py`         | Backend pywebview: login/check/manifest, downloads com SHA-256, extração do pacote R6, execução elevada, UI server local. |
+| `ui/index.html`            | Estrutura das telas (login, painel, detalhe do jogo, conta, configurações).                                  |
+| `ui/styles.css`            | Estilo VOID CHEATS (`#05080F`, azul `#087BFF`, grade 4x2, cards liberados/bloqueados).                      |
+| `ui/app.js`                | Render dos 8 jogos, verificação `/panel/check`, botão Injetar, tutorial por jogo, eventos de progresso.     |
+| `ui/fonts/`, `ui/fonts.css`| Fontes Inter e Barlow Condensed locais (sem CDN).                                                           |
+| `ui/assets/`               | Artes dos jogos.                                                                                            |
+| `build.ps1`                | Compila `VoidLauncher.exe`, `CrispyR6.exe` e `CrispyR6Bypass.exe` (PyInstaller onefile) em `public\downloads`. |
+| `crispy_launcher.py`       | Painel R6 antigo (`CrispyR6.exe`), mantido por compatibilidade.                                              |
+| `r6_bypass_service.py`     | Bypass do R6 (usado pelo launcher unificado e pelo painel antigo).                                           |
+
+### Build
 
 ```powershell
 cd launcher
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Requisitos: Python 3.12 no PATH. O script instala `pyinstaller` e `cryptography` se faltarem. Saída:
+Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `public\downloads\CrispyR6.exe`
-- `public\downloads\CrispyR6Bypass.exe`
+- `VoidLauncher.exe` — 22.854.355 bytes, SHA-256 `679f5cdbbe9700faabb768a7f1c591d3f69099d1fb6e679c3c2def0ada253bb0`
+- `CrispyR6Bypass.exe` — 14.086.855 bytes, SHA-256 `c5419f5370c57a5544e377f5e48afe39414cddf409d502362c76026b594458c8`
+- `CrispyR6.exe` — painel R6 legado
 
-O script imprime tamanho e SHA-256 de cada EXE. Para builds offline use `-NoInstall`.
+Flags: `-NoInstall`, `-SkipVoid`, `-SkipLauncher`, `-SkipBypass`.
 
-## Variáveis de ambiente do site (Lovable / produção)
+O build do `VoidLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webview.platforms.edgechromium`, `--hidden-import clr` e `--collect-all webview/pythonnet/clr_loader`.
+
+### Endpoints do site usados pelo launcher
+
+- `POST /api/public/panel/login` — `{ username, password }` → `{ ok, token, user, product, licenseExpiresAt, unlockedGame }`
+- `POST /api/public/panel/account` — `{ token }` → conta logada (revalidação de sessão)
+- `POST /api/public/panel/check` — `{ token, game }` → `{ ok, allowed, game, user, product, licenseExpiresAt, message? }`
+- `POST /api/public/panel/manifest` — `{ token, game? }` → manifesto do jogo (CS2: `cheatUrl`/`cheatSha256`/`cheatVersion`; R6: `packageUrl`/`packageSha256`/`packageVersion`/`bypassUrl`/`bypassSha256`)
+- `POST /api/public/launcher/authorize` — `{ ticket }` → ticket R6 de 5 minutos emitido pelo site
+
+`401`/`403` (conta expirada, desativada ou congelada, ou sessão inválida) encerram a sessão e a UI volta ao login com a mensagem do servidor.
+
+### Armazenamento local e manutenção
+
+- Sessão: `%LOCALAPPDATA%\VoidCheats\session.json`
+- Log: `%LOCALAPPDATA%\VoidCheats\logs\launcher.log`
+- Downloads: `%LOCALAPPDATA%\VoidCheats\{cs2,r6}`
+- **URL do site**: default `https://crispy-account-guardian.lovable.app`. Para testar local: `VoidLauncher.exe --site http://localhost:3000 [--ticket <ticket>]` ou variável `CRISPY_SITE_URL`.
+- **Remover protocolo**: `VoidLauncher.exe --unregister`.
+- **Patch do cheat**: `sigCheck` é localizado por RVA fixo (`SIGCHECK_RVA`) e validado pelo prólogo (`SIGCHECK_PROLOGUE`). Se o `RCSR6.dll` mudar, o patch falha com segurança e o bypass encerra o processo (`rc=3`). Atualize as constantes em `r6_bypass_service.py` e recompile; suba `R6_BYPASS_SHA256` para forçar a troca nos clientes.
+
+### Variáveis de ambiente no site
 
 | Variável             | Default                                                                      | Uso                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `LAUNCHER_SECRET`    | fallback `PAID_KEY_SECRET` → `FREE_KEY_SECRET` → `SUPABASE_SERVICE_ROLE_KEY` | Assina os tickets de lançamento.                                                                                                                                                               |
+| `CS2_CHEAT_URL`      | `/downloads/Crispy.exe`                                                      | URL do executável de CS2.                                                                                                                                                                      |
+| `CS2_CHEAT_SHA256`   | hash do build atual                                                          | Se definido, o launcher recusa arquivo com hash diferente.                                                                                                                                     |
+| `CS2_CHEAT_VERSION`  | `1.0`                                                                        | Versão no manifesto do CS2.                                                                                                                                                                    |
 | `R6_PACKAGE_URL`     | link direto do `rcsr6.zip` no Dropbox (`dl=1`)                               | ZIP do pacote `macro` (`RCSR6.exe`, `RCSR6.dll`, `CONFIG.json`).                                                                                                                               |
 | `R6_PACKAGE_SHA256`  | `e0aa6716…fa388` (build atual)                                               | Se definido, o launcher recusa ZIP com hash diferente.                                                                                                                                         |
 | `R6_PACKAGE_VERSION` | `1.0`                                                                        | Muda a chave de cache local: suba a versão para forçar redistribuição.                                                                                                                         |
 | `R6_BYPASS_URL`      | `/downloads/CrispyR6Bypass.exe`                                              | URL do bypass compilado.                                                                                                                                                                       |
 | `R6_BYPASS_SHA256`   | hash do build v1.0                                                           | Se definido, o launcher rebaixa o bypass quando o hash divergir. Recompile o bypass, gere o novo SHA-256 e atualize a env (ou `DEFAULT_BYPASS_SHA256` em `src/lib/launcher-ticket.server.ts`). |
 
-URLs relativas são resolvidas contra a origem da requisição de `/api/public/launcher/authorize`. Também aceita URL absoluta (`https://...`) — use para hospedar o ZIP fora do repo.
+URLs relativas são resolvidas contra a origem da requisição de `/api/public/panel/manifest`/`/api/public/launcher/authorize`. Também aceita URL absoluta (`https://...`) — use para hospedar o ZIP fora do repo.
 
-## Pacote R6
+### Pacote R6
 
 O pacote tem ~126 MB e **não vai para o git**. O link padrão é o Dropbox publicado em `DEFAULT_PACKAGE_URL` (em `src/lib/launcher-ticket.server.ts`), com o SHA-256 do build atual em `DEFAULT_PACKAGE_SHA256`. Para trocar de host, defina `R6_PACKAGE_URL`/`R6_PACKAGE_SHA256`/`R6_PACKAGE_VERSION` no ambiente. O layout do ZIP pode ter o `RCSR6.exe` na raiz ou dentro de uma subpasta (ex.: `macro/`); o launcher encontra o executável em qualquer nível.
 
 Se o link do Dropbox for revogado ou o arquivo mudar, gere um novo link com `dl=1` e atualize `DEFAULT_PACKAGE_URL`/`DEFAULT_PACKAGE_SHA256` (ou as envs).
 
-Observação: um arquivo em `public/downloads` é estático e público por URL direta. Se quiser fechar o download só para quem tem ticket, sirva o ZIP por URL assinada de bucket privado e use `R6_PACKAGE_URL`.
+Observação: um arquivo em `public/downloads` é estático e público por URL direta. Se quiser fechar o ZIP só para quem tem ticket, sirva por URL assinada de bucket privado e use `R6_PACKAGE_URL`.
 
-## Manutenção
+### Limitações conhecidas
 
-- **Patch do cheat**: o `sigCheck` é localizado por RVA fixo (`SIGCHECK_RVA`) e validado pelo prólogo (`SIGCHECK_PROLOGUE`). Se o `RCSR6.dll` mudar, o patch falha com segurança e o bypass encerra o processo (`rc=3`). Atualize as constantes em `r6_bypass_service.py` e recompile o bypass; suba `R6_BYPASS_SHA256` para forçar a troca nos clientes.
-- **URL do site**: default `https://crispy-account-guardian.lovable.app`. Para testar local: `CrispyR6.exe --site http://localhost:3000 --ticket <ticket>` ou variável `CRISPY_SITE_URL`.
-- **Logs**: `%LOCALAPPDATA%\Crispy\R6\logs\launcher.log` e `bypass.log`.
-- **Remover registro**: `CrispyR6.exe --unregister`; `CrispyR6Bypass.exe --cleanup` remove hosts/IP/CA remanescentes.
-- **UAC**: instalar CA em `Root`, editar `hosts` e criar endereço loopback exigem elevação. O launcher pede uma vez por sessão de jogo.
-
-## Limitações conhecidas
-
-- O bypass e o cheat são de terceiros/crackeados; o site controla só quem consegue baixar o pacote via ticket, não o conteúdo do cheat.
+- O bypass e o cheat são de terceiros/crackeados; o site controla só quem recebe o manifesto via token/ticket, não o conteúdo do cheat.
 - O cheat é externo ao jogo; não há garantia de indetectabilidade em nenhum dos dois jogos.
 - Antivírus/SmartScreen podem sinalizar executáveis PyInstaller sem assinatura comercial.

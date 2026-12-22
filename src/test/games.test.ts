@@ -10,8 +10,13 @@ import {
   generateGameKeyCode,
   normalizeGameKey,
   productForGame,
+  productForPanelGame,
 } from "@/lib/games";
-import { issueLaunchTicket, verifyLaunchTicket } from "@/lib/launcher-ticket.server";
+import {
+  buildPanelManifest,
+  issueLaunchTicket,
+  verifyLaunchTicket,
+} from "@/lib/launcher-ticket.server";
 
 describe("Game separation (CS2 vs R6)", () => {
   beforeAll(() => {
@@ -61,6 +66,32 @@ describe("Game separation (CS2 vs R6)", () => {
     });
     const payload = await verifyAuthToken(token);
     expect(payload?.prd).toBe("r6");
+  });
+
+  it("maps launcher cards to the product needed to unlock them", () => {
+    expect(productForPanelGame("cs2")).toBe("crispy");
+    expect(productForPanelGame("r6")).toBe("r6");
+    expect(productForPanelGame("valorant")).toBeNull();
+    expect(productForPanelGame("fortnite")).toBeNull();
+    expect(productForPanelGame("rust")).toBeNull();
+    expect(productForPanelGame("apex")).toBeNull();
+    expect(productForPanelGame("pubg")).toBeNull();
+    expect(productForPanelGame("cod")).toBeNull();
+  });
+
+  it("builds the panel manifest for both products", () => {
+    const cs2 = buildPanelManifest("crispy", "https://exemplo.test/api/public/panel/manifest");
+    expect(cs2.product).toBe("cs2");
+    if (cs2.product === "cs2") {
+      expect(cs2.cheatUrl).toBe("https://exemplo.test/downloads/Crispy.exe");
+      expect(cs2.cheatSha256).toHaveLength(64);
+    }
+    const r6 = buildPanelManifest("r6", "https://exemplo.test/api/public/panel/manifest");
+    expect(r6.product).toBe("r6");
+    if (r6.product === "r6") {
+      expect(r6.packageUrl).toContain("dropbox.com");
+      expect(r6.bypassUrl).toBe("https://exemplo.test/downloads/CrispyR6Bypass.exe");
+    }
   });
 
   it("signs and verifies short-lived launch tickets", async () => {

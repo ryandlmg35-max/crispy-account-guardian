@@ -1,12 +1,16 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
-import { authProductForProduct, LAUNCHER_PROTOCOL } from "@/lib/games";
+import { authProductForProduct, LAUNCHER_PROTOCOL, type AuthProduct } from "@/lib/games";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const TICKET_TTL_SECONDS = 5 * 60;
+// Cheat CS2 externo servido pelo proprio site. Pode ser sobrescrito por CS2_CHEAT_* no ambiente.
+const DEFAULT_CS2_CHEAT_URL = "/downloads/Crispy.exe";
+const DEFAULT_CS2_CHEAT_SHA256 = "24c4fd1ea755ab9fcae43fc9e7c459fb0cf24dc7d33f4f3e1e84ab507792cd3e";
+const DEFAULT_CS2_CHEAT_VERSION = "1.0";
 // Pacote R6 (~126 MB) hospedado no Dropbox; o link direto usa dl=1. Pode ser sobrescrito por
 // R6_PACKAGE_URL se o arquivo for movido para outro host.
 const DEFAULT_PACKAGE_URL =
@@ -34,6 +38,17 @@ export type LauncherManifest = {
   bypassUrl: string;
   bypassSha256: string | null;
 };
+
+export type Cs2PanelManifest = {
+  product: "cs2";
+  cheatUrl: string;
+  cheatSha256: string | null;
+  cheatVersion: string;
+};
+
+export type R6PanelManifest = LauncherManifest & { product: "r6" };
+
+export type PanelManifest = Cs2PanelManifest | R6PanelManifest;
 
 export type LauncherTicketResult =
   | {
@@ -237,6 +252,20 @@ export function buildLauncherManifest(requestUrl: string): LauncherManifest {
     packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
     bypassUrl: absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin),
     bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
+  };
+}
+
+/** Manifesto do jogo no painel unificado (`product` e o id do jogo: `cs2` ou `r6`). */
+export function buildPanelManifest(product: AuthProduct, requestUrl: string): PanelManifest {
+  const origin = new URL(requestUrl).origin;
+  if (product === "r6") {
+    return { product: "r6", ...buildLauncherManifest(requestUrl) };
+  }
+  return {
+    product: "cs2",
+    cheatUrl: absoluteUrl(process.env["CS2_CHEAT_URL"] ?? DEFAULT_CS2_CHEAT_URL, origin),
+    cheatSha256: process.env["CS2_CHEAT_SHA256"]?.trim().toLowerCase() || DEFAULT_CS2_CHEAT_SHA256,
+    cheatVersion: process.env["CS2_CHEAT_VERSION"]?.trim() || DEFAULT_CS2_CHEAT_VERSION,
   };
 }
 

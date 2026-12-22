@@ -3,19 +3,12 @@ import { AlertTriangle, Check, Download, Gamepad2, LockKeyhole, Play } from "luc
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { AccountOverview } from "@/lib/account-model";
-import {
-  GAMES,
-  LAUNCHER_DOWNLOAD,
-  gameIdFromProduct,
-  type GameDefinition,
-  type GameId,
-} from "@/lib/games";
+import { GAMES, LAUNCHER_DOWNLOAD, gameIdFromProduct, type GameDefinition } from "@/lib/games";
 
 type GameHubProps = {
   account: AccountOverview;
   isAdmin: boolean;
   launchBusy: boolean;
-  onGoToDownload: (game: GameId) => void;
   onLaunchR6: () => void;
 };
 
@@ -25,13 +18,7 @@ const STATUS_NOTICE = {
   inactive: "Conta desativada — fale com o suporte para reativar.",
 } as const;
 
-export function GameHub({
-  account,
-  isAdmin,
-  launchBusy,
-  onGoToDownload,
-  onLaunchR6,
-}: GameHubProps) {
+export function GameHub({ account, isAdmin, launchBusy, onLaunchR6 }: GameHubProps) {
   const accountGameId = gameIdFromProduct(account.product) ?? "cs2";
   const blockedReason = account.isFrozen
     ? STATUS_NOTICE.frozen
@@ -69,7 +56,6 @@ export function GameHub({
               blocked={Boolean(blockedReason)}
               isAdmin={isAdmin}
               launchBusy={launchBusy}
-              onGoToDownload={() => onGoToDownload(game.id)}
               onLaunchR6={onLaunchR6}
             />
           ))}
@@ -85,7 +71,6 @@ function GameCard({
   blocked,
   isAdmin,
   launchBusy,
-  onGoToDownload,
   onLaunchR6,
 }: {
   game: GameDefinition;
@@ -93,7 +78,6 @@ function GameCard({
   blocked: boolean;
   isAdmin: boolean;
   launchBusy: boolean;
-  onGoToDownload: () => void;
   onLaunchR6: () => void;
 }) {
   const playable = unlocked && (!blocked || isAdmin);
@@ -145,8 +129,8 @@ function GameCard({
 
         <div className="mt-auto flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
           {unlocked ? (
-            game.id === "r6" ? (
-              <>
+            <>
+              {game.id === "r6" ? (
                 <Button
                   type="button"
                   className="game-cta h-12 min-w-40 px-6 font-bold"
@@ -157,23 +141,23 @@ function GameCard({
                   <Play className="size-4" />
                   {launchBusy ? "Abrindo..." : "Iniciar R6"}
                 </Button>
-                <Button asChild variant="outline" className="h-12 font-semibold">
-                  <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
-                    <Download className="size-4" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
-                  </a>
-                </Button>
-              </>
-            ) : (
+              ) : null}
               <Button
-                type="button"
-                className="game-cta h-12 min-w-40 px-6 font-bold"
-                data-game="cs2"
-                disabled={!playable}
-                onClick={onGoToDownload}
+                asChild
+                variant={game.id === "r6" ? "outline" : undefined}
+                className={
+                  game.id === "r6" ? "h-12 font-semibold" : "game-cta h-12 min-w-40 px-6 font-bold"
+                }
               >
-                <Download className="size-4" /> Baixar Crispy.exe
+                <a
+                  href={LAUNCHER_DOWNLOAD.href}
+                  download={LAUNCHER_DOWNLOAD.fileName}
+                  data-game={game.id}
+                >
+                  <Download className="size-4" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
+                </a>
               </Button>
-            )
+            </>
           ) : (
             <Button
               type="button"

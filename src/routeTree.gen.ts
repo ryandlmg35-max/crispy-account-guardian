@@ -23,6 +23,8 @@ import { Route as ApiPublicAuthHeartbeatRouteImport } from './routes/api/public/
 import { Route as ApiPublicAuthLoginRouteImport } from './routes/api/public/auth/login'
 import { Route as ApiPublicAuthPublicKeyRouteImport } from './routes/api/public/auth/public-key'
 import { Route as ApiPublicLauncherAuthorizeRouteImport } from './routes/api/public/launcher/authorize'
+import { Route as ApiPublicPanelAccountRouteImport } from './routes/api/public/panel/account'
+import { Route as ApiPublicPanelCheckRouteImport } from './routes/api/public/panel/check'
 import { Route as ApiPublicPanelLoginRouteImport } from './routes/api/public/panel/login'
 import { Route as ApiPublicPanelManifestRouteImport } from './routes/api/public/panel/manifest'
 import { Route as ApiPublicPaymentsMercadopagoRouteImport } from './routes/api/public/payments/mercadopago'
@@ -97,6 +99,16 @@ const ApiPublicLauncherAuthorizeRoute =
     path: '/api/public/launcher/authorize',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPanelAccountRoute = ApiPublicPanelAccountRouteImport.update({
+  id: '/api/public/panel/account',
+  path: '/api/public/panel/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPanelCheckRoute = ApiPublicPanelCheckRouteImport.update({
+  id: '/api/public/panel/check',
+  path: '/api/public/panel/check',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPanelLoginRoute = ApiPublicPanelLoginRouteImport.update({
   id: '/api/public/panel/login',
   path: '/api/public/panel/login',
@@ -128,6 +140,8 @@ export interface FileRoutesByFullPath {
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
   '/api/public/launcher/authorize': typeof ApiPublicLauncherAuthorizeRoute
+  '/api/public/panel/account': typeof ApiPublicPanelAccountRoute
+  '/api/public/panel/check': typeof ApiPublicPanelCheckRoute
   '/api/public/panel/login': typeof ApiPublicPanelLoginRoute
   '/api/public/panel/manifest': typeof ApiPublicPanelManifestRoute
   '/api/public/payments/mercadopago': typeof ApiPublicPaymentsMercadopagoRoute
@@ -146,6 +160,8 @@ export interface FileRoutesByTo {
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
   '/api/public/launcher/authorize': typeof ApiPublicLauncherAuthorizeRoute
+  '/api/public/panel/account': typeof ApiPublicPanelAccountRoute
+  '/api/public/panel/check': typeof ApiPublicPanelCheckRoute
   '/api/public/panel/login': typeof ApiPublicPanelLoginRoute
   '/api/public/panel/manifest': typeof ApiPublicPanelManifestRoute
   '/api/public/payments/mercadopago': typeof ApiPublicPaymentsMercadopagoRoute
@@ -166,6 +182,8 @@ export interface FileRoutesById {
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
   '/api/public/launcher/authorize': typeof ApiPublicLauncherAuthorizeRoute
+  '/api/public/panel/account': typeof ApiPublicPanelAccountRoute
+  '/api/public/panel/check': typeof ApiPublicPanelCheckRoute
   '/api/public/panel/login': typeof ApiPublicPanelLoginRoute
   '/api/public/panel/manifest': typeof ApiPublicPanelManifestRoute
   '/api/public/payments/mercadopago': typeof ApiPublicPaymentsMercadopagoRoute
@@ -186,6 +204,8 @@ export interface FileRouteTypes {
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
     | '/api/public/launcher/authorize'
+    | '/api/public/panel/account'
+    | '/api/public/panel/check'
     | '/api/public/panel/login'
     | '/api/public/panel/manifest'
     | '/api/public/payments/mercadopago'
@@ -204,6 +224,8 @@ export interface FileRouteTypes {
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
     | '/api/public/launcher/authorize'
+    | '/api/public/panel/account'
+    | '/api/public/panel/check'
     | '/api/public/panel/login'
     | '/api/public/panel/manifest'
     | '/api/public/payments/mercadopago'
@@ -223,6 +245,8 @@ export interface FileRouteTypes {
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
     | '/api/public/launcher/authorize'
+    | '/api/public/panel/account'
+    | '/api/public/panel/check'
     | '/api/public/panel/login'
     | '/api/public/panel/manifest'
     | '/api/public/payments/mercadopago'
@@ -242,6 +266,8 @@ export interface RootRouteChildren {
   ApiPublicAuthLoginRoute: typeof ApiPublicAuthLoginRoute
   ApiPublicAuthPublicKeyRoute: typeof ApiPublicAuthPublicKeyRoute
   ApiPublicLauncherAuthorizeRoute: typeof ApiPublicLauncherAuthorizeRoute
+  ApiPublicPanelAccountRoute: typeof ApiPublicPanelAccountRoute
+  ApiPublicPanelCheckRoute: typeof ApiPublicPanelCheckRoute
   ApiPublicPanelLoginRoute: typeof ApiPublicPanelLoginRoute
   ApiPublicPanelManifestRoute: typeof ApiPublicPanelManifestRoute
   ApiPublicPaymentsMercadopagoRoute: typeof ApiPublicPaymentsMercadopagoRoute
@@ -347,6 +373,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLauncherAuthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/panel/account': {
+      id: '/api/public/panel/account'
+      path: '/api/public/panel/account'
+      fullPath: '/api/public/panel/account'
+      preLoaderRoute: typeof ApiPublicPanelAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/panel/check': {
+      id: '/api/public/panel/check'
+      path: '/api/public/panel/check'
+      fullPath: '/api/public/panel/check'
+      preLoaderRoute: typeof ApiPublicPanelCheckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/panel/login': {
       id: '/api/public/panel/login'
       path: '/api/public/panel/login'
@@ -396,6 +436,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAuthLoginRoute: ApiPublicAuthLoginRoute,
   ApiPublicAuthPublicKeyRoute: ApiPublicAuthPublicKeyRoute,
   ApiPublicLauncherAuthorizeRoute: ApiPublicLauncherAuthorizeRoute,
+  ApiPublicPanelAccountRoute: ApiPublicPanelAccountRoute,
+  ApiPublicPanelCheckRoute: ApiPublicPanelCheckRoute,
   ApiPublicPanelLoginRoute: ApiPublicPanelLoginRoute,
   ApiPublicPanelManifestRoute: ApiPublicPanelManifestRoute,
   ApiPublicPaymentsMercadopagoRoute: ApiPublicPaymentsMercadopagoRoute,

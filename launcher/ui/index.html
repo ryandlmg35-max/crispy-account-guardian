@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VOID CHEATS</title>
+    <link rel="stylesheet" href="fonts.css" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="viewport">
+      <div class="launcher" id="launcher">
+        <!-- ===== Login ===== -->
+        <section class="login-screen" id="login-screen" aria-label="Entrar no painel">
+          <div class="login-art" aria-hidden="true">
+            <img src="assets/hero-cs2.jpg" alt="" />
+            <div class="login-art-fade"></div>
+          </div>
+          <div class="login-topbar pywebview-drag-region">
+            <div class="login-brand">
+              <svg class="brand-mark" viewBox="0 0 64 56" aria-hidden="true">
+                <defs>
+                  <linearGradient id="void-grad-login" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#8ed0ff" />
+                    <stop offset="0.5" stop-color="#2f9dff" />
+                    <stop offset="1" stop-color="#0a63dc" />
+                  </linearGradient>
+                </defs>
+                <path d="M4 6h14l16 34-6 6z" fill="url(#void-grad-login)" />
+                <path d="M60 6H46L30 40l6 6z" fill="url(#void-grad-login)" />
+                <path d="M25 40h14l-7 12z" fill="#7fc6ff" />
+              </svg>
+              <span class="login-brand-name">VOID <i>CHEATS</i></span>
+            </div>
+            <div class="win-actions">
+              <button class="win-btn" type="button" data-win="minimize" aria-label="Minimizar">
+                <span class="win-min"></span>
+              </button>
+              <button class="win-btn" type="button" data-win="maximize" aria-label="Maximizar">
+                <span class="win-max"></span>
+              </button>
+              <button class="win-btn win-close" type="button" data-win="close" aria-label="Fechar">
+                <svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="login-wrap">
+            <form class="login-card" id="login-form" autocomplete="off">
+              <p class="eyebrow"><span class="eyebrow-line"></span>ACESSO</p>
+              <h1 class="login-title">Entrar no painel</h1>
+              <p class="login-sub">Use a mesma conta do site.</p>
+
+              <label class="field-label" for="login-user">USUÁRIO</label>
+              <input
+                class="field-input"
+                id="login-user"
+                name="username"
+                type="text"
+                spellcheck="false"
+                autocomplete="username"
+                placeholder="Seu usuário"
+              />
+
+              <label class="field-label" for="login-pass">SENHA</label>
+              <div class="field-pass">
+                <input
+                  class="field-input"
+                  id="login-pass"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Sua senha"
+                />
+                <button class="pass-toggle" type="button" id="login-show" aria-label="Mostrar senha">
+                  VER
+                </button>
+              </div>
+
+              <p class="login-error" id="login-error" role="alert"></p>
+              <button class="btn-primary login-submit" type="submit" id="login-submit">
+                <span>Entrar</span>
+              </button>
+              <p class="login-foot">
+                Ainda não tem conta? Crie com sua key no site em
+                <button type="button" class="link-btn" id="login-open-site">/criar-conta</button>.
+              </p>
+            </form>
+          </div>
+
+          <div class="login-status">
+            <span class="status-dot"></span>
+            <span id="login-status-text">Conectado ao servidor</span>
+          </div>
+        </section>
+
+        <!-- ===== App ===== -->
+        <div class="app-shell" id="app-shell" hidden>
+          <aside class="sidebar">
+            <div class="sidebar-glow" aria-hidden="true"></div>
+            <div class="brand pywebview-drag-region">
+              <svg class="brand-mark" viewBox="0 0 64 56" aria-hidden="true">
+                <defs>
+                  <linearGradient id="void-grad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#8ed0ff" />
+                    <stop offset="0.5" stop-color="#2f9dff" />
+                    <stop offset="1" stop-color="#0a63dc" />
+                  </linearGradient>
+                </defs>
+                <path d="M4 6h14l16 34-6 6z" fill="url(#void-grad)" />
+                <path d="M60 6H46L30 40l6 6z" fill="url(#void-grad)" />
+                <path d="M25 40h14l-7 12z" fill="#7fc6ff" />
+              </svg>
+              <div class="brand-text">
+                <span class="brand-name">VOID</span>
+                <span class="brand-sub">CHEATS</span>
+              </div>
+            </div>
+
+            <nav class="nav" aria-label="Navegação principal">
+              <button class="nav-item is-active" type="button" data-view="painel">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" />
+                </svg>
+                <span>Painel</span>
+              </button>
+              <button class="nav-item" type="button" data-view="configuracoes">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3.2" />
+                  <path
+                    d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.3-1.9-3.3-2 .8a7.8 7.8 0 0 0-2.6-1.5L14.2 3h-4.4l-.4 2.2A7.8 7.8 0 0 0 6.8 6.7l-2-.8-1.9 3.3 1.7 1.3a7.6 7.6 0 0 0 0 3l-1.7 1.3 1.9 3.3 2-.8a7.8 7.8 0 0 0 2.6 1.5l.4 2.2h4.4l.4-2.2a7.8 7.8 0 0 0 2.6-1.5l2 .8 1.9-3.3z"
+                  />
+                </svg>
+                <span>Configurações</span>
+              </button>
+              <button class="nav-item" type="button" data-view="conta">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8.2" r="3.6" />
+                  <path d="M4.8 20c.7-3.6 3.6-5.6 7.2-5.6s6.5 2 7.2 5.6" />
+                </svg>
+                <span>Minha conta</span>
+              </button>
+            </nav>
+
+            <div class="sidebar-foot">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Painel online</span>
+            </div>
+          </aside>
+
+          <main class="main">
+            <div class="hero-art" id="hero-art" aria-hidden="true">
+              <img src="assets/hero-cs2.jpg" alt="" />
+              <div class="hero-art-fade"></div>
+            </div>
+
+            <header class="topbar">
+              <div class="topbar-drag pywebview-drag-region"></div>
+              <div class="topbar-spacer"></div>
+              <div class="topbar-right">
+                <button class="user-pill" type="button" id="user-pill" aria-label="Minha conta">
+                  <span class="avatar" id="user-avatar" aria-hidden="true">V</span>
+                  <span class="user-meta">
+                    <span class="user-name" id="user-name">-</span>
+                    <span class="user-plan" id="user-plan">Conta ativa</span>
+                  </span>
+                  <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="m3.5 6 4.5 4.5L12.5 6" />
+                  </svg>
+                </button>
+                <div class="win-actions">
+                  <button class="win-btn" type="button" data-win="minimize" aria-label="Minimizar">
+                    <span class="win-min"></span>
+                  </button>
+                  <button class="win-btn" type="button" data-win="maximize" aria-label="Maximizar">
+                    <span class="win-max"></span>
+                  </button>
+                  <button class="win-btn win-close" type="button" data-win="close" aria-label="Fechar">
+                    <svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <!-- Painel / seleção de jogos -->
+            <section class="view view-panel" id="view-panel">
+              <div class="hero-copy">
+                <p class="eyebrow">
+                  <span class="eyebrow-line" aria-hidden="true"></span>SELECIONE UM JOGO
+                </p>
+                <h1 class="hero-title">ESCOLHA SEU <span class="accent">JOGO</span></h1>
+                <p class="hero-sub">Selecione um jogo para acessar seu painel.</p>
+              </div>
+              <div class="games-grid" id="games-grid" role="listbox" aria-label="Jogos"></div>
+            </section>
+
+            <!-- Detalhe do jogo / injetar -->
+            <section class="view view-game" id="view-game" hidden>
+              <div class="game-backdrop" aria-hidden="true">
+                <img id="game-backdrop-img" src="" alt="" />
+                <div class="game-backdrop-fade"></div>
+              </div>
+              <div class="game-detail">
+                <button class="back-btn" type="button" id="game-back">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
+                  Painel
+                </button>
+                <p class="eyebrow"><span class="eyebrow-line"></span>JOGO LIBERADO</p>
+                <h2 class="game-title" id="game-title">Jogo</h2>
+                <p class="game-status">
+                  <span class="status-dot"></span>
+                  <span id="game-status-text">Key ativa</span>
+                </p>
+
+                <div class="inject-row">
+                  <button class="btn-primary inject-btn" type="button" id="inject-btn">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M13 2 4.5 13.2H11L10 22l8.8-11.4H12z" />
+                    </svg>
+                    <span id="inject-label">Injetar</span>
+                  </button>
+                  <div class="inject-feedback" id="inject-feedback" hidden>
+                    <div class="inject-bar"><i id="inject-bar-fill"></i></div>
+                    <p id="inject-message"></p>
+                  </div>
+                </div>
+
+                <div class="tutorial-card">
+                  <p class="eyebrow"><span class="eyebrow-line"></span>COMO INJETAR</p>
+                  <ol class="tutorial-steps" id="tutorial-steps"></ol>
+                </div>
+              </div>
+            </section>
+
+            <!-- Minha conta -->
+            <section class="view view-simple" id="view-account" hidden>
+              <div class="simple-card">
+                <p class="eyebrow"><span class="eyebrow-line"></span>MINHA CONTA</p>
+                <h2 class="simple-title" id="acc-user">-</h2>
+                <div class="info-grid">
+                  <div class="info-tile">
+                    <span>Key ativa</span>
+                    <b id="acc-key-type">-</b>
+                  </div>
+                  <div class="info-tile">
+                    <span>Expira em</span>
+                    <b id="acc-expiry">-</b>
+                  </div>
+                  <div class="info-tile">
+                    <span>Status</span>
+                    <b class="ok" id="acc-status">Ativa</b>
+                  </div>
+                </div>
+                <div class="simple-actions">
+                  <button class="btn-primary btn-compact" type="button" id="acc-site">Abrir site</button>
+                  <button class="btn-ghost" type="button" id="acc-logout">Sair</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Configurações -->
+            <section class="view view-simple" id="view-settings" hidden>
+              <div class="simple-card">
+                <p class="eyebrow"><span class="eyebrow-line"></span>CONFIGURAÇÕES</p>
+                <h2 class="simple-title">Launcher</h2>
+                <div class="settings-list">
+                  <div class="setting-row">
+                    <span>Servidor</span>
+                    <code id="set-site">-</code>
+                  </div>
+                  <div class="setting-row">
+                    <span>Versão</span>
+                    <code id="set-version">1.0</code>
+                  </div>
+                </div>
+                <div class="simple-actions">
+                  <button class="btn-ghost" type="button" id="set-folder">
+                    Abrir pasta de downloads
+                  </button>
+                  <button class="btn-ghost" type="button" id="set-site-btn">Abrir site</button>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

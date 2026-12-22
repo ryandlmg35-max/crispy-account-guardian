@@ -1,0 +1,26 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+import { checkPanelGame, panelCheckSchema } from "@/lib/panel-auth.server";
+import { publicCorsHeaders, publicJson } from "@/lib/public-auth.server";
+
+export const Route = createFileRoute("/api/public/panel/check")({
+  server: {
+    handlers: {
+      OPTIONS: () => new Response(null, { status: 204, headers: publicCorsHeaders }),
+      POST: async ({ request }) => {
+        let body: unknown;
+        try {
+          body = await request.json();
+        } catch {
+          return publicJson({ ok: false, message: "JSON inválido." }, 400);
+        }
+        const parsed = panelCheckSchema.safeParse(body);
+        if (!parsed.success) {
+          return publicJson({ ok: false, message: "Sessão inválida. Entre novamente." }, 401);
+        }
+        const outcome = await checkPanelGame(parsed.data.token, parsed.data.game);
+        return publicJson(outcome, outcome.ok ? 200 : outcome.status);
+      },
+    },
+  },
+});

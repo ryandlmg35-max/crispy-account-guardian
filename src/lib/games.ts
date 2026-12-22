@@ -13,10 +13,11 @@ export const GAME_PRODUCTS: Record<GameId, AuthProduct> = {
 export const LAUNCHER_PROTOCOL = "crispy";
 
 export const LAUNCHER_DOWNLOAD = {
-  fileName: "CrispyR6.exe",
-  href: "/downloads/CrispyR6.exe",
+  fileName: "VoidLauncher.exe",
+  href: "/downloads/VoidLauncher.exe",
   version: "1.0",
-  sizeLabel: "11,5 MB",
+  sizeLabel: "21,8 MB",
+  sha256: "679f5cdbbe9700faabb768a7f1c591d3f69099d1fb6e679c3c2def0ada253bb0",
   updatedAt: "2026-12-22",
 };
 
@@ -96,6 +97,14 @@ export function gameForProduct(product: string): GameDefinition | null {
 
 export function productForGame(game: GameId): AuthProduct {
   return GAME_PRODUCTS[game];
+}
+
+/** Produto necessário para liberar um jogo do launcher; `null` para jogos sem cheat ainda. */
+export function productForPanelGame(game: string): AuthProduct | null {
+  const normalized = game.trim().toLowerCase();
+  if (normalized === "r6") return GAME_PRODUCTS.r6;
+  if (normalized === "cs2") return GAME_PRODUCTS.cs2;
+  return null;
 }
 
 /** Normaliza o `product` gravado no banco para o identificador do token. */

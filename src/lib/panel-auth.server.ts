@@ -1,15 +1,39 @@
 import { z } from "zod";
 
-import { authProductForProduct, type AuthProduct } from "@/lib/games";
-import { buildLauncherManifest, type LauncherManifest } from "@/lib/launcher-ticket.server";
+import {
+  authProductForProduct,
+  gameIdFromProduct,
+  productForPanelGame,
+  type AuthProduct,
+  type GameId,
+} from "@/lib/games";
+import { buildPanelManifest, type PanelManifest } from "@/lib/launcher-ticket.server";
 
-/** `hwid` fixo do app CrispyR6.exe (não vincula o HWID do cheat CS2 nem a sessão web). */
+/** `hwid` fixo do launcher desktop (não vincula o HWID do cheat CS2 nem a sessão web). */
 export const PANEL_CLIENT_HWID = "panel-client";
 
 export const panelLoginSchema = z
   .object({
     username: z.string().trim().min(1).max(64),
     password: z.string().min(1).max(256),
+  })
+  .strict();
+
+export const panelTokenSchema = z
+  .object({
+    token: z.string().min(16).max(4096),
+  })
+  .strict();
+
+export const panelCheckSchema = panelTokenSchema
+  .extend({
+    game: z.string().trim().min(1).max(32),
+  })
+  .strict();
+
+export const panelManifestSchema = panelTokenSchema
+  .extend({
+    game: z.string().trim().min(1).max(32).optional(),
   })
   .strict();
 
@@ -21,8 +45,105 @@ export type PanelLoginResult =
       user: string;
       product: AuthProduct;
       licenseExpiresAt: string | null;
+      unlockedGame: GameId;
     }
   | { ok: false; message: string; status: number };
+
+export type PanelAccountResult =
+  | {
+      ok: true;
+      user: string;
+      product: AuthProduct;
+      licenseExpiresAt: string | null;
+      unlockedGame: GameId;
+    }
+  | { ok: false; message: string; status: number };
+
+export type PanelCheckResult =
+  | {
+      ok: true;
+      allowed: boolean;
+      game: string;
+      user: string;
+      product: AuthProduct;
+      licenseExpiresAt: string | null;
+      message?: string;
+    }
+  | { ok: false; message: string; status: number };
+
+export type PanelManifestResult =
+  | {
+      ok: true;
+      user: string;
+      product: "cs2" | "r6";
+      expiresAt: string | null;
+      manifest: PanelManifest;
+    }
+  | { ok: false; message: string; status: number };
+
+type PanelLicenseRow = {
+  id: string;
+  username: string;
+  product: string;
+  is_active: boolean;
+  expires_at: string | null;
+};
+
+async function resolvePanelToken(
+  token: string,
+): Promise<
+  | { ok: true; license: PanelLicenseRow; product: AuthProduct }
+  | { ok: false; message: string; status: number }
+> {
+  const { verifyAuthToken } = await import("@/lib/auth-token.server");
+  const payload = await verifyAuthToken(token);
+  if (!payload || payload.hwid !== PANEL_CLIENT_HWID) {
+    return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
+  }
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { isLicenseFrozen } = await import("@/lib/account.server");
+    const { data: license, error } = await supabaseAdmin
+      .from("license_users")
+      .select("id, username, product, is_active, expires_at")
+      .eq("id", payload.sub)
+      .maybeSingle();
+    if (error) {
+      return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+    }
+    if (!license) {
+      return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
+    }
+    const product = authProductForProduct(license.product);
+    if (product !== payload.prd) {
+      return {
+        ok: false,
+        message: "O jogo da sessão não corresponde à licença desta conta.",
+        status: 403,
+      };
+    }
+    if (!license.is_active) {
+      return {
+        ok: false,
+        message: "Conta desativada. Entre em contato com o suporte.",
+        status: 403,
+      };
+    }
+    if (license.expires_at && Date.parse(license.expires_at) <= Date.now()) {
+      return {
+        ok: false,
+        message: "Licença expirada. Resgate uma key para continuar.",
+        status: 403,
+      };
+    }
+    if (await isLicenseFrozen(license.id)) {
+      return { ok: false, message: "Licença congelada no painel.", status: 403 };
+    }
+    return { ok: true, license: license as PanelLicenseRow, product };
+  } catch {
+    return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+  }
+}
 
 export async function performPanelLogin(
   input: z.infer<typeof panelLoginSchema>,
@@ -61,7 +182,7 @@ export async function performPanelLogin(
     if (await isLicenseFrozen(license.id)) {
       return {
         ok: false,
-        message: "Licença congelada. Descongele no site para voltar a usar o Crispy.",
+        message: "Licença congelada. Descongele no site para voltar a usar o launcher.",
         status: 200,
       };
     }
@@ -80,80 +201,76 @@ export async function performPanelLogin(
       user: license.username,
       product,
       licenseExpiresAt: license.expires_at ?? null,
+      unlockedGame: gameIdFromProduct(product) ?? "cs2",
     };
   } catch {
     return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
   }
 }
 
-export type PanelManifestResult =
-  | {
-      ok: true;
-      user: string;
-      product: "r6";
-      expiresAt: string | null;
-      manifest: LauncherManifest;
-    }
-  | { ok: false; message: string; status: number };
+/** Revalida a sessão do launcher e devolve a conta logada (sem expor token). */
+export async function resolvePanelAccount(token: string): Promise<PanelAccountResult> {
+  const account = await resolvePanelToken(token);
+  if (!account.ok) return account;
+  return {
+    ok: true,
+    user: account.license.username,
+    product: account.product,
+    licenseExpiresAt: account.license.expires_at ?? null,
+    unlockedGame: gameIdFromProduct(account.product) ?? "cs2",
+  };
+}
+
+/** Verifica no banco se a conta logada tem key ativa para o jogo escolhido. */
+export async function checkPanelGame(token: string, game: string): Promise<PanelCheckResult> {
+  const account = await resolvePanelToken(token);
+  if (!account.ok) return account;
+  const required = productForPanelGame(game);
+  const licenseExpiresAt = account.license.expires_at ?? null;
+  if (!required || required !== account.product) {
+    return {
+      ok: true,
+      allowed: false,
+      game,
+      user: account.license.username,
+      product: account.product,
+      licenseExpiresAt,
+      message: "Bloqueado: sua conta não tem key ativa para este jogo.",
+    };
+  }
+  return {
+    ok: true,
+    allowed: true,
+    game,
+    user: account.license.username,
+    product: account.product,
+    licenseExpiresAt,
+  };
+}
 
 export async function resolvePanelManifest(
   token: string,
   requestUrl: string,
+  game?: string,
 ): Promise<PanelManifestResult> {
-  const { verifyAuthToken } = await import("@/lib/auth-token.server");
-  const payload = await verifyAuthToken(token);
-  if (!payload || payload.hwid !== PANEL_CLIENT_HWID || payload.prd !== "r6") {
-    return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
+  const account = await resolvePanelToken(token);
+  if (!account.ok) return account;
+  if (game !== undefined) {
+    const required = productForPanelGame(game);
+    if (!required || required !== account.product) {
+      return {
+        ok: false,
+        message: "Bloqueado: sua conta não tem key ativa para este jogo.",
+        status: 403,
+      };
+    }
   }
-  try {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { isLicenseFrozen } = await import("@/lib/account.server");
-    const { data: license, error } = await supabaseAdmin
-      .from("license_users")
-      .select("id, username, product, is_active, expires_at")
-      .eq("id", payload.sub)
-      .maybeSingle();
-    if (error) {
-      return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
-    }
-    if (!license) {
-      return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
-    }
-    const licenseProduct = authProductForProduct(license.product);
-    if (licenseProduct !== "r6") {
-      return {
-        ok: false,
-        message: "Esta conta é de CS2. O Crispy R6 precisa de uma conta criada com uma key R6.",
-        status: 403,
-      };
-    }
-    if (!license.is_active) {
-      return {
-        ok: false,
-        message: "Conta desativada. Entre em contato com o suporte.",
-        status: 403,
-      };
-    }
-    if (license.expires_at && Date.parse(license.expires_at) <= Date.now()) {
-      return {
-        ok: false,
-        message: "Licença expirada. Resgate uma key para continuar.",
-        status: 403,
-      };
-    }
-    if (await isLicenseFrozen(license.id)) {
-      return { ok: false, message: "Licença congelada no painel.", status: 403 };
-    }
-
-    const manifest = buildLauncherManifest(requestUrl);
-    return {
-      ok: true,
-      user: license.username,
-      product: "r6",
-      expiresAt: license.expires_at ?? null,
-      manifest,
-    };
-  } catch {
-    return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
-  }
+  const manifest = buildPanelManifest(account.product, requestUrl);
+  return {
+    ok: true,
+    user: account.license.username,
+    product: manifest.product,
+    expiresAt: account.license.expires_at ?? null,
+    manifest,
+  };
 }

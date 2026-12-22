@@ -5,6 +5,7 @@ param(
   [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) "public\downloads"),
   [switch]$NoInstall,
   [switch]$SkipLauncher,
+  [switch]$SkipVoid,
   [switch]$SkipBypass
 )
 
@@ -73,9 +74,33 @@ if (-not $SkipLauncher) {
   Copy-Item -Force (Join-Path $dist "CrispyR6.exe") (Join-Path $OutDir "CrispyR6.exe")
 }
 
+if (-not $SkipVoid) {
+  Write-Host "==> Compilando VoidLauncher.exe (launcher unificado VOID CHEATS)"
+  $uiDir = Join-Path $here "ui"
+  $voidArgs = @(
+    "-m", "PyInstaller",
+    "--noconfirm", "--clean",
+    "--onefile", "--noconsole",
+    "--name", "VoidLauncher",
+    "--distpath", $dist,
+    "--workpath", (Join-Path $work "void"),
+    "--specpath", $work,
+    "--add-data", "$uiDir;ui",
+    "--hidden-import", "webview.platforms.edgechromium",
+    "--hidden-import", "clr",
+    "--collect-all", "webview",
+    "--collect-all", "pythonnet",
+    "--collect-all", "clr_loader",
+    (Join-Path $here "void_launcher.py")
+  )
+  Invoke-Python $voidArgs
+  Copy-Item -Force (Join-Path $dist "VoidLauncher.exe") (Join-Path $OutDir "VoidLauncher.exe")
+}
+
 Write-Host ""
 Write-Host "Build concluido. Arquivos em $OutDir"
-Get-ChildItem -Path $OutDir -Filter "Crispy*.exe" |
+Get-ChildItem -Path $OutDir -Filter "*.exe" |
+  Where-Object { $_.Name -in @("Crispy.exe", "CrispyR6.exe", "CrispyR6Bypass.exe", "VoidLauncher.exe") } |
   ForEach-Object {
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower()
     [PSCustomObject]@{
