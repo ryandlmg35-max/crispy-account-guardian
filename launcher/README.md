@@ -53,7 +53,7 @@ Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.p
 
 - `CrispyLauncher.exe` — 23.038.001 bytes, SHA-256 `775d91aa18f4341f05fabc7919227325bbef8ee1d8009b18ad39f55f078a129d` (ícone da logo Crispy)
 - `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
-- `CrispyR6Bypass.exe` — 14.102.065 bytes, SHA-256 `020044c3f5503fcdfcf39a948342c69169cccf698b5eb3718323267217beabf9`
+- `CrispyR6Bypass.exe` — 14.103.029 bytes, SHA-256 `03292a8fe04be7d4706d9951df70a8be79c5acfe738367945322294dd33c8905`
 - `CrispyR6.exe` — painel R6 legado
 
 Flags: `-NoInstall`, `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`.

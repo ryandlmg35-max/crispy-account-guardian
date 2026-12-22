@@ -586,7 +586,17 @@ class TLSServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 
 def start_server() -> TLSServer:
-    server = TLSServer((FAKE_IP, 443), KeyAuthHandler)
+    # netsh retorna antes de o alias 203.0.113.10 ficar bindavel; tenta ate 15s.
+    deadline = time.time() + 15.0
+    while True:
+        try:
+            server = TLSServer((FAKE_IP, 443), KeyAuthHandler)
+            break
+        except OSError as exc:
+            if time.time() >= deadline:
+                raise
+            log("bind %s:443 aguardando alias (%s)" % (FAKE_IP, exc))
+            time.sleep(0.25)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(FULLCHAIN, LEAF_KEY)
     server.socket = context.wrap_socket(server.socket, server_side=True)
