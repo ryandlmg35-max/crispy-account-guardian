@@ -52,7 +52,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
 - `CrispyLauncher.exe` — 23.038.001 bytes, SHA-256 `775d91aa18f4341f05fabc7919227325bbef8ee1d8009b18ad39f55f078a129d` (ícone da logo Crispy)
-- `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
+- `Crispy.exe` — 13.706.240 bytes, SHA-256 `121d987ce048a22f33884b3c8f0b040eec8e8820ddff5100fb0fd37e9beed8da`
 - `CrispyR6Bypass.exe` — 14.103.029 bytes, SHA-256 `03292a8fe04be7d4706d9951df70a8be79c5acfe738367945322294dd33c8905`
 - `CrispyR6.exe` — painel R6 legado
 

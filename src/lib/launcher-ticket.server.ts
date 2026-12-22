@@ -10,7 +10,7 @@ const decoder = new TextDecoder();
 const TICKET_TTL_SECONDS = 5 * 60;
 // Cheat CS2 externo servido pelo proprio site. Pode ser sobrescrito por CS2_CHEAT_* no ambiente.
 const DEFAULT_CS2_CHEAT_URL = "/downloads/Crispy.exe";
-const DEFAULT_CS2_CHEAT_SHA256 = "0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7";
+const DEFAULT_CS2_CHEAT_SHA256 = "121d987ce048a22f33884b3c8f0b040eec8e8820ddff5100fb0fd37e9beed8da";
 const DEFAULT_CS2_CHEAT_VERSION = "1.0";
 // Pacote R6 (~126 MB) hospedado no Dropbox; o link direto usa dl=1. Pode ser sobrescrito por
 // R6_PACKAGE_URL se o arquivo for movido para outro host.
