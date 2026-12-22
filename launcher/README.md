@@ -12,7 +12,7 @@ Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para to
    - `allowed: false` → card treme e aparece o aviso "Bloqueado: sua conta não tem key ativa para este jogo."
    - `allowed: true` → abre a tela do jogo, com o botão **Injetar** e o tutorial de injeção daquele jogo (CS2 ou R6).
 4. **Injetar**: chama `POST /api/public/panel/manifest` com `{ token, game }` e valida o SHA-256 dos arquivos:
-   - **CS2**: baixa/atualiza `Crispy.exe` em `%LOCALAPPDATA%\VoidCheats\cs2\Crispy.exe` e abre o executável externo. O menu do Crispy aparece durante o jogo.
+   - **CS2**: baixa/atualiza `Crispy.exe` em `%LOCALAPPDATA%\VoidCheats\cs2\Crispy.exe`, chama `POST /api/public/panel/session` com `{ token, hwid: MachineGuid }` para receber um token assinado vinculado ao PC e abre o executável com `CRISPY_SESSION_TOKEN` — o Crispy valida a assinatura e conecta direto ao CS2, sem exibir o painel de login/key antigo. O menu do Crispy aparece durante o jogo.
    - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\VoidCheats\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
      - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\VoidCheats\r6\bypass`;
      - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
@@ -46,7 +46,8 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `VoidLauncher.exe` — 22.854.245 bytes, SHA-256 `912d7a506a906ea6ae346e9bc11a67f99431ecd11eefeab6da4fc345a92f1826`
+- `VoidLauncher.exe` — 22.855.779 bytes, SHA-256 `1ad6e678fc3d2dd338e2d971300984f8ac03b53c2f1bd537408a78c3d360e52a`
+- `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
 - `CrispyR6Bypass.exe` — 14.086.855 bytes, SHA-256 `c5419f5370c57a5544e377f5e48afe39414cddf409d502362c76026b594458c8`
 - `CrispyR6.exe` — painel R6 legado
 
@@ -60,6 +61,7 @@ O build do `VoidLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webview
 - `POST /api/public/panel/account` — `{ token }` → conta logada (revalidação de sessão)
 - `POST /api/public/panel/check` — `{ token, game }` → `{ ok, allowed, game, user, product, licenseExpiresAt, message? }`
 - `POST /api/public/panel/manifest` — `{ token, game? }` → manifesto do jogo (CS2: `cheatUrl`/`cheatSha256`/`cheatVersion`; R6: `packageUrl`/`packageSha256`/`packageVersion`/`bypassUrl`/`bypassSha256`)
+- `POST /api/public/panel/session` — `{ token, hwid }` → token ECDSA de sessão do Crispy vinculado ao HWID do PC (somente contas CS2); usado para abrir o `Crispy.exe` já autenticado, sem tela de login/key
 - `POST /api/public/launcher/authorize` — `{ ticket }` → ticket R6 de 5 minutos emitido pelo site
 
 `401`/`403` (conta expirada, desativada ou congelada, ou sessão inválida) encerram a sessão e a UI volta ao login com a mensagem do servidor.

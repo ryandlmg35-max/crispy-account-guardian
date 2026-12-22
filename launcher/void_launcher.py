@@ -130,6 +130,45 @@ def sha256_file(path: str) -> str:
     return digest.hexdigest()
 
 
+def machine_id() -> str:
+    """Mesmo HWID que o Crispy.exe calcula (MachineGuid ou serial do volume C:)."""
+    if winreg is not None:
+        try:
+            wow64 = getattr(winreg, "KEY_WOW64_64KEY", 0)
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"SOFTWARE\Microsoft\Cryptography",
+                0,
+                winreg.KEY_READ | wow64,
+            ) as key:
+                value, _kind = winreg.QueryValueEx(key, "MachineGuid")
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+        except Exception:
+            pass
+    try:
+        serial = ctypes.c_uint32(0)
+        max_component = ctypes.c_uint32(0)
+        flags = ctypes.c_uint32(0)
+        volume_name = ctypes.create_unicode_buffer(261)
+        fs_name = ctypes.create_unicode_buffer(261)
+        ok = ctypes.windll.kernel32.GetVolumeInformationW(
+            "C:\\",
+            volume_name,
+            261,
+            ctypes.byref(serial),
+            ctypes.byref(max_component),
+            ctypes.byref(flags),
+            fs_name,
+            261,
+        )
+        if ok:
+            return "%08X" % serial.value
+    except Exception:
+        pass
+    return "unknown"
+
+
 def read_json(path: str) -> dict:
     try:
         with open(path, "r", encoding="utf-8") as handle:
@@ -486,6 +525,26 @@ class LauncherBridge:
         except OSError:
             return False
 
+    def _request_cs2_session_token(self) -> str:
+        if not self.token:
+            error = RuntimeError("Sessão expirada. Entre novamente.")
+            error.session_expired = True  # type: ignore[attr-defined]
+            raise error
+        result = post_json(
+            f"{self.site}/api/public/panel/session",
+            {"token": self.token, "hwid": machine_id()},
+        )
+        if not result.get("ok"):
+            message = result.get("message") or "Não foi possível autorizar a injeção do CS2."
+            error = RuntimeError(message)
+            if result.get("status") == 401:
+                error.session_expired = True  # type: ignore[attr-defined]
+            raise error
+        session_token = (result.get("token") or "").strip()
+        if not session_token:
+            raise RuntimeError("O servidor não devolveu o token de injeção do CS2.")
+        return session_token
+
     def _inject_cs2(self, manifest: dict) -> None:
         if manifest.get("product") != "cs2" and "cheatUrl" not in manifest:
             raise RuntimeError("O servidor retornou um manifesto inválido para o CS2.")
@@ -507,11 +566,16 @@ class LauncherBridge:
             log("cs2 cheat downloaded")
         else:
             log("cs2 cheat up to date")
-        self._emit_progress("Abrindo Crispy...", 0.94)
+        self._emit_progress("Autorizando injeção...", 0.9)
+        session_token = self._request_cs2_session_token()
+        self._emit_progress("Injetando no CS2...", 0.96)
+        env = os.environ.copy()
+        env["CRISPY_SESSION_TOKEN"] = session_token
         flags = CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
-        subprocess.Popen([CS2_EXE], cwd=CS2_DIR, close_fds=True, creationflags=flags)
+        subprocess.Popen([CS2_EXE], cwd=CS2_DIR, env=env, close_fds=True, creationflags=flags)
+        log("cs2 launched with launcher session token")
         self._emit_progress("Pronto!", 1.0)
-        self._emit(type="done", message="Crispy aberto. Bom jogo!")
+        self._emit(type="done", message="Crispy injetado no CS2. Bom jogo!")
 
     def _ensure_r6_bypass(self, manifest: dict) -> str:
         os.makedirs(R6_BIN_DIR, exist_ok=True)

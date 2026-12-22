@@ -9,7 +9,7 @@
       wordmark: `<span class="wm wm-cs2">CS<i>2</i></span>`,
       tutorial: [
         "Abra o Counter-Strike 2 e deixe o jogo aberto no menu principal.",
-        "Clique em Injetar — a key é conferida no site e o Crispy é baixado e aberto.",
+        "Clique em Injetar — o VOID CHEATS valida sua key, autoriza a sessão e abre o Crispy já conectado ao jogo.",
         "Volte para o jogo: o menu do Crispy fica disponível durante a partida.",
       ],
     },

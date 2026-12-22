@@ -37,6 +37,12 @@ export const panelManifestSchema = panelTokenSchema
   })
   .strict();
 
+export const panelSessionSchema = panelTokenSchema
+  .extend({
+    hwid: z.string().trim().min(1).max(256),
+  })
+  .strict();
+
 export type PanelLoginResult =
   | {
       ok: true;
@@ -80,6 +86,9 @@ export type PanelManifestResult =
       manifest: PanelManifest;
     }
   | { ok: false; message: string; status: number };
+
+export type PanelSessionResult =
+  { ok: true; token: string; expiresAt: number } | { ok: false; message: string; status: number };
 
 type PanelLicenseRow = {
   id: string;
@@ -273,4 +282,48 @@ export async function resolvePanelManifest(
     expiresAt: account.license.expires_at ?? null,
     manifest,
   };
+}
+
+/**
+ * Emite o token assinado que o Crispy.exe usa para abrir direto no CS2, sem a tela de
+ * login/key do executável externo. O token é vinculado ao HWID da máquina que o launcher
+ * informa (MachineGuid) e só é liberado para contas CS2 ativas.
+ */
+export async function issuePanelCs2Session(
+  token: string,
+  hwid: string,
+): Promise<PanelSessionResult> {
+  const account = await resolvePanelToken(token);
+  if (!account.ok) return account;
+  if (account.product !== "crispy") {
+    return {
+      ok: false,
+      message: "Sua conta não é de CS2. O Crispy só inicia com uma key CS2.",
+      status: 403,
+    };
+  }
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { issueAuthToken } = await import("@/lib/auth-token.server");
+    const { error } = await supabaseAdmin
+      .from("license_users")
+      .update({
+        hwid,
+        last_login_at: new Date().toISOString(),
+        last_version: "void-launcher",
+      })
+      .eq("id", account.license.id);
+    if (error) {
+      return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+    }
+    const { token: sessionToken, expiresAt } = await issueAuthToken({
+      licenseId: account.license.id,
+      username: account.license.username,
+      hwid,
+      product: "crispy",
+    });
+    return { ok: true, token: sessionToken, expiresAt };
+  } catch {
+    return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+  }
 }
