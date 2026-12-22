@@ -13,13 +13,13 @@ Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para to
    - `allowed: true` → abre a tela do jogo, com o botão **Injetar** e o tutorial de injeção daquele jogo (CS2 ou R6).
 4. **Injetar**: chama `POST /api/public/panel/manifest` com `{ token, game }` e valida o SHA-256 dos arquivos:
    - **CS2**: baixa/atualiza `Crispy.exe` em `%LOCALAPPDATA%\CrispyLauncher\cs2\Crispy.exe`, chama `POST /api/public/panel/session` com `{ token, hwid: MachineGuid }` para receber um token assinado vinculado ao PC e abre o executável com `CRISPY_SESSION_TOKEN` — o Crispy valida a assinatura e conecta direto ao CS2, sem exibir o painel de login/key antigo. O menu do Crispy aparece durante o jogo.
-   - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
+   - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>" --expires-at "<licenseExpiresAt>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
      - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\CrispyLauncher\r6\bypass`;
      - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
      - semeia `%APPDATA%\RCSR6\keys.dat` com uma key fake (backup em `keys.dat.crispy.bak`) e esconde temporariamente `%APPDATA%\RCSR6\account.dat` (backup em `account.dat.crispy.bak`) para o RCSR6 iniciar direto no menu, sem a tela de login usuário/senha;
-     - sobe o servidor KeyAuth falso em `203.0.113.10:443`;
+     - sobe o servidor KeyAuth falso em `203.0.113.10:443`, devolvendo em `license` o `expiry` real da licença da conta e `success: false` em `init`/`license`/`check` depois de expirada;
      - abre o `RCSR6.exe`, aplica o patch IL em `rcsr6.dll + 0x3ACF70 + 12` (`sigCheck`) por `WriteProcessMemory` e traz a janela do RCSR6 para frente quando ela aparece;
-     - aguarda o cheat fechar e desfaz hosts, IP, CA, `keys.dat` e `account.dat`. O menu original do R6 não é alterado.
+     - aguarda o cheat fechar; quando `licenseExpiresAt` chega, encerra o `RCSR6.exe` (árvore de processos) e desfaz hosts, IP, CA, `keys.dat` e `account.dat`. Se a licença já estiver expirada, nem abre o R6. O menu original do R6 não é alterado.
 5. **Protocolo**: a cada execução o launcher registra `crispy://` em `HKCU\Software\Classes\crispy`. O botão **Iniciar R6** do site (`requestR6LaunchTicket`) abre `crispy://launch?ticket=...`; o launcher chama `POST /api/public/launcher/authorize`, revalida o ticket no banco e usa o manifesto R6 retornado.
 6. **Minha conta / Configurações**: usuário, key ativa, expiração, status; servidor, versão e pasta de downloads.
 
@@ -46,9 +46,9 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `CrispyLauncher.exe` — 22.949.978 bytes, SHA-256 `928386bb1e83bf3cb56752b77c037c0ca7810c64b06a8b7e1ad52c703e255cb4`
+- `CrispyLauncher.exe` — 22.950.574 bytes, SHA-256 `5f93b79ccfc060878a82fdaf22df1c44a647964cb49d7ba93e2681342e0067a1`
 - `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
-- `CrispyR6Bypass.exe` — 14.089.306 bytes, SHA-256 `36f0541c7439740cd4632e42c40fd308926e99588232714c847a1d8538bf1f23`
+- `CrispyR6Bypass.exe` — 14.091.285 bytes, SHA-256 `03b63098eb5f50062c83db29a5f319a62cf63492f595f3ab0f603eacbdf0742e`
 - `CrispyR6.exe` — painel R6 legado
 
 Flags: `-NoInstall`, `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`.

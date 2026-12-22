@@ -255,8 +255,13 @@ def find_r6_exe(root: str) -> str | None:
     return None
 
 
-def run_bypass_elevated(bypass_exe: str, game_dir: str) -> None:
+def run_bypass_elevated(
+    bypass_exe: str, game_dir: str, license_expires: str | None = None
+) -> None:
     params = f'--game-dir "{game_dir}"'
+    expires = (str(license_expires).strip().replace('"', "") if license_expires else "")
+    if expires:
+        params += f' --expires-at "{expires}"'
     shell32 = ctypes.windll.shell32
     shell32.ShellExecuteW.restype = ctypes.c_ssize_t
     code = shell32.ShellExecuteW(None, "runas", bypass_exe, params, game_dir, 0)
@@ -665,7 +670,7 @@ class LauncherBridge:
         bypass_exe = self._ensure_r6_bypass(manifest)
         game_dir = self._ensure_r6_package(manifest)
         self._emit_progress("Iniciando bypass e R6...", 0.94)
-        run_bypass_elevated(bypass_exe, game_dir)
+        run_bypass_elevated(bypass_exe, game_dir, self.license_expires)
         self._emit_progress("Pronto!", 1.0)
         self._emit(type="done", message="R6 iniciado. Bom jogo!")
 

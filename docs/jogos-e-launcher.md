@@ -19,14 +19,14 @@
 
 Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README.md`).
 
-- `CrispyLauncher.exe` (21,9 MB, SHA-256 `928386bb…255cb4`) — janela desktop em pywebview (WebView2) com o menu único:
+- `CrispyLauncher.exe` (21,9 MB, SHA-256 `5f93b79c…0067a1`) — janela desktop em pywebview (WebView2) com o menu único:
   1. **Login** com usuário/senha do site (`POST /api/public/panel/login`). A sessão fica salva em `%LOCALAPPDATA%\CrispyLauncher\session.json` e é revalidada no boot por `POST /api/public/panel/account`.
   2. **Painel** com 8 jogos (CS2, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG e Call of Duty). A conta tem uma key ativa de um jogo; o card desse jogo aparece **LIBERADO** e os demais **BLOQUEADO**.
   3. Ao clicar num jogo, o launcher chama `POST /api/public/panel/check` com `{token, game}`. Se `allowed` for `false`, o card treme e aparece o aviso de bloqueado; se `true`, abre a tela do jogo.
   4. **Tela do jogo**: botão **Injetar** + barra de progresso + tutorial curto de como injetar aquele jogo.
   5. **Injetar** chama `POST /api/public/panel/manifest` com `{token, game}`:
      - **CS2**: baixa/atualiza `Crispy.exe` (valida SHA-256) em `%LOCALAPPDATA%\CrispyLauncher\cs2`, pede a `POST /api/public/panel/session` um token assinado para o HWID da máquina e abre o executável com `CRISPY_SESSION_TOKEN`; o Crispy valida o token e conecta direto ao CS2, sem o painel de login/key antigo.
-     - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` (Dropbox, valida SHA-256), extrai o `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa o bypass via `ShellExecuteW("runas")` (UAC), que inicia o RCSR6 com o menu original.
+     - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` (Dropbox, valida SHA-256), extrai o `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa o bypass via `ShellExecuteW("runas")` (UAC) passando `--expires-at <licenseExpiresAt>`; o bypass inicia o RCSR6 direto no menu e **fecha o RCSR6 automaticamente quando a licença expira** (watchdog + `check` do KeyAuth falso retornando falha); se a licença já estiver expirada, nem abre o R6.
   6. **Minha conta** mostra usuário, key ativa, expiração e status; **Configurações** mostra servidor, versão e pasta de downloads.
 - O launcher também continua aceitando `crispy://launch?ticket=...` / `--ticket` e registra o protocolo `crispy://` em `HKCU\Software\Classes\crispy` a cada execução (para o botão **Iniciar R6** do site).
 - Conta liberada manualmente em `src/lib/panel-access.ts` (`principal`, cujo login é `principal` / senha `principal01`) tem acesso total: todos os cards do launcher aparecem **LIBERADO**, o painel `/conta` mostra CS2 + R6 desbloqueados, e tanto o CS2 (sessão assinada) quanto o R6 (manifesto/ticket) funcionam independente do produto original da key.
@@ -48,7 +48,7 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 ## Launcher R6 legado e bypass
 
 - `CrispyR6.exe` (11,5 MB) — painel antigo do R6, mantido em `public/downloads/` por compatibilidade.
-- `CrispyR6Bypass.exe` (14,1 MB) — bypass silencioso: CA local + hosts + IP loopback, servidor KeyAuth falso em `203.0.113.10:443`, `keys.dat` fake, `account.dat` escondido temporariamente (inicia direto no menu, sem tela de login), patch `sigCheck` em memória e limpeza ao fechar o R6. É o mesmo bypass usado pelo **Injetar** do R6 no launcher unificado.
+- `CrispyR6Bypass.exe` (14,1 MB) — bypass silencioso: CA local + hosts + IP loopback, servidor KeyAuth falso em `203.0.113.10:443` (com o `expiry` real da licença), `keys.dat` fake, `account.dat` escondido temporariamente (inicia direto no menu, sem tela de login), patch `sigCheck` em memória, fechamento automático do RCSR6 quando a licença expira e limpeza ao fechar o R6. É o mesmo bypass usado pelo **Injetar** do R6 no launcher unificado.
 - `Crispy.exe` (13,0 MB) — cheat externo de CS2, baixado pelo **Injetar** do CS2 e aberto já autenticado pelo token do launcher (sem tela de login/key).
 - Todos compilados em `public/downloads/`. Para recompilar: `powershell -ExecutionPolicy Bypass -File .\launcher\build.ps1` (ou `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`, `-NoInstall`).
 

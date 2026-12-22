@@ -346,11 +346,50 @@ class _State:
 
 
 _state = _State()
+# Expiracao real da licenca (epoch UTC). None = sem expiracao conhecida (nao fecha por tempo).
+_license_expires_at: float | None = None
+
+
+def parse_expiry(raw: str | None) -> float | None:
+    if raw is None:
+        return None
+    value = raw.strip()
+    if not value:
+        return None
+    try:
+        number = float(value)
+        if number > 1e12:  # milissegundos
+            number /= 1000.0
+        return number
+    except ValueError:
+        pass
+    try:
+        text = value[:-1] + "+00:00" if value.endswith("Z") else value
+        parsed = datetime.datetime.fromisoformat(text)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+        return parsed.timestamp()
+    except ValueError:
+        log("expires-at invalido: %r" % raw)
+        return None
+
+
+def _license_expired(now: int | None = None) -> bool:
+    if _license_expires_at is None:
+        return False
+    return (time.time() if now is None else now) >= _license_expires_at
 
 
 def build_response(typ: str, qs: dict) -> dict:
     now = int(time.time())
     nonce = str(uuid.uuid4())
+    if _license_expired(now) and typ in ("license", "check", "init"):
+        return {
+            "success": False,
+            "message": "Sua licenca expirou. Renove sua key.",
+            "nonce": nonce,
+            "ownerid": OWNERID,
+        }
     with _state.lock:
         if typ == "init":
             _state.sid = secrets.token_hex(4)
@@ -373,7 +412,8 @@ def build_response(typ: str, qs: dict) -> dict:
         if typ == "license":
             key = (qs.get("key") or ["KEY"])[0]
             user = (qs.get("username") or [key])[0]
-            expiry = now + 365 * 86400
+            expiry = int(_license_expires_at) if _license_expires_at is not None else now + 365 * 86400
+            timeleft = max(0, expiry - now)
             return {
                 "success": True,
                 "code": 68,
@@ -385,7 +425,7 @@ def build_response(typ: str, qs: dict) -> dict:
                             "subscription": "default",
                             "key": key,
                             "expiry": str(expiry),
-                            "timeleft": 365 * 86400,
+                            "timeleft": timeleft,
                         }
                     ],
                     "ip": "127.0.0.1",
@@ -610,6 +650,18 @@ def bring_process_window_to_front(pid: int, timeout: float = 150.0) -> None:
         time.sleep(0.5)
 
 
+def kill_process_tree(pid: int) -> None:
+    try:
+        result = subprocess.run(
+            ["taskkill", "/PID", str(pid), "/T", "/F"],
+            capture_output=True,
+            timeout=15,
+        )
+        log("taskkill pid=%d rc=%s" % (pid, result.returncode))
+    except Exception as exc:
+        log("taskkill failed: %r" % exc)
+
+
 def launch_and_patch(exe_path: str, game_dir: str):
     flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
     proc = subprocess.Popen(
@@ -647,6 +699,7 @@ def cleanup_setup(keep: bool) -> None:
 
 
 def main() -> int:
+    global _license_expires_at
     args = sys.argv[1:]
     keep_setup = "--keep-setup" in args
     if "--cleanup" in args:
@@ -660,6 +713,8 @@ def main() -> int:
     for index, value in enumerate(args):
         if value == "--game-dir" and index + 1 < len(args):
             game_dir = os.path.abspath(args[index + 1])
+        if value == "--expires-at" and index + 1 < len(args):
+            _license_expires_at = parse_expiry(args[index + 1])
     if not game_dir:
         log("missing --game-dir")
         return 64
@@ -674,6 +729,14 @@ def main() -> int:
     if not is_admin():
         log("not elevated")
         return 2
+    if _license_expires_at is not None:
+        if _license_expired():
+            log("license already expired - not launching RCSR6")
+            return 4
+        log(
+            "license expiry enforced at %s"
+            % datetime.datetime.fromtimestamp(_license_expires_at).strftime("%Y-%m-%d %H:%M:%S")
+        )
     if not acquire_single_instance():
         log("another bypass instance is running")
         return 0
@@ -693,6 +756,17 @@ def main() -> int:
         if proc is None:
             return 3
         while proc.poll() is None:
+            if _license_expired():
+                log("license expired - closing RCSR6 pid=%d" % proc.pid)
+                kill_process_tree(proc.pid)
+                try:
+                    proc.wait(timeout=5)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+                break
             time.sleep(0.4)
         log("RCSR6 exited rc=%s" % proc.poll())
         return 0
