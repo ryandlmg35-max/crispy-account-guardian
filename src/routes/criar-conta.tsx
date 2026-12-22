@@ -315,8 +315,8 @@ function CreateAccountPage() {
                       <div>
                         <div className="font-bold text-foreground">Key R6 detectada</div>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                          Esta key cria uma conta do Rainbow Six Siege com bypass + aimbot/macro. O
-                          teste grátis de 1 dia vale apenas para o CS2 e não é necessário aqui.
+                          Esta key cria uma conta do Rainbow Six Siege com aimbot + macro. O teste
+                          grátis de 1 dia vale apenas para o CS2.
                         </p>
                       </div>
                     </div>
@@ -441,7 +441,7 @@ function CreateAccountPage() {
                       {detectedDef ? (
                         <p className="text-xs text-muted-foreground">
                           {detectedDef.id === "r6"
-                            ? "Sua conta será criada para Rainbow Six Siege (bypass + aimbot/macro via launcher)."
+                            ? "Sua conta será criada para Rainbow Six Siege (aimbot + macro)."
                             : "Sua conta será criada para Counter-Strike 2 (Crispy.exe externo)."}
                         </p>
                       ) : null}

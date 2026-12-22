@@ -6,11 +6,10 @@ import type { AccountOverview } from "@/lib/account-model";
 import {
   GAMES,
   LAUNCHER_DOWNLOAD,
-  gameForProduct,
+  gameIdFromProduct,
   type GameDefinition,
   type GameId,
 } from "@/lib/games";
-import { cn } from "@/lib/utils";
 
 type GameHubProps = {
   account: AccountOverview;
@@ -33,7 +32,7 @@ export function GameHub({
   onGoToDownload,
   onLaunchR6,
 }: GameHubProps) {
-  const accountGame = gameForProduct(account.product);
+  const accountGameId = gameIdFromProduct(account.product) ?? "cs2";
   const blockedReason = account.isFrozen
     ? STATUS_NOTICE.frozen
     : (!account.isActive || account.status === "inactive") && !isAdmin
@@ -45,36 +44,13 @@ export function GameHub({
   return (
     <div className="space-y-6">
       <section className="glass-panel overflow-hidden p-5 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
-              <Gamepad2 className="size-5" />
-            </div>
-            <div>
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
-                Biblioteca Crispy
-              </p>
-              <h2 className="mt-0.5 text-2xl font-extrabold tracking-[-0.03em]">
-                <span className="text-shine">Seus jogos</span>
-              </h2>
-              <p className="mt-1 max-w-xl text-xs leading-5 text-muted-foreground">
-                Cada conta libera um jogo. Sua key define o jogo da conta e nunca dá acesso aos dois
-                cheats ao mesmo tempo.
-              </p>
-            </div>
+        <div className="flex items-center gap-3">
+          <div className="grid size-11 place-items-center rounded-xl border border-primary/25 bg-primary/12 text-primary">
+            <Gamepad2 className="size-5" />
           </div>
-          {accountGame && !isAdmin ? (
-            <Badge
-              className="h-8 w-fit border px-3 text-xs font-bold"
-              style={{
-                borderColor: `${accountGame.accent}55`,
-                backgroundColor: accountGame.accentSoft,
-                color: accountGame.accent,
-              }}
-            >
-              Jogo da conta: {accountGame.shortName}
-            </Badge>
-          ) : null}
+          <h2 className="text-2xl font-extrabold tracking-[-0.03em]">
+            <span className="text-shine">Seus cheats</span>
+          </h2>
         </div>
 
         {blockedReason && !isAdmin ? (
@@ -89,7 +65,7 @@ export function GameHub({
             <GameCard
               key={game.id}
               game={game}
-              active={accountGame?.id === game.id}
+              unlocked={isAdmin || game.id === accountGameId}
               blocked={Boolean(blockedReason)}
               isAdmin={isAdmin}
               launchBusy={launchBusy}
@@ -99,38 +75,13 @@ export function GameHub({
           ))}
         </div>
       </section>
-
-      <section className="glass-panel-soft p-5 sm:p-6">
-        <h3 className="text-sm font-bold">Como funciona</h3>
-        <ul className="mt-3 grid gap-2.5 sm:grid-cols-3">
-          {[
-            {
-              title: "Uma key, um jogo",
-              text: "Keys CRISPY liberam o CS2. Keys R6 liberam o Rainbow Six. Uma conta nunca acessa os dois.",
-            },
-            {
-              title: "CS2 externo",
-              text: "Baixe o Crispy.exe e entre com o usuário e senha do painel.",
-            },
-            {
-              title: "R6 pelo launcher",
-              text: "Clique em Iniciar R6. O Crispy Launcher baixa o pacote, roda o bypass e abre o cheat sozinho.",
-            },
-          ].map((item) => (
-            <li key={item.title} className="glass-tile p-4">
-              <div className="text-sm font-bold">{item.title}</div>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{item.text}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   );
 }
 
 function GameCard({
   game,
-  active,
+  unlocked,
   blocked,
   isAdmin,
   launchBusy,
@@ -138,19 +89,19 @@ function GameCard({
   onLaunchR6,
 }: {
   game: GameDefinition;
-  active: boolean;
+  unlocked: boolean;
   blocked: boolean;
   isAdmin: boolean;
   launchBusy: boolean;
   onGoToDownload: () => void;
   onLaunchR6: () => void;
 }) {
-  const playable = active && !blocked;
+  const playable = unlocked && (!blocked || isAdmin);
   return (
     <article
       className="game-card flex flex-col"
       data-game={game.id}
-      data-locked={active ? "false" : "true"}
+      data-locked={unlocked ? "false" : "true"}
     >
       <div className="game-cover" style={{ ["--game-cover" as string]: game.cover }}>
         <span className="game-cover-orb" />
@@ -169,9 +120,9 @@ function GameCard({
 
       <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          {active ? (
+          {unlocked ? (
             <span className="game-chip">
-              <Check className="size-3" /> Na sua conta
+              <Check className="size-3" /> Desbloqueado
             </span>
           ) : (
             <span className="game-chip game-chip-muted">
@@ -179,7 +130,6 @@ function GameCard({
             </span>
           )}
           <span className="game-chip game-chip-muted">{game.badge}</span>
-          <span className="game-chip game-chip-muted">Key {game.keyPrefix}-XXXX-…</span>
         </div>
 
         <p className="text-sm leading-6 text-muted-foreground">{game.tagline}</p>
@@ -194,18 +144,18 @@ function GameCard({
         </ul>
 
         <div className="mt-auto flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center">
-          {active ? (
+          {unlocked ? (
             game.id === "r6" ? (
               <>
                 <Button
                   type="button"
-                  className={cn("game-cta h-12 min-w-40 px-6 font-bold")}
+                  className="game-cta h-12 min-w-40 px-6 font-bold"
                   data-game="r6"
                   disabled={!playable || launchBusy}
                   onClick={onLaunchR6}
                 >
                   <Play className="size-4" />
-                  {launchBusy ? "Preparando..." : "Iniciar R6"}
+                  {launchBusy ? "Abrindo..." : "Iniciar R6"}
                 </Button>
                 <Button asChild variant="outline" className="h-12 font-semibold">
                   <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
@@ -216,26 +166,23 @@ function GameCard({
             ) : (
               <Button
                 type="button"
-                className={cn("game-cta h-12 min-w-40 px-6 font-bold")}
+                className="game-cta h-12 min-w-40 px-6 font-bold"
                 data-game="cs2"
-                disabled={blocked}
+                disabled={!playable}
                 onClick={onGoToDownload}
               >
                 <Download className="size-4" /> Baixar Crispy.exe
               </Button>
             )
           ) : (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                className="h-12 min-w-40 px-6 font-semibold"
-              >
-                <LockKeyhole className="size-4" /> Sem acesso
-              </Button>
-              <span className="text-xs leading-5 text-muted-foreground">{game.lockedHint}</span>
-            </>
+            <Button
+              type="button"
+              variant="outline"
+              disabled
+              className="h-12 min-w-40 px-6 font-semibold"
+            >
+              <LockKeyhole className="size-4" /> Bloqueado
+            </Button>
           )}
         </div>
       </div>

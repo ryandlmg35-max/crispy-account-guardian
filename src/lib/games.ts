@@ -16,6 +16,8 @@ export const LAUNCHER_DOWNLOAD = {
   fileName: "CrispyLauncher.exe",
   href: "/downloads/CrispyLauncher.exe",
   version: "1.0",
+  sizeLabel: "11,5 MB",
+  updatedAt: "2026-12-21",
 };
 
 export type GameDefinition = {
@@ -41,10 +43,9 @@ const CS2_GAME: GameDefinition = {
   product: GAME_PRODUCTS.cs2,
   name: "Counter-Strike 2",
   shortName: "CS2",
-  kicker: "FPS tático",
-  tagline: "O Crispy completo para CS2: externo, somente leitura e com login protegido.",
-  description:
-    "Aim, visual e utilidades em um cliente externo que lê o processo do jogo sem injeção e sem driver.",
+  kicker: "Aimbot + visual",
+  tagline: "Aimbot, visual e utilidades para Counter-Strike 2.",
+  description: "Aimbot, visual e utilidades para Counter-Strike 2.",
   accent: "#4da3ff",
   accentSoft: "rgba(77, 163, 255, 0.22)",
   cover:
@@ -52,12 +53,8 @@ const CS2_GAME: GameDefinition = {
   keyPrefix: "CRISPY",
   keyExample: "CRISPY-XXXX-XXXX-XXXX",
   badge: "Clássico",
-  features: [
-    "Cliente 100% externo e somente leitura",
-    "Login com HWID e sessão assinada",
-    "Atualizações publicadas pelo painel",
-  ],
-  lockedHint: "Sua conta é de R6. Para usar o CS2 você precisa de uma key CRISPY.",
+  features: ["Aimbot e visual (ESP)", "100% externo, sem injeção", "Atualizações pelo painel"],
+  lockedHint: "Key CRISPY necessária",
 };
 
 const R6_GAME: GameDefinition = {
@@ -66,9 +63,8 @@ const R6_GAME: GameDefinition = {
   name: "Rainbow Six Siege",
   shortName: "R6",
   kicker: "Aimbot + macro",
-  tagline: "Aimbot e macro de recoil para R6, iniciados pelo Crispy Launcher com bypass integrado.",
-  description:
-    "O launcher prepara o ambiente, executa o bypass e abre o cheat na ordem certa — sem pedir senha ou key dentro do jogo.",
+  tagline: "Aimbot e macro de recoil para Rainbow Six Siege.",
+  description: "Aimbot e macro de recoil para Rainbow Six Siege.",
   accent: "#ff9f43",
   accentSoft: "rgba(255, 159, 67, 0.22)",
   cover:
@@ -76,12 +72,8 @@ const R6_GAME: GameDefinition = {
   keyPrefix: "R6",
   keyExample: "R6-XXXX-XXXX-XXXX",
   badge: "Novo",
-  features: [
-    "Bypass e cheat iniciados automaticamente",
-    "Aimbot + macro de recoil configurável",
-    "Key R6 separada da key de CS2",
-  ],
-  lockedHint: "Sua conta é de CS2. Para usar o R6 você precisa de uma key R6.",
+  features: ["Aimbot configurável", "Macro de recoil por operador", "HUD e teclas ajustáveis"],
+  lockedHint: "Key R6 necessária",
 };
 
 export const GAMES: GameDefinition[] = [CS2_GAME, R6_GAME];
