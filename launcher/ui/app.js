@@ -150,8 +150,11 @@
   }
 
   function fitCanvas() {
-    const scale = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
-    launcher.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    // Estica o canvas 1600x900 exatamente sobre a area visivel da WebView: sem faixas/bordas
+    // mesmo quando o pywebview entrega uma janela com proporcao diferente de 16:9.
+    const scaleX = window.innerWidth / 1600;
+    const scaleY = window.innerHeight / 900;
+    launcher.style.transform = `scale(${scaleX}, ${scaleY})`;
   }
   window.addEventListener("resize", fitCanvas);
   fitCanvas();

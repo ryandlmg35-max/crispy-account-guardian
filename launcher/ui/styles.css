@@ -49,14 +49,13 @@ button {
 
 .launcher {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  left: 0;
+  top: 0;
   width: 1600px;
   height: 900px;
   overflow: hidden;
   background: var(--bg);
-  transform: translate(-50%, -50%);
-  transform-origin: center center;
+  transform-origin: 0 0;
 }
 
 [hidden] {

@@ -703,6 +703,16 @@ def main(argv: list[str]) -> int:
         text_select=False,
     )
     bridge._window = window
+
+    def _fit_window_to_size():
+        # O pywebview 6.2 dimensiona o Form antes de aplicar FormBorderStyle=None, encolhendo a
+        # janela (1440x810 vira ~1424x771). Corrige para a area util ficar 16:9 sem distorcao.
+        try:
+            window.resize(width, height)
+        except Exception as exc:  # noqa: BLE001 - ajuste cosmetico
+            log("window resize failed: %r" % exc)
+
+    window.events.loaded += _fit_window_to_size
     try:
         webview.start(gui="edgechromium", debug=False)
     finally:

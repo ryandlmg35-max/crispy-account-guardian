@@ -17,7 +17,7 @@ export const LAUNCHER_DOWNLOAD = {
   href: "/downloads/VoidLauncher.exe",
   version: "1.0",
   sizeLabel: "21,8 MB",
-  sha256: "756d474934566cdd819f8598fc262ec84d3b17a45551638dcf3b50081e54e673",
+  sha256: "912d7a506a906ea6ae346e9bc11a67f99431ecd11eefeab6da4fc345a92f1826",
   updatedAt: "2026-12-22",
 };
 
