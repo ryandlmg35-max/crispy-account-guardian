@@ -29,9 +29,9 @@
       gradient: "linear-gradient(135deg, #061a3d 0%, #0944a6 46%, #040c1a 100%)",
       wordmark: `<span class="wm wm-fortnite">FORTNITE</span>`,
       tutorial: [
-        "Abra o Fortnite e entre no lobby.",
-        "Clique em Injetar: o launcher baixa e mapeia o driver do Fortnite sozinho. Na primeira vez com o Isolamento do núcleo (HVCI) ligado, aceite o administrador e reinicie o PC.",
-        "Depois do reinício, abra o Fortnite e clique em Injetar de novo: o cheat é injetado; Insert abre/fecha o menu e Delete sai.",
+        "Mantenha o Fortnite fechado e clique em Injetar: o launcher baixa o pacote e carrega o driver. Na primeira vez com o Isolamento do núcleo (HVCI) ligado, aceite o administrador e reinicie o PC.",
+        "Depois do reinício, ou se o driver ainda não estiver carregado, clique em Injetar de novo com o Fortnite fechado para mapear o driver; o Easy Anti-Cheat bloqueia esse passo com o jogo aberto.",
+        "Com o driver carregado, abra o Fortnite, entre no lobby e clique em Injetar: o cheat é injetado; Insert abre/fecha o menu e Delete sai.",
       ],
     },
     {

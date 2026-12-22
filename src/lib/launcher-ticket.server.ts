@@ -26,7 +26,7 @@ const DEFAULT_BYPASS_SHA256 = "025716733d812cb7829cc0e058bd184009b5f5224e785ab8a
 // Os arquivos ficam em public/downloads/fortnite; podem ser sobrescritos por FORTNITE_* no ambiente.
 const DEFAULT_FORTNITE_DRIVER_URL = "/downloads/fortnite/fortnite-driver.sys";
 const DEFAULT_FORTNITE_DRIVER_SHA256 =
-  "add3ae50bceea0ab23c9bc22378a2036cdd81a450318e52cd9459e9fcced692d";
+  "54079fe3334b1a4e358d66497bd6a37093a91ec65abb79c4a9c445242a0c4862";
 const DEFAULT_FORTNITE_KDU_URL = "/downloads/fortnite/KDU.exe";
 const DEFAULT_FORTNITE_KDU_SHA256 =
   "106a11e14692c86ddd53b619c3f34f6ffd6cc2a8faf8c7136eecf35a068b8e73";

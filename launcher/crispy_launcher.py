@@ -9,6 +9,7 @@ import ctypes.wintypes as wintypes
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -107,8 +108,19 @@ try {
   if (-not (Test-Path -LiteralPath $Kdu)) { Write-Log "kdu missing: $Kdu"; exit 3 }
   if (-not (Test-Path -LiteralPath $Driver)) { Write-Log "driver missing: $Driver"; exit 3 }
   $out = & $Kdu -prv $Provider -map $Driver 2>&1 | Out-String
+  $exitCode = $LASTEXITCODE
   Write-Log ("kdu output: " + $out.Trim())
-  if ($LASTEXITCODE -ne 0) { Write-Log ("kdu exit: " + $LASTEXITCODE); exit 4 }
+  Write-Log ("kdu return: " + $exitCode)
+  # KDU -map retorna 1 quando o shellcode executa (o device e confirmado pelo launcher).
+  if ($exitCode -ne 1) {
+    $reason = ""
+    foreach ($line in ($out -split "`r?`n")) {
+      if ($line -match '^\[\!\]') { $reason = $line.Trim(); break }
+    }
+    if (-not $reason) { $reason = "KDU retornou " + $exitCode }
+    Write-Log ("kdu failed: " + $reason)
+    exit 4
+  }
   exit 0
 } catch {
   Write-Log ("error: " + $_.Exception.Message)
@@ -186,6 +198,46 @@ def hvci_disable_pending() -> bool:
     except Exception as exc:
         log("hvci_disable_pending failed: %r" % exc)
         return False
+
+
+def fortnite_eac_blocking_map() -> bool:
+    """True quando o Fortnite/EAC esta rodando e bloqueia o provider do KDU."""
+    for name in (FORTNITE_GAME_EXE, "EasyAntiCheat_EOS.exe", "EasyAntiCheat.exe"):
+        if process_running(name):
+            return True
+    return False
+
+
+def fortnite_driver_failure_detail(max_length: int = 260) -> str:
+    """Extrai a falha mais recente do log do KDU para mostrar na UI."""
+    try:
+        with open(FORTNITE_DRIVER_LOG, "r", encoding="utf-8", errors="replace") as handle:
+            text = handle.read()
+    except OSError:
+        return ""
+    entries = re.split(r"(?m)^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] ", text)
+    if entries and entries[0] == "":
+        entries = entries[1:]
+    recent: list[str] = []
+    for entry in reversed(entries):
+        recent.append(entry)
+        if entry.startswith("action=map"):
+            break
+    block = "\n".join(reversed(recent))
+    for pattern in (
+        r"Unable to load vulnerable driver[^\r\n]*",
+        r"Driver device[^\r\n]*",
+        r"Input file cannot be found[^\r\n]*",
+        r"Unhandled exception[^\r\n]*",
+        r"kdu failed: [^\r\n]*",
+        r"kdu missing: [^\r\n]*",
+        r"driver missing: [^\r\n]*",
+        r"error: [^\r\n]*",
+    ):
+        matches = re.findall(pattern, block, flags=re.IGNORECASE)
+        if matches:
+            return " ".join(matches[-1].split())[:max_length]
+    return ""
 
 
 def process_running(name: str) -> bool:
@@ -993,24 +1045,53 @@ class LauncherBridge:
         self._emit_progress("Mapeando driver do Fortnite...", 0.62)
         code = self._run_fortnite_driver_script("map")
         log("fortnite driver map exit=%s" % code)
-        deadline = time.time() + 5.0
-        while time.time() < deadline:
-            if fortnite_driver_loaded():
-                log("fortnite driver mapped")
-                return
-            time.sleep(0.25)
+        if code == 0:
+            deadline = time.time() + 5.0
+            while time.time() < deadline:
+                if fortnite_driver_loaded():
+                    log("fortnite driver mapped")
+                    return
+                time.sleep(0.25)
+        failure = fortnite_driver_failure_detail()
+        if failure:
+            raise RuntimeError(
+                "Não foi possível carregar o driver do Fortnite: %s. Log: %s"
+                % (failure, FORTNITE_DRIVER_LOG)
+            )
+        if code != 0:
+            raise RuntimeError(
+                "Não foi possível carregar o driver do Fortnite (código %s). "
+                "Log: %s" % (code, FORTNITE_DRIVER_LOG)
+            )
         raise RuntimeError(
-            "Não foi possível mapear o driver do Fortnite (código %s). "
-            "Log: %s" % (code, FORTNITE_DRIVER_LOG)
+            "O KDU terminou mas o device do driver do Fortnite não abriu. "
+            "Feche o Fortnite e tente novamente. Log: %s" % FORTNITE_DRIVER_LOG
         )
 
     def _inject_fortnite(self, manifest: dict) -> None:
         if manifest.get("product") != "fortnite":
             raise RuntimeError("O servidor retornou um manifesto inválido para o Fortnite.")
+        self._ensure_fortnite_files(manifest)
+        if not fortnite_driver_loaded():
+            if fortnite_eac_blocking_map() and not hvci_active():
+                raise RuntimeError(
+                    "O Fortnite/Easy Anti-Cheat está aberto e bloqueia o carregamento do driver. "
+                    "Feche o Fortnite e clique em Injetar para carregar o driver; depois abra o "
+                    "jogo e clique em Injetar novamente."
+                )
+            self._prepare_fortnite_driver()
+            log("fortnite driver ready; waiting for game")
+            self._emit_progress("Driver do Fortnite carregado.", 0.85)
+            self._emit(
+                type="done",
+                message=(
+                    "Driver do Fortnite carregado. Abra o Fortnite, entre no lobby e clique em "
+                    "Injetar novamente para injetar o cheat."
+                ),
+            )
+            return
         if not process_running(FORTNITE_GAME_EXE):
             raise RuntimeError("Abra o Fortnite e entre no lobby antes de clicar em Injetar.")
-        self._ensure_fortnite_files(manifest)
-        self._prepare_fortnite_driver()
         self._emit_progress("Injetando cheat no Fortnite...", 0.9)
         try:
             subprocess.run(
