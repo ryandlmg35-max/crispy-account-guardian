@@ -114,7 +114,9 @@ function ClientLoginPage() {
 
       <div className="relative w-full max-w-5xl">
         <div className="mb-6 flex justify-center lg:hidden">
-          <CrispyLogo />
+          <Link to="/" aria-label="Voltar ao início">
+            <CrispyLogo />
+          </Link>
         </div>
 
         <div className="glass-panel overflow-hidden">
@@ -124,7 +126,9 @@ function ClientLoginPage() {
               <div className="crispy-grid pointer-events-none absolute inset-0 opacity-50" />
 
               <div className="relative">
-                <CrispyLogo />
+                <Link to="/" aria-label="Voltar ao início" className="inline-block">
+                  <CrispyLogo />
+                </Link>
               </div>
 
               <div className="relative py-10">
