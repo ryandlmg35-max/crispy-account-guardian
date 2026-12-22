@@ -133,7 +133,9 @@
   }
 
   function isUnlocked(gameId) {
-    return Boolean(account && account.unlockedGame === gameId);
+    return Boolean(
+      account && (account.unlockedGame === "all" || account.unlockedGame === gameId),
+    );
   }
 
   function gameById(id) {
@@ -248,12 +250,17 @@
   function populateAccount() {
     if (!account) return;
     const unlockedIsR6 = account.unlockedGame === "r6";
+    const allAccess = account.unlockedGame === "all";
     $("user-name").textContent = account.user;
-    $("user-plan").textContent = planLabel(account.product);
+    $("user-plan").textContent = allAccess ? "Acesso total" : planLabel(account.product);
     $("user-avatar").textContent = (account.user || "C").slice(0, 2).toUpperCase();
 
     $("acc-user").textContent = account.user;
-    $("acc-key-type").textContent = unlockedIsR6 ? "Key R6" : "Key CS2";
+    $("acc-key-type").textContent = allAccess
+      ? "Todas as keys"
+      : unlockedIsR6
+        ? "Key R6"
+        : "Key CS2";
     $("acc-expiry").textContent = formatDate(account.licenseExpiresAt);
     $("acc-status").textContent = "Ativa";
   }
@@ -262,7 +269,7 @@
     loginScreen.hidden = true;
     appShell.hidden = false;
     populateAccount();
-    selectedGame = account.unlockedGame || "cs2";
+    selectedGame = account.unlockedGame === "all" ? "cs2" : account.unlockedGame || "cs2";
     renderCards();
     showView("painel");
     fitCanvas();
@@ -280,7 +287,8 @@
     currentGame = gameId;
     selectedGame = gameId;
     $("game-title").textContent = game.name;
-    $("game-status-text").textContent = `Key ativa · expira em ${formatDate(account.licenseExpiresAt)}`;
+    const accessLabel = account.unlockedGame === "all" ? "Acesso total" : "Key ativa";
+    $("game-status-text").textContent = `${accessLabel} · expira em ${formatDate(account.licenseExpiresAt)}`;
     const backdrop = $("game-backdrop-img");
     backdrop.src = game.art || (game.character ? game.character : "");
     backdrop.style.objectPosition = game.character ? "right center" : game.position || "center";
@@ -601,7 +609,7 @@
       user: "ryan.silva",
       product: "r6",
       licenseExpiresAt: "2027-01-20T12:00:00.000Z",
-      unlockedGame: "r6",
+      unlockedGame: screen === "all" ? "all" : "r6",
     };
     api = {
       boot: async () => ({
@@ -612,13 +620,16 @@
       }),
       login: async () => ({ ok: true, account: demoAccount }),
       logout: async () => ({ ok: true }),
-      check_game: async (game) => ({
-        ok: true,
-        allowed: game === "r6",
-        game,
-        message: game === "r6" ? undefined : "Bloqueado: sua conta não tem key ativa para este jogo.",
-        licenseExpiresAt: demoAccount.licenseExpiresAt,
-      }),
+      check_game: async (game) => {
+        const allowed = demoAccount.unlockedGame === "all" || game === "r6";
+        return {
+          ok: true,
+          allowed,
+          game,
+          message: allowed ? undefined : "Bloqueado: sua conta não tem key ativa para este jogo.",
+          licenseExpiresAt: demoAccount.licenseExpiresAt,
+        };
+      },
       inject: async () => {
         const steps = [
           { type: "progress", fraction: 0.25, label: "Baixando componente de bypass..." },

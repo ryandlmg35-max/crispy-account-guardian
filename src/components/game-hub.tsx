@@ -52,7 +52,7 @@ export function GameHub({ account, isAdmin, launchBusy, onLaunchR6 }: GameHubPro
             <GameCard
               key={game.id}
               game={game}
-              unlocked={isAdmin || game.id === accountGameId}
+              unlocked={isAdmin || Boolean(account.allGames) || game.id === accountGameId}
               blocked={Boolean(blockedReason)}
               isAdmin={isAdmin}
               launchBusy={launchBusy}

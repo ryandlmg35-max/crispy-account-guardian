@@ -19,7 +19,7 @@
 
 Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README.md`).
 
-- `CrispyLauncher.exe` (21,9 MB, SHA-256 `2f965d18…52bb2d`) — janela desktop em pywebview (WebView2) com o menu único:
+- `CrispyLauncher.exe` (21,9 MB, SHA-256 `928386bb…255cb4`) — janela desktop em pywebview (WebView2) com o menu único:
   1. **Login** com usuário/senha do site (`POST /api/public/panel/login`). A sessão fica salva em `%LOCALAPPDATA%\CrispyLauncher\session.json` e é revalidada no boot por `POST /api/public/panel/account`.
   2. **Painel** com 8 jogos (CS2, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG e Call of Duty). A conta tem uma key ativa de um jogo; o card desse jogo aparece **LIBERADO** e os demais **BLOQUEADO**.
   3. Ao clicar num jogo, o launcher chama `POST /api/public/panel/check` com `{token, game}`. Se `allowed` for `false`, o card treme e aparece o aviso de bloqueado; se `true`, abre a tela do jogo.
@@ -29,6 +29,7 @@ Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README
      - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` (Dropbox, valida SHA-256), extrai o `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa o bypass via `ShellExecuteW("runas")` (UAC), que inicia o RCSR6 com o menu original.
   6. **Minha conta** mostra usuário, key ativa, expiração e status; **Configurações** mostra servidor, versão e pasta de downloads.
 - O launcher também continua aceitando `crispy://launch?ticket=...` / `--ticket` e registra o protocolo `crispy://` em `HKCU\Software\Classes\crispy` a cada execução (para o botão **Iniciar R6** do site).
+- Contas liberadas manualmente em `src/lib/panel-access.ts` (`principal`, `principal01`) têm acesso total: todos os cards do launcher aparecem **LIBERADO**, o painel `/conta` mostra CS2 + R6 desbloqueados, e tanto o CS2 (sessão assinada) quanto o R6 (manifesto/ticket) funcionam independente do produto original da key.
 - O app usa `PANEL_CLIENT_HWID = "panel-client"` no token do painel, sem interferir no HWID do cheat CS2.
 
 ### Endpoints do painel (públicos, JSON)

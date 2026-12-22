@@ -8,6 +8,7 @@ export type AccountStatus = "active" | "frozen" | "expired" | "inactive";
 export type AccountOverview = {
   username: string;
   product: string;
+  allGames?: boolean;
   status: AccountStatus;
   isActive: boolean;
   isFrozen: boolean;

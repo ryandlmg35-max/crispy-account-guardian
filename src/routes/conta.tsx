@@ -521,7 +521,7 @@ function AccountPage() {
                 onClick={() => setActiveTab("noticias")}
               />
             </>
-          ) : accountGame.id === "r6" ? (
+          ) : accountGame.id === "r6" || account.allGames ? (
             <>
               <QuickAction
                 icon={Play}
@@ -1117,7 +1117,7 @@ function AccountPage() {
 
             {activeTab === "download" ? (
               <DownloadsPanel
-                unlockedGameId={isAdmin ? "all" : accountGame.id}
+                unlockedGameId={isAdmin || account.allGames ? "all" : accountGame.id}
                 launchBusy={launchMutation.isPending}
                 onLaunchR6={launchR6}
                 copiedHash={copiedHash}

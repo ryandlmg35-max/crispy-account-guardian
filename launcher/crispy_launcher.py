@@ -463,7 +463,7 @@ class LauncherBridge:
             return {"ok": False, "message": "Este jogo ainda não tem injeção disponível."}
         if not self.token and self.ticket_manifest is None:
             return {"ok": False, "sessionExpired": True, "message": "Sessão expirada. Entre novamente."}
-        if GAME_PRODUCTS[game] != self.product:
+        if self.unlocked_game != "all" and GAME_PRODUCTS[game] != self.product:
             return {
                 "ok": False,
                 "message": "Bloqueado: sua conta não tem key ativa para este jogo.",

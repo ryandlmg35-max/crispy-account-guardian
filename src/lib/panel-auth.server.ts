@@ -7,6 +7,7 @@ import {
   type AuthProduct,
   type GameId,
 } from "@/lib/games";
+import { isAllAccessUsername } from "@/lib/panel-access";
 import { buildPanelManifest, type PanelManifest } from "@/lib/launcher-ticket.server";
 
 /** `hwid` fixo do launcher desktop (não vincula o HWID do cheat CS2 nem a sessão web). */
@@ -51,7 +52,7 @@ export type PanelLoginResult =
       user: string;
       product: AuthProduct;
       licenseExpiresAt: string | null;
-      unlockedGame: GameId;
+      unlockedGame: GameId | "all";
     }
   | { ok: false; message: string; status: number };
 
@@ -61,7 +62,7 @@ export type PanelAccountResult =
       user: string;
       product: AuthProduct;
       licenseExpiresAt: string | null;
-      unlockedGame: GameId;
+      unlockedGame: GameId | "all";
     }
   | { ok: false; message: string; status: number };
 
@@ -210,7 +211,9 @@ export async function performPanelLogin(
       user: license.username,
       product,
       licenseExpiresAt: license.expires_at ?? null,
-      unlockedGame: gameIdFromProduct(product) ?? "cs2",
+      unlockedGame: isAllAccessUsername(license.username)
+        ? "all"
+        : (gameIdFromProduct(product) ?? "cs2"),
     };
   } catch {
     return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
@@ -226,7 +229,9 @@ export async function resolvePanelAccount(token: string): Promise<PanelAccountRe
     user: account.license.username,
     product: account.product,
     licenseExpiresAt: account.license.expires_at ?? null,
-    unlockedGame: gameIdFromProduct(account.product) ?? "cs2",
+    unlockedGame: isAllAccessUsername(account.license.username)
+      ? "all"
+      : (gameIdFromProduct(account.product) ?? "cs2"),
   };
 }
 
@@ -236,6 +241,16 @@ export async function checkPanelGame(token: string, game: string): Promise<Panel
   if (!account.ok) return account;
   const required = productForPanelGame(game);
   const licenseExpiresAt = account.license.expires_at ?? null;
+  if (isAllAccessUsername(account.license.username)) {
+    return {
+      ok: true,
+      allowed: true,
+      game,
+      user: account.license.username,
+      product: account.product,
+      licenseExpiresAt,
+    };
+  }
   if (!required || required !== account.product) {
     return {
       ok: true,
@@ -264,7 +279,22 @@ export async function resolvePanelManifest(
 ): Promise<PanelManifestResult> {
   const account = await resolvePanelToken(token);
   if (!account.ok) return account;
-  if (game !== undefined) {
+  const allAccess = isAllAccessUsername(account.license.username);
+  let manifestProduct: AuthProduct = account.product;
+  if (allAccess) {
+    const normalized = (game ?? "").trim().toLowerCase();
+    if (normalized === "r6") {
+      manifestProduct = "r6";
+    } else if (!normalized || normalized === "cs2") {
+      manifestProduct = "crispy";
+    } else {
+      return {
+        ok: false,
+        message: "Este jogo ainda não tem injeção disponível.",
+        status: 403,
+      };
+    }
+  } else if (game !== undefined) {
     const required = productForPanelGame(game);
     if (!required || required !== account.product) {
       return {
@@ -274,7 +304,7 @@ export async function resolvePanelManifest(
       };
     }
   }
-  const manifest = buildPanelManifest(account.product, requestUrl);
+  const manifest = buildPanelManifest(manifestProduct, requestUrl);
   return {
     ok: true,
     user: account.license.username,
@@ -295,7 +325,7 @@ export async function issuePanelCs2Session(
 ): Promise<PanelSessionResult> {
   const account = await resolvePanelToken(token);
   if (!account.ok) return account;
-  if (account.product !== "crispy") {
+  if (account.product !== "crispy" && !isAllAccessUsername(account.license.username)) {
     return {
       ok: false,
       message: "Sua conta não é de CS2. O Crispy só inicia com uma key CS2.",

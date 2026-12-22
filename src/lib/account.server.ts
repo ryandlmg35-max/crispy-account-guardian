@@ -21,6 +21,7 @@ import {
   gameFromKeyCode,
   normalizeGameKey,
 } from "@/lib/games";
+import { isAllAccessUsername } from "@/lib/panel-access";
 import { licenseKeysTable, type LicenseKeyRow } from "@/lib/license-keys.server";
 import { hashPassword, verifyPassword } from "@/lib/password.server";
 
@@ -207,6 +208,7 @@ async function buildOverview(license: LicenseUserRow): Promise<AccountOverview> 
   return {
     username: license.username,
     product: license.product,
+    allGames: isAllAccessUsername(license.username),
     status,
     isActive: license.is_active,
     isFrozen,

@@ -4,6 +4,8 @@ import { z } from "zod";
 import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
 import { WEB_SESSION_HWID } from "@/lib/account-model";
 import { getLicenseAccessError } from "@/lib/crispy-login";
+import { authProductForProduct } from "@/lib/games";
+import { isAllAccessUsername } from "@/lib/panel-access";
 import { hasValidPublicApiKey, publicCorsHeaders, publicJson } from "@/lib/public-auth.server";
 
 const heartbeatSchema = z
@@ -54,9 +56,8 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: license, error } = await supabaseAdmin
             .from("license_users")
-            .select("id, username, hwid, is_active, expires_at")
+            .select("id, username, product, hwid, is_active, expires_at")
             .eq("id", payload.sub)
-            .eq("product", input.product)
             .maybeSingle();
 
           if (error) {
@@ -65,7 +66,11 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
               503,
             );
           }
-          if (!license) {
+          if (
+            !license ||
+            (authProductForProduct(license.product) !== input.product &&
+              !isAllAccessUsername(license.username))
+          ) {
             return publicJson({ success: false, message: "Sessão inválida." }, 401);
           }
 

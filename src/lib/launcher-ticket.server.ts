@@ -2,6 +2,7 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
 import { authProductForProduct, LAUNCHER_PROTOCOL, type AuthProduct } from "@/lib/games";
+import { isAllAccessUsername } from "@/lib/panel-access";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -215,7 +216,10 @@ export async function createR6LaunchTicket(token: string): Promise<LauncherTicke
       };
     }
     const license = session.license;
-    if (authProductForProduct(license.product) !== "r6") {
+    if (
+      !isAllAccessUsername(license.username) &&
+      authProductForProduct(license.product) !== "r6"
+    ) {
       return {
         ok: false,
         message: "Sua conta é de CS2. O R6 precisa de uma conta criada com uma key R6.",
@@ -296,7 +300,11 @@ export async function authorizeLauncher(
     if (error) {
       return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
     }
-    if (!license || authProductForProduct(license.product) !== "r6") {
+    if (
+      !license ||
+      (authProductForProduct(license.product) !== "r6" &&
+        !isAllAccessUsername(license.username))
+    ) {
       return { ok: false, message: "Conta R6 não encontrada.", status: 403 };
     }
     if (!license.is_active) {
