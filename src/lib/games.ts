@@ -13,11 +13,11 @@ export const GAME_PRODUCTS: Record<GameId, AuthProduct> = {
 export const LAUNCHER_PROTOCOL = "crispy";
 
 export const LAUNCHER_DOWNLOAD = {
-  fileName: "VoidLauncher.exe",
-  href: "/downloads/VoidLauncher.exe",
+  fileName: "CrispyLauncher.exe",
+  href: "/downloads/CrispyLauncher.exe",
   version: "1.0",
-  sizeLabel: "21,8 MB",
-  sha256: "1ad6e678fc3d2dd338e2d971300984f8ac03b53c2f1bd537408a78c3d360e52a",
+  sizeLabel: "21,9 MB",
+  sha256: "2f965d18d6e8394ce07bfe6ad712598d9aa399d1d881776497be355be852bb2d",
   updatedAt: "2026-12-22",
 };
 

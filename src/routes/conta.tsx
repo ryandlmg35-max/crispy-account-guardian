@@ -1409,23 +1409,19 @@ function DownloadsPanel({
           }}
         >
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center">
-            <span className="grid size-20 shrink-0 place-items-center rounded-[30%] border border-primary/40 bg-primary/12 shadow-[0_0_36px_oklch(0.66_0.2_258_/_0.35)]">
-              <svg viewBox="0 0 64 56" className="size-11" aria-hidden="true">
-                <defs>
-                  <linearGradient id="void-download-grad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#8ed0ff" />
-                    <stop offset="0.5" stopColor="#2f9dff" />
-                    <stop offset="1" stopColor="#0a63dc" />
-                  </linearGradient>
-                </defs>
-                <path d="M4 6h14l16 34-6 6z" fill="url(#void-download-grad)" />
-                <path d="M60 6H46L30 40l6 6z" fill="url(#void-download-grad)" />
-                <path d="M25 40h14l-7 12z" fill="#7fc6ff" />
-              </svg>
+            <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-[30%] border border-primary/40 bg-primary/12 shadow-[0_0_36px_oklch(0.66_0.2_258_/_0.35)]">
+              <img
+                src="/crispy-logo.png"
+                alt="Logo Crispy"
+                width={80}
+                height={80}
+                draggable={false}
+                className="size-full scale-[1.02] object-cover"
+              />
             </span>
             <div className="min-w-0">
               <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
-                VOID CHEATS · Launcher único
+                CRISPY · Launcher único
               </p>
               <h2 className="mt-1 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
                 {LAUNCHER_DOWNLOAD.fileName}
@@ -1514,7 +1510,7 @@ function DownloadsPanel({
               {
                 step: "02",
                 title: "Entre com sua conta",
-                text: "Abra o VOID CHEATS e use o mesmo usuário e senha deste site. O launcher consulta sua conta e a key ativa de cada jogo.",
+                text: "Abra o CRISPY e use o mesmo usuário e senha deste site. O launcher consulta sua conta e a key ativa de cada jogo.",
               },
               {
                 step: "03",

@@ -1,20 +1,20 @@
-# Launchers VOID CHEATS / Crispy
+# Launchers CRISPY
 
-## VOID CHEATS — launcher unificado (`VoidLauncher.exe`)
+## CRISPY — launcher unificado (`CrispyLauncher.exe`)
 
-Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para todas as contas do site. O código fica em `launcher/void_launcher.py` (backend) e `launcher/ui/` (HTML/CSS/JS + fontes + artes dos jogos).
+Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para todas as contas do site. O código fica em `launcher/crispy_launcher.py` (backend) e `launcher/ui/` (HTML/CSS/JS + fontes + artes dos jogos).
 
 ### Fluxo
 
-1. **Login**: o cliente abre o `VoidLauncher.exe` e entra com usuário/senha do site. `POST /api/public/panel/login` valida a conta (ativa, não expirada, não congelada) e devolve um token ECDSA; a sessão é salva em `%LOCALAPPDATA%\VoidCheats\session.json`. No boot seguinte, `POST /api/public/panel/account` revalida o token.
+1. **Login**: o cliente abre o `CrispyLauncher.exe` e entra com usuário/senha do site. `POST /api/public/panel/login` valida a conta (ativa, não expirada, não congelada) e devolve um token ECDSA; a sessão é salva em `%LOCALAPPDATA%\CrispyLauncher\session.json`. No boot seguinte, `POST /api/public/panel/account` revalida o token.
 2. **Painel**: grade com 8 jogos (CS2, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG, Call of Duty). A conta tem key ativa de um jogo (`cs2` → produto `crispy`; `r6` → produto `r6`); o card desse jogo aparece como **LIBERADO** e os outros como **BLOQUEADO**.
 3. **Escolha do jogo**: ao clicar no card, o launcher chama `POST /api/public/panel/check` com `{ token, game }`.
    - `allowed: false` → card treme e aparece o aviso "Bloqueado: sua conta não tem key ativa para este jogo."
    - `allowed: true` → abre a tela do jogo, com o botão **Injetar** e o tutorial de injeção daquele jogo (CS2 ou R6).
 4. **Injetar**: chama `POST /api/public/panel/manifest` com `{ token, game }` e valida o SHA-256 dos arquivos:
-   - **CS2**: baixa/atualiza `Crispy.exe` em `%LOCALAPPDATA%\VoidCheats\cs2\Crispy.exe`, chama `POST /api/public/panel/session` com `{ token, hwid: MachineGuid }` para receber um token assinado vinculado ao PC e abre o executável com `CRISPY_SESSION_TOKEN` — o Crispy valida a assinatura e conecta direto ao CS2, sem exibir o painel de login/key antigo. O menu do Crispy aparece durante o jogo.
-   - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\VoidCheats\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
-     - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\VoidCheats\r6\bypass`;
+   - **CS2**: baixa/atualiza `Crispy.exe` em `%LOCALAPPDATA%\CrispyLauncher\cs2\Crispy.exe`, chama `POST /api/public/panel/session` com `{ token, hwid: MachineGuid }` para receber um token assinado vinculado ao PC e abre o executável com `CRISPY_SESSION_TOKEN` — o Crispy valida a assinatura e conecta direto ao CS2, sem exibir o painel de login/key antigo. O menu do Crispy aparece durante o jogo.
+   - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
+     - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\CrispyLauncher\r6\bypass`;
      - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
      - semeia `%APPDATA%\RCSR6\keys.dat` com uma key fake (backup em `keys.dat.crispy.bak`) para o auto-login do app;
      - sobe o servidor KeyAuth falso em `203.0.113.10:443`;
@@ -27,14 +27,14 @@ Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para to
 
 | Arquivo                    | Função                                                                                                      |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `void_launcher.py`         | Backend pywebview: login/check/manifest, downloads com SHA-256, extração do pacote R6, execução elevada, UI server local. |
+| `crispy_launcher.py`       | Backend pywebview: login/check/manifest, downloads com SHA-256, extração do pacote R6, execução elevada, UI server local. |
 | `ui/index.html`            | Estrutura das telas (login, painel, detalhe do jogo, conta, configurações).                                  |
-| `ui/styles.css`            | Estilo VOID CHEATS (`#05080F`, azul `#087BFF`, grade 4x2, cards liberados/bloqueados).                      |
+| `ui/styles.css`            | Estilo CRISPY (`#05080F`, azul `#087BFF`, grade 4x2, cards liberados/bloqueados).                             |
 | `ui/app.js`                | Render dos 8 jogos, verificação `/panel/check`, botão Injetar, tutorial por jogo, eventos de progresso.     |
 | `ui/fonts/`, `ui/fonts.css`| Fontes Inter e Barlow Condensed locais (sem CDN).                                                           |
-| `ui/assets/`               | Artes dos jogos.                                                                                            |
-| `build.ps1`                | Compila `VoidLauncher.exe`, `CrispyR6.exe` e `CrispyR6Bypass.exe` (PyInstaller onefile) em `public\downloads`. |
-| `crispy_launcher.py`       | Painel R6 antigo (`CrispyR6.exe`), mantido por compatibilidade.                                              |
+| `ui/assets/`               | Artes dos jogos e logo Crispy.                                                                              |
+| `build.ps1`                | Compila `CrispyLauncher.exe`, `CrispyR6.exe` e `CrispyR6Bypass.exe` (PyInstaller onefile) em `public\downloads`. |
+| `crispy_r6_panel.py`       | Painel R6 antigo (`CrispyR6.exe`), mantido por compatibilidade.                                              |
 | `r6_bypass_service.py`     | Bypass do R6 (usado pelo launcher unificado e pelo painel antigo).                                           |
 
 ### Build
@@ -46,14 +46,14 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `VoidLauncher.exe` — 22.855.779 bytes, SHA-256 `1ad6e678fc3d2dd338e2d971300984f8ac03b53c2f1bd537408a78c3d360e52a`
+- `CrispyLauncher.exe` — 22.950.035 bytes, SHA-256 `2f965d18d6e8394ce07bfe6ad712598d9aa399d1d881776497be355be852bb2d`
 - `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
 - `CrispyR6Bypass.exe` — 14.086.855 bytes, SHA-256 `c5419f5370c57a5544e377f5e48afe39414cddf409d502362c76026b594458c8`
 - `CrispyR6.exe` — painel R6 legado
 
-Flags: `-NoInstall`, `-SkipVoid`, `-SkipLauncher`, `-SkipBypass`.
+Flags: `-NoInstall`, `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`.
 
-O build do `VoidLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webview.platforms.edgechromium`, `--hidden-import clr` e `--collect-all webview/pythonnet/clr_loader`.
+O build do `CrispyLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webview.platforms.edgechromium`, `--hidden-import clr` e `--collect-all webview/pythonnet/clr_loader`.
 
 ### Endpoints do site usados pelo launcher
 
@@ -68,11 +68,11 @@ O build do `VoidLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webview
 
 ### Armazenamento local e manutenção
 
-- Sessão: `%LOCALAPPDATA%\VoidCheats\session.json`
-- Log: `%LOCALAPPDATA%\VoidCheats\logs\launcher.log`
-- Downloads: `%LOCALAPPDATA%\VoidCheats\{cs2,r6}`
-- **URL do site**: default `https://crispy-account-guardian.lovable.app`. Para testar local: `VoidLauncher.exe --site http://localhost:3000 [--ticket <ticket>]` ou variável `CRISPY_SITE_URL`.
-- **Remover protocolo**: `VoidLauncher.exe --unregister`.
+- Sessão: `%LOCALAPPDATA%\CrispyLauncher\session.json`
+- Log: `%LOCALAPPDATA%\CrispyLauncher\logs\launcher.log`
+- Downloads: `%LOCALAPPDATA%\CrispyLauncher\{cs2,r6}`
+- **URL do site**: default `https://crispy-account-guardian.lovable.app`. Para testar local: `CrispyLauncher.exe --site http://localhost:3000 [--ticket <ticket>]` ou variável `CRISPY_SITE_URL`.
+- **Remover protocolo**: `CrispyLauncher.exe --unregister`.
 - **Patch do cheat**: `sigCheck` é localizado por RVA fixo (`SIGCHECK_RVA`) e validado pelo prólogo (`SIGCHECK_PROLOGUE`). Se o `RCSR6.dll` mudar, o patch falha com segurança e o bypass encerra o processo (`rc=3`). Atualize as constantes em `r6_bypass_service.py` e recompile; suba `R6_BYPASS_SHA256` para forçar a troca nos clientes.
 
 ### Variáveis de ambiente no site

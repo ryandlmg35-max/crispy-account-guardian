@@ -310,7 +310,7 @@ export async function issuePanelCs2Session(
       .update({
         hwid,
         last_login_at: new Date().toISOString(),
-        last_version: "void-launcher",
+        last_version: "crispy-launcher",
       })
       .eq("id", account.license.id);
     if (error) {

@@ -1,4 +1,4 @@
-// language: JavaScript, file: launcher/ui/app.js, target: VOID CHEATS launcher (pywebview)
+// language: JavaScript, file: launcher/ui/app.js, target: CRISPY launcher (pywebview)
 (() => {
   const GAMES = [
     {
@@ -9,7 +9,7 @@
       wordmark: `<span class="wm wm-cs2">CS<i>2</i></span>`,
       tutorial: [
         "Abra o Counter-Strike 2 e deixe o jogo aberto no menu principal.",
-        "Clique em Injetar — o VOID CHEATS valida sua key, autoriza a sessão e abre o Crispy já conectado ao jogo.",
+        "Clique em Injetar — o CRISPY valida sua key, autoriza a sessão e abre o Crispy já conectado ao jogo.",
         "Volte para o jogo: o menu do Crispy fica disponível durante a partida.",
       ],
     },
@@ -250,7 +250,7 @@
     const unlockedIsR6 = account.unlockedGame === "r6";
     $("user-name").textContent = account.user;
     $("user-plan").textContent = planLabel(account.product);
-    $("user-avatar").textContent = (account.user || "V").slice(0, 2).toUpperCase();
+    $("user-avatar").textContent = (account.user || "C").slice(0, 2).toUpperCase();
 
     $("acc-user").textContent = account.user;
     $("acc-key-type").textContent = unlockedIsR6 ? "Key R6" : "Key CS2";
@@ -414,7 +414,7 @@
     showToast(message || "Injeção concluída.");
   }
 
-  window.VoidUI = {
+  window.CrispyUI = {
     onInjectEvent(event) {
       if (!event || typeof event !== "object") return;
       if (event.type === "progress") {
@@ -627,7 +627,7 @@
           { type: "done", message: "R6 iniciado. Bom jogo!" },
         ];
         steps.forEach((step, index) => {
-          setTimeout(() => window.VoidUI.onInjectEvent(step), 600 * (index + 1));
+          setTimeout(() => window.CrispyUI.onInjectEvent(step), 600 * (index + 1));
         });
         return { ok: true };
       },

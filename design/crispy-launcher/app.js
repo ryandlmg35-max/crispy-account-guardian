@@ -1,4 +1,4 @@
-// language: JavaScript, file: design/void-launcher/app.js, target: VOID CHEATS launcher design
+// language: JavaScript, file: design/crispy-launcher/app.js, target: CRISPY launcher design
 (() => {
   const GAMES = [
     {
@@ -121,7 +121,7 @@
     const game = GAMES.find((item) => item.id === gameId);
     if (!game) return;
     window.dispatchEvent(
-      new CustomEvent("void:launch", { detail: { gameId: game.id, name: game.name } }),
+      new CustomEvent("crispy:launch", { detail: { gameId: game.id, name: game.name } }),
     );
   }
 
@@ -194,7 +194,7 @@
   selectGame(selectedId);
   setView("painel");
 
-  window.VOID_LAUNCHER = {
+  window.CRISPY_LAUNCHER = {
     games: GAMES.map(({ id, name }) => ({ id, name })),
     select: (gameId) => selectGame(gameId),
     getSelected: () => selectedId,

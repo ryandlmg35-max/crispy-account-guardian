@@ -1,15 +1,13 @@
 # language: Python 3.12, file: launcher/crispy_launcher.py, target: Windows 10/11 x64
-# CrispyR6.exe: painel do cheat de Rainbow Six Siege. Abre com login (usuário/senha do site),
-# valida a licença R6 no servidor e inicia o cheat (pacote + bypass elevado). Também registra
-# crispy:// e aceita ticket curto gerado pelo painel do site.
+# CRISPY: launcher unificado (janela WebView2 via pywebview). Faz login na conta do site,
+# verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Crispy.exe) ou R6 (bypass +
+# pacote RCSR6) e mostra o tutorial de injeção de cada jogo.
 from __future__ import annotations
 
 import ctypes
-import datetime
 import hashlib
 import json
 import os
-import queue
 import shutil
 import subprocess
 import sys
@@ -18,57 +16,43 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 import zipfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 try:
     import winreg
 except ImportError:  # pragma: no cover - so existe no Windows
-    winreg = None  # type: ignore
+    winreg = None
+
+import webview
 
 DEFAULT_SITE_URL = "https://crispy-account-guardian.lovable.app"
+APP_TITLE = "CRISPY"
+APP_VERSION = "1.0"
 PROTOCOL = "crispy"
+GAME_PRODUCTS = {"cs2": "crispy", "r6": "r6"}
 
 LOCAL_APP_DATA = os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))
-BASE_DIR = os.path.join(LOCAL_APP_DATA, "Crispy", "R6")
-BIN_DIR = os.path.join(BASE_DIR, "bin")
-PKG_DIR = os.path.join(BASE_DIR, "packages")
-GAME_DIR = os.path.join(BASE_DIR, "game")
+BASE_DIR = os.path.join(LOCAL_APP_DATA, "CrispyLauncher")
+SESSION_PATH = os.path.join(BASE_DIR, "session.json")
 LOG_DIR = os.path.join(BASE_DIR, "logs")
 LOG_PATH = os.path.join(LOG_DIR, "launcher.log")
-STATE_PATH = os.path.join(BASE_DIR, "state.json")
-BYPASS_EXE = os.path.join(BIN_DIR, "CrispyR6Bypass.exe")
-PACKAGE_ZIP = os.path.join(PKG_DIR, "rcsr6.zip")
 
-MB_OK = 0x0
-MB_ICONERROR = 0x10
-MB_ICONINFORMATION = 0x40
+CS2_DIR = os.path.join(BASE_DIR, "cs2")
+CS2_EXE = os.path.join(CS2_DIR, "Crispy.exe")
 
-COLORS = {
-    "bg": "#070b16",
-    "panel": "#0e1526",
-    "panel_edge": "#1d2942",
-    "field": "#0a101d",
-    "text": "#e8f1ff",
-    "muted": "#8ea0c4",
-    "primary": "#ff9f43",
-    "text_on_primary": "#1c0f03",
-    "orange_text": "#ffb366",
-    "cover": "#3a2412",
-    "danger": "#ff6b6b",
-}
+R6_DIR = os.path.join(BASE_DIR, "r6")
+R6_BIN_DIR = os.path.join(R6_DIR, "bin")
+R6_BYPASS_EXE = os.path.join(R6_BIN_DIR, "CrispyR6Bypass.exe")
+R6_PACKAGE_DIR = os.path.join(R6_DIR, "packages")
+R6_PACKAGE_ZIP = os.path.join(R6_PACKAGE_DIR, "rcsr6.zip")
+R6_GAME_DIR = os.path.join(R6_DIR, "game")
+R6_STATE_PATH = os.path.join(R6_DIR, "state.json")
 
-R6 = {
-    "name": "Rainbow Six Siege",
-    "short": "R6",
-    "kicker": "Aimbot + macro",
-    "tagline": "Aimbot e macro de recoil para Rainbow Six Siege.",
-    "features": ["Aimbot configurável", "Macro de recoil por operador", "HUD e teclas ajustáveis"],
-    "cta": "Iniciar R6",
-}
-
-
-class SessionExpired(Exception):
-    pass
+CREATE_NEW_PROCESS_GROUP = 0x00000200
+DETACHED_PROCESS = 0x00000008
 
 
 def log(message: str) -> None:
@@ -80,11 +64,11 @@ def log(message: str) -> None:
         pass
 
 
-def message_box(text: str, title: str = "Crispy R6", flags: int = MB_OK) -> None:
-    try:
-        ctypes.windll.user32.MessageBoxW(None, text, title, flags)
-    except Exception:
-        pass
+def ui_dir() -> str:
+    base = getattr(sys, "_MEIPASS", None)
+    if base:
+        return os.path.join(base, "ui")
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui")
 
 
 def current_executable() -> str:
@@ -94,13 +78,13 @@ def current_executable() -> str:
 
 
 def register_protocol() -> None:
-    if winreg is None:
+    if winreg is None or not getattr(sys, "frozen", False):
         return
     exe = current_executable()
     base = rf"Software\Classes\{PROTOCOL}"
     try:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, base) as key:
-            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:Crispy R6 Protocol")
+            winreg.SetValueEx(key, "", 0, winreg.REG_SZ, "URL:CRISPY Launcher Protocol")
             winreg.SetValueEx(key, "URL Protocol", 0, winreg.REG_SZ, "")
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, base + r"\DefaultIcon") as key:
             winreg.SetValueEx(key, "", 0, winreg.REG_SZ, f"{exe},0")
@@ -115,11 +99,8 @@ def unregister_protocol() -> None:
     if winreg is None:
         return
     try:
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{PROTOCOL}\shell\open\command")
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{PROTOCOL}\shell\open")
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{PROTOCOL}\shell")
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{PROTOCOL}\DefaultIcon")
-        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{PROTOCOL}")
+        for suffix in (r"\shell\open\command", r"\shell\open", r"\shell", r"\DefaultIcon", ""):
+            winreg.DeleteKey(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{PROTOCOL}{suffix}")
         log("protocol unregistered")
     except Exception as exc:
         log("unregister_protocol failed: %r" % exc)
@@ -149,22 +130,61 @@ def sha256_file(path: str) -> str:
     return digest.hexdigest()
 
 
-def read_state() -> dict:
+def machine_id() -> str:
+    """Mesmo HWID que o Crispy.exe calcula (MachineGuid ou serial do volume C:)."""
+    if winreg is not None:
+        try:
+            wow64 = getattr(winreg, "KEY_WOW64_64KEY", 0)
+            with winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE,
+                r"SOFTWARE\Microsoft\Cryptography",
+                0,
+                winreg.KEY_READ | wow64,
+            ) as key:
+                value, _kind = winreg.QueryValueEx(key, "MachineGuid")
+                if isinstance(value, str) and value.strip():
+                    return value.strip()
+        except Exception:
+            pass
     try:
-        with open(STATE_PATH, "r", encoding="utf-8") as handle:
+        serial = ctypes.c_uint32(0)
+        max_component = ctypes.c_uint32(0)
+        flags = ctypes.c_uint32(0)
+        volume_name = ctypes.create_unicode_buffer(261)
+        fs_name = ctypes.create_unicode_buffer(261)
+        ok = ctypes.windll.kernel32.GetVolumeInformationW(
+            "C:\\",
+            volume_name,
+            261,
+            ctypes.byref(serial),
+            ctypes.byref(max_component),
+            ctypes.byref(flags),
+            fs_name,
+            261,
+        )
+        if ok:
+            return "%08X" % serial.value
+    except Exception:
+        pass
+    return "unknown"
+
+
+def read_json(path: str) -> dict:
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
             data = json.load(handle)
             return data if isinstance(data, dict) else {}
     except Exception:
         return {}
 
 
-def write_state(state: dict) -> None:
+def write_json(path: str, data: dict) -> None:
     try:
-        os.makedirs(BASE_DIR, exist_ok=True)
-        with open(STATE_PATH, "w", encoding="utf-8") as handle:
-            json.dump(state, handle)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            json.dump(data, handle)
     except Exception as exc:
-        log("write_state failed: %r" % exc)
+        log("write_json failed (%s): %r" % (path, exc))
 
 
 def post_json(url: str, payload: dict) -> dict:
@@ -178,7 +198,8 @@ def post_json(url: str, payload: dict) -> dict:
     try:
         with urllib.request.urlopen(request, timeout=25) as response:
             body = response.read().decode("utf-8", "replace")
-            return json.loads(body)
+            parsed = json.loads(body)
+            return parsed if isinstance(parsed, dict) else {"ok": False, "message": "Resposta inválida."}
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", "replace")
         try:
@@ -187,55 +208,25 @@ def post_json(url: str, payload: dict) -> dict:
                 parsed = {}
         except Exception:
             parsed = {}
-        return {
-            "ok": False,
-            "status": exc.code,
-            "message": parsed.get("message") or f"Erro HTTP {exc.code}.",
-        }
-
-
-def panel_login(site: str, username: str, password: str) -> dict:
-    try:
-        return post_json(
-            f"{site}/api/public/panel/login",
-            {"username": username, "password": password},
-        )
+        parsed.setdefault("ok", False)
+        parsed.setdefault("status", exc.code)
+        parsed.setdefault("message", f"Erro HTTP {exc.code}.")
+        return parsed
     except Exception as exc:
-        log("panel login error: %r" % exc)
-        return {"ok": False, "message": "Não foi possível falar com o servidor do Crispy."}
-
-
-def fetch_panel_manifest(site: str, token: str | None) -> dict:
-    if not token:
-        raise SessionExpired("Sessão expirada. Entre novamente.")
-    try:
-        result = post_json(f"{site}/api/public/panel/manifest", {"token": token})
-    except Exception as exc:
-        log("panel manifest error: %r" % exc)
-        raise RuntimeError("Não foi possível falar com o servidor do Crispy R6.")
-    if not result.get("ok") and result.get("status") == 401:
-        raise SessionExpired(result.get("message") or "Sessão expirada. Entre novamente.")
-    return result
-
-
-def authorize(site: str, ticket: str) -> dict:
-    try:
-        return post_json(f"{site}/api/public/launcher/authorize", {"ticket": ticket})
-    except Exception as exc:
-        log("authorize error: %r" % exc)
-        return {"ok": False, "message": "Não foi possível falar com o servidor do Crispy."}
+        log("post_json error (%s): %r" % (url, exc))
+        return {"ok": False, "status": 0, "message": "Não foi possível falar com o servidor do Crispy."}
 
 
 def download_file(url: str, destination: str, expected_sha: str | None, on_progress) -> None:
     os.makedirs(os.path.dirname(destination), exist_ok=True)
-    partial = destination + ".part"
-    request = urllib.request.Request(url, headers={"User-Agent": "CrispyR6/1.0"})
+    partial_path = destination + ".part"
+    request = urllib.request.Request(url, headers={"User-Agent": f"CrispyLauncher/{APP_VERSION}"})
     with urllib.request.urlopen(request, timeout=60) as response:
         total = int(response.headers.get("Content-Length") or 0)
         digest = hashlib.sha256()
         done = 0
         last_report = 0.0
-        with open(partial, "wb") as handle:
+        with open(partial_path, "wb") as handle:
             while True:
                 chunk = response.read(1024 * 256)
                 if not chunk:
@@ -249,102 +240,19 @@ def download_file(url: str, destination: str, expected_sha: str | None, on_progr
                     last_report = now
     if expected_sha and digest.hexdigest().lower() != expected_sha.lower():
         try:
-            os.remove(partial)
+            os.remove(partial_path)
         except OSError:
             pass
         raise RuntimeError("Arquivo baixado não confere com o hash esperado.")
-    os.replace(partial, destination)
+    os.replace(partial_path, destination)
 
 
-def ensure_bypass(manifest: dict, on_progress) -> str:
-    os.makedirs(BIN_DIR, exist_ok=True)
-    expected = (manifest.get("bypassSha256") or "").strip().lower() or None
-    if os.path.exists(BYPASS_EXE):
-        if not expected or sha256_file(BYPASS_EXE).lower() == expected:
-            log("bypass up to date")
-            return BYPASS_EXE
-    on_progress("Baixando componente de bypass...", 0.0, 1.0)
-    download_file(
-        manifest["bypassUrl"],
-        BYPASS_EXE,
-        expected,
-        lambda done, total: on_progress(
-            "Baixando componente de bypass...",
-            0.0,
-            (done / total) if total else 0.0,
-        ),
-    )
-    log("bypass downloaded")
-    return BYPASS_EXE
-
-
-def find_game_exe(root: str) -> str | None:
+def find_r6_exe(root: str) -> str | None:
     for dirpath, _dirnames, filenames in os.walk(root):
         for filename in filenames:
             if filename.lower() == "rcsr6.exe":
                 return os.path.join(dirpath, filename)
     return None
-
-
-def ensure_package(manifest: dict, on_progress) -> str:
-    state = read_state()
-    package_key = "|".join(
-        [
-            str(manifest.get("packageVersion") or ""),
-            str(manifest.get("packageSha256") or ""),
-            str(manifest.get("packageUrl") or ""),
-        ]
-    )
-    installed_exe = state.get("gameExe") if isinstance(state.get("gameExe"), str) else None
-    if (
-        state.get("packageKey") == package_key
-        and installed_exe
-        and os.path.exists(installed_exe)
-    ):
-        log("package up to date")
-        return os.path.dirname(installed_exe)
-
-    os.makedirs(PKG_DIR, exist_ok=True)
-    expected = (manifest.get("packageSha256") or "").strip().lower() or None
-    need_download = True
-    if os.path.exists(PACKAGE_ZIP):
-        if not expected or sha256_file(PACKAGE_ZIP).lower() == expected:
-            need_download = False
-    if need_download:
-        on_progress("Baixando pacote do R6 (pode levar alguns minutos)...", 0.0, 1.0)
-        download_file(
-            manifest["packageUrl"],
-            PACKAGE_ZIP,
-            expected,
-            lambda done, total: on_progress(
-                "Baixando pacote do R6 (pode levar alguns minutos)...",
-                0.0,
-                (done / total) if total else 0.0,
-            ),
-        )
-        log("package downloaded")
-
-    on_progress("Extraindo pacote do R6...", 0.0, 0.0)
-    staging = GAME_DIR + ".new"
-    if os.path.isdir(staging):
-        shutil.rmtree(staging, ignore_errors=True)
-    os.makedirs(staging, exist_ok=True)
-    with zipfile.ZipFile(PACKAGE_ZIP, "r") as archive:
-        archive.extractall(staging)
-    exe_path = find_game_exe(staging)
-    if not exe_path:
-        raise RuntimeError("O pacote baixado não contém o RCSR6.exe.")
-    if os.path.isdir(GAME_DIR):
-        shutil.rmtree(GAME_DIR, ignore_errors=True)
-    os.replace(staging, GAME_DIR)
-    exe_path = find_game_exe(GAME_DIR)
-    if not exe_path:
-        raise RuntimeError("Falha ao preparar o pacote do R6.")
-    state["packageKey"] = package_key
-    state["gameExe"] = exe_path
-    write_state(state)
-    log("package installed at %s" % exe_path)
-    return os.path.dirname(exe_path)
 
 
 def run_bypass_elevated(bypass_exe: str, game_dir: str) -> None:
@@ -359,564 +267,520 @@ def run_bypass_elevated(bypass_exe: str, game_dir: str) -> None:
     log("bypass launched elevated (code=%s)" % code)
 
 
-def prepare_launch(manifest: dict, on_progress) -> None:
-    product = manifest.get("product")
-    log("preparing launch product=%s" % product)
-    if product != "r6":
-        raise RuntimeError("O servidor retornou um jogo que não é o R6 para esta conta.")
-    if not manifest.get("packageUrl") or not manifest.get("bypassUrl"):
-        raise RuntimeError("O servidor não retornou o manifesto de download do R6.")
-    bypass_exe = ensure_bypass(manifest, on_progress)
-    game_dir = ensure_package(manifest, on_progress)
-    on_progress("Iniciando bypass e R6...", 0.0, 1.0)
-    run_bypass_elevated(bypass_exe, game_dir)
-    on_progress("Pronto! O R6 está abrindo.", 1.0, 1.0)
-
-
-def run_ticket_launch(site: str, ticket: str, on_progress) -> None:
-    on_progress("Validando sua licença R6...", 0.0, 0.0)
-    result = authorize(site, ticket)
-    if not result.get("ok"):
-        raise RuntimeError(result.get("message") or "Licença inválida ou ticket expirado.")
-    manifest = result.get("manifest") or {}
-    log("authorized user=%s" % result.get("user"))
-    prepare_launch(manifest, on_progress)
-
-
-class ProgressWindow:
-    def __init__(self, master=None) -> None:
-        import tkinter as tk
-        from tkinter import ttk
-
-        self._tk = tk
-        if master is not None:
-            self.root = tk.Toplevel(master)
-            self.root.transient(master)
-        else:
-            self.root = tk.Tk()
-        self.root.title("Crispy R6")
-        self.root.geometry("460x170")
-        self.root.resizable(False, False)
-        self.root.configure(bg="#070b16")
-        self.root.attributes("-topmost", True)
-        self.title_var = tk.StringVar(value="Preparando o R6...")
-        self.label = tk.Label(
-            self.root,
-            textvariable=self.title_var,
-            bg="#070b16",
-            fg="#e8f1ff",
-            font=("Segoe UI", 11, "bold"),
-            wraplength=420,
-            justify="left",
-        )
-        self.label.pack(padx=20, pady=(22, 8), fill="x")
-        style = ttk.Style(self.root)
-        style.theme_use("clam")
-        style.configure(
-            "Crispy.Horizontal.TProgressbar",
-            troughcolor="#101a33",
-            background="#ff9f43",
-            bordercolor="#101a33",
-            lightcolor="#ff9f43",
-            darkcolor="#ff9f43",
-        )
-        self.bar = ttk.Progressbar(
-            self.root, style="Crispy.Horizontal.TProgressbar", mode="determinate", maximum=1000
-        )
-        self.bar.pack(padx=20, pady=(0, 10), fill="x")
-        self.note = tk.Label(
-            self.root,
-            text="O R6 abre automaticamente. Não feche esta janela antes de aparecer o jogo.",
-            bg="#070b16",
-            fg="#8ea0c4",
-            font=("Segoe UI", 8),
-        )
-        self.note.pack(padx=20, pady=(0, 12))
-
-    def set_progress(self, label: str, fraction: float) -> None:
-        self.title_var.set(label)
-        self.bar["value"] = max(0.0, min(1.0, fraction)) * 1000
-
-    def close(self) -> None:
-        try:
-            self.root.destroy()
-        except Exception:
-            pass
-
-
-def execute_with_progress(window: ProgressWindow, task, on_done=None, on_error=None) -> None:
-    events: queue.Queue = queue.Queue()
-
-    def worker() -> None:
-        try:
-            task(lambda label, _done, fraction: events.put(("progress", label, fraction)))
-            events.put(("done", None, None))
-        except Exception as error:
-            log("task failed: %s" % error)
-            events.put(("error", error, None))
-
-    def poll() -> None:
-        try:
-            while True:
-                kind, a, b = events.get_nowait()
-                if kind == "progress":
-                    window.set_progress(str(a), float(b))
-                elif kind == "done":
-                    window.set_progress("R6 iniciado. Bom jogo!", 1.0)
-                    window.root.after(1800, window.close)
-                    if on_done:
-                        on_done()
-                    return
-                elif kind == "error":
-                    window.close()
-                    if on_error:
-                        on_error(a)
-                    else:
-                        message_box(str(a), flags=MB_OK | MB_ICONERROR)
-                    return
-        except queue.Empty:
-            pass
-        window.root.after(80, poll)
-
-    threading.Thread(target=worker, daemon=True).start()
-    window.root.after(80, poll)
-
-
-def launch_ticket_with_ui(site: str, ticket: str) -> None:
-    try:
-        window = ProgressWindow()
-    except Exception as exc:
-        log("ui unavailable: %r" % exc)
-        try:
-            run_ticket_launch(site, ticket, lambda *_: None)
-        except Exception as error:
-            log("launch failed: %s" % error)
-            message_box(str(error), flags=MB_OK | MB_ICONERROR)
-            raise SystemExit(1)
+class _UiHandler(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):  # noqa: A002 - assinatura da stdlib
         return
-    execute_with_progress(
-        window,
-        lambda progress: run_ticket_launch(site, ticket, progress),
-    )
-    window.root.mainloop()
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
 
 
-def format_date(value: str | None) -> str:
-    if not value:
-        return "Sem prazo"
-    try:
-        parsed = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return parsed.strftime("%d/%m/%Y")
-    except Exception:
-        return value[:10]
-
-
-class PanelApp:
-    def __init__(self, site: str) -> None:
-        import tkinter as tk
-
-        self.tk = tk
+class LauncherBridge:
+    def __init__(self, site: str, pending_ticket: str | None = None) -> None:
         self.site = site
+        self.pending_ticket = pending_ticket
+        self._window = None
         self.token: str | None = None
         self.user: str | None = None
+        self.product: str | None = None
         self.license_expires: str | None = None
-        self.launching = False
-        self.username_var = None
-        self.password_var = None
-        self.login_button = None
-        self.login_error = None
+        self.unlocked_game: str | None = None
+        self.ticket_manifest: dict | None = None
+        self.ticket_user: str | None = None
+        self.ticket_expires: str | None = None
+        self.injecting = False
+        self._maximized = False
+        self._lock = threading.Lock()
 
-        self.root = tk.Tk()
-        self.root.title("Crispy R6")
-        self.root.geometry("560x640")
-        self.root.minsize(500, 600)
-        self.root.configure(bg=COLORS["bg"])
+    # ---------- sessao ----------
 
-        header = tk.Frame(self.root, bg=COLORS["bg"])
-        header.pack(fill="x", padx=26, pady=(20, 8))
-        tk.Label(
-            header,
-            text="Crispy",
-            font=("Segoe UI", 24, "bold"),
-            fg=COLORS["primary"],
-            bg=COLORS["bg"],
-        ).pack(side="left")
-        tk.Label(
-            header,
-            text="R6",
-            font=("Consolas", 10, "bold"),
-            fg=COLORS["orange_text"],
-            bg=COLORS["bg"],
-        ).pack(side="left", padx=(10, 0), pady=(10, 0))
-        self.user_area = tk.Frame(header, bg=COLORS["bg"])
-        self.user_area.pack(side="right")
+    def _account_payload(self) -> dict:
+        return {
+            "user": self.user,
+            "product": self.product,
+            "licenseExpiresAt": self.license_expires,
+            "unlockedGame": self.unlocked_game,
+        }
 
-        self.body = tk.Frame(self.root, bg=COLORS["bg"])
-        self.body.pack(fill="both", expand=True, padx=26, pady=(6, 22))
-        self.show_login()
-
-    def run(self) -> None:
-        self.root.mainloop()
-
-    def _clear_body(self) -> None:
-        for child in self.body.winfo_children():
-            child.destroy()
-
-    def _refresh_header(self) -> None:
-        tk = self.tk
-        for child in self.user_area.winfo_children():
-            child.destroy()
+    def _save_session(self) -> None:
         if not self.token:
             return
-        tk.Label(
-            self.user_area,
-            text=self.user or "",
-            font=("Segoe UI", 10, "bold"),
-            fg=COLORS["text"],
-            bg=COLORS["bg"],
-        ).pack(side="left", padx=(0, 12))
-        tk.Button(
-            self.user_area,
-            text="Sair",
-            command=self.logout,
-            font=("Segoe UI", 9, "bold"),
-            fg=COLORS["text"],
-            bg=COLORS["panel"],
-            activebackground=COLORS["panel_edge"],
-            activeforeground=COLORS["text"],
-            relief="flat",
-            bd=0,
-            highlightthickness=0,
-            padx=14,
-            pady=6,
-            cursor="hand2",
-        ).pack(side="left")
-
-    def _button(self, parent, text: str, command, state: str = "normal"):
-        active = state == "normal"
-        return self.tk.Button(
-            parent,
-            text=text,
-            command=command,
-            font=("Segoe UI", 11, "bold"),
-            fg=COLORS["text_on_primary"] if active else COLORS["muted"],
-            bg=COLORS["primary"] if active else COLORS["panel_edge"],
-            activebackground=COLORS["primary"],
-            activeforeground=COLORS["text_on_primary"],
-            disabledforeground=COLORS["muted"],
-            relief="flat",
-            bd=0,
-            highlightthickness=0,
-            padx=18,
-            pady=10,
-            cursor="hand2" if active else "arrow",
-            state=state,
+        write_json(
+            SESSION_PATH,
+            {
+                "token": self.token,
+                "user": self.user,
+                "product": self.product,
+                "licenseExpiresAt": self.license_expires,
+                "unlockedGame": self.unlocked_game,
+            },
         )
 
-    def _run_async(self, task, on_success, on_error) -> None:
-        result_queue: queue.Queue = queue.Queue()
-
-        def worker() -> None:
-            try:
-                result_queue.put((True, task()))
-            except Exception as error:
-                result_queue.put((False, str(error)))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-        def poll() -> None:
-            try:
-                ok, value = result_queue.get_nowait()
-            except queue.Empty:
-                self.root.after(60, poll)
-                return
-            if ok:
-                on_success(value)
-            else:
-                on_error(str(value))
-
-        self.root.after(60, poll)
-
-    def show_login(self, message: str | None = None) -> None:
-        tk = self.tk
-        self._clear_body()
-        self._refresh_header()
-        wrap = tk.Frame(self.body, bg=COLORS["bg"])
-        wrap.pack(expand=True)
-        card = tk.Frame(
-            wrap,
-            bg=COLORS["panel"],
-            highlightthickness=1,
-            highlightbackground=COLORS["panel_edge"],
-            padx=34,
-            pady=30,
-        )
-        card.pack()
-        tk.Label(
-            card,
-            text="Entrar no Crispy R6",
-            font=("Segoe UI", 20, "bold"),
-            fg=COLORS["text"],
-            bg=COLORS["panel"],
-        ).pack(anchor="w")
-        tk.Label(
-            card,
-            text="Use a mesma conta do site.",
-            font=("Segoe UI", 10),
-            fg=COLORS["muted"],
-            bg=COLORS["panel"],
-        ).pack(anchor="w", pady=(4, 20))
-
-        self.username_var = tk.StringVar()
-        self.password_var = tk.StringVar()
-        tk.Label(
-            card,
-            text="USUÁRIO",
-            font=("Consolas", 8, "bold"),
-            fg=COLORS["muted"],
-            bg=COLORS["panel"],
-        ).pack(anchor="w")
-        username_entry = tk.Entry(
-            card,
-            textvariable=self.username_var,
-            font=("Segoe UI", 12),
-            fg=COLORS["text"],
-            bg=COLORS["field"],
-            insertbackground=COLORS["text"],
-            relief="flat",
-            highlightthickness=1,
-            highlightbackground=COLORS["panel_edge"],
-            highlightcolor=COLORS["primary"],
-            width=34,
-        )
-        username_entry.pack(anchor="w", pady=(4, 14), ipady=7)
-        tk.Label(
-            card,
-            text="SENHA",
-            font=("Consolas", 8, "bold"),
-            fg=COLORS["muted"],
-            bg=COLORS["panel"],
-        ).pack(anchor="w")
-        password_entry = tk.Entry(
-            card,
-            textvariable=self.password_var,
-            font=("Segoe UI", 12),
-            fg=COLORS["text"],
-            bg=COLORS["field"],
-            insertbackground=COLORS["text"],
-            relief="flat",
-            highlightthickness=1,
-            highlightbackground=COLORS["panel_edge"],
-            highlightcolor=COLORS["primary"],
-            width=34,
-            show="•",
-        )
-        password_entry.pack(anchor="w", pady=(4, 12), ipady=7)
-        self.login_error = tk.Label(
-            card,
-            text=message or "",
-            font=("Segoe UI", 9),
-            fg=COLORS["danger"],
-            bg=COLORS["panel"],
-            wraplength=330,
-            justify="left",
-        )
-        self.login_error.pack(anchor="w", pady=(0, 12))
-        self.login_button = self._button(card, "Entrar", self.submit_login)
-        self.login_button.pack(fill="x")
-        tk.Label(
-            card,
-            text="Ainda não tem conta? Crie com uma key R6 em /criar-conta no site.",
-            font=("Segoe UI", 9),
-            fg=COLORS["muted"],
-            bg=COLORS["panel"],
-            wraplength=330,
-            justify="left",
-        ).pack(anchor="w", pady=(14, 0))
-
-        username_entry.focus_set()
-        username_entry.bind("<Return>", lambda _event: password_entry.focus_set())
-        password_entry.bind("<Return>", lambda _event: self.submit_login())
-
-    def submit_login(self) -> None:
-        username = self.username_var.get().strip()
-        password = self.password_var.get()
-        if not username or not password:
-            self.login_error.config(text="Informe usuário e senha.", fg=COLORS["danger"])
-            return
-        self.login_button.config(state="disabled")
-        self.login_error.config(text="Entrando...", fg=COLORS["muted"])
-
-        def done(result) -> None:
-            if not result.get("ok"):
-                self.login_button.config(state="normal")
-                self.login_error.config(
-                    text=result.get("message") or "Não foi possível entrar.",
-                    fg=COLORS["danger"],
-                )
-                return
-            if result.get("product") != "r6":
-                self.login_button.config(state="normal")
-                self.login_error.config(
-                    text="Esta conta é de CS2. O Crispy R6 precisa de uma conta criada com uma key R6.",
-                    fg=COLORS["danger"],
-                )
-                return
-            token = result.get("token")
-            if not token:
-                self.login_button.config(state="normal")
-                self.login_error.config(text="Resposta inválida do servidor.", fg=COLORS["danger"])
-                return
-            self.token = token
-            self.user = result.get("user")
-            self.license_expires = result.get("licenseExpiresAt")
-            self.show_r6_panel()
-
-        def failed(message: str) -> None:
-            self.login_button.config(state="normal")
-            self.login_error.config(text=message, fg=COLORS["danger"])
-
-        self._run_async(
-            lambda: panel_login(self.site, username, password),
-            done,
-            failed,
-        )
-
-    def logout(self, message: str | None = None) -> None:
+    def _clear_session(self) -> None:
         self.token = None
         self.user = None
+        self.product = None
         self.license_expires = None
-        self.show_login(message)
-
-    def show_r6_panel(self) -> None:
-        tk = self.tk
-        self._clear_body()
-        self._refresh_header()
-
-        card = tk.Frame(
-            self.body,
-            bg=COLORS["panel"],
-            highlightthickness=1,
-            highlightbackground=COLORS["panel_edge"],
-        )
-        card.pack(fill="both", expand=True)
-        cover = tk.Frame(card, bg=COLORS["cover"], height=110)
-        cover.pack(fill="x")
-        cover.pack_propagate(False)
-        tk.Label(
-            cover,
-            text=R6["short"],
-            font=("Segoe UI", 36, "bold"),
-            fg=COLORS["orange_text"],
-            bg=COLORS["cover"],
-        ).pack(side="left", padx=(20, 16))
-        meta = tk.Frame(cover, bg=COLORS["cover"])
-        meta.pack(side="left", fill="y", pady=22)
-        tk.Label(
-            meta,
-            text=R6["kicker"].upper(),
-            font=("Consolas", 9, "bold"),
-            fg=COLORS["orange_text"],
-            bg=COLORS["cover"],
-        ).pack(anchor="w")
-        tk.Label(
-            meta,
-            text=R6["name"],
-            font=("Segoe UI", 18, "bold"),
-            fg="#ffffff",
-            bg=COLORS["cover"],
-        ).pack(anchor="w", pady=(2, 0))
-
-        body = tk.Frame(card, bg=COLORS["panel"])
-        body.pack(fill="both", expand=True, padx=22, pady=18)
-        tk.Label(
-            body,
-            text="DESBLOQUEADO",
-            font=("Consolas", 9, "bold"),
-            fg=COLORS["orange_text"],
-            bg=COLORS["panel"],
-        ).pack(anchor="w")
-        tk.Label(
-            body,
-            text=R6["tagline"],
-            font=("Segoe UI", 11),
-            fg=COLORS["text"],
-            bg=COLORS["panel"],
-            wraplength=460,
-            justify="left",
-        ).pack(anchor="w", pady=(10, 12))
-        for feature in R6["features"]:
-            tk.Label(
-                body,
-                text="·  " + feature,
-                font=("Segoe UI", 11),
-                fg=COLORS["text"],
-                bg=COLORS["panel"],
-                anchor="w",
-            ).pack(anchor="w", pady=3)
-
-        info = tk.Frame(body, bg=COLORS["panel"])
-        info.pack(side="bottom", fill="x", pady=(18, 0))
-        tk.Label(
-            info,
-            text="Conta %s · Key R6 · Expira em %s"
-            % (self.user or "-", format_date(self.license_expires)),
-            font=("Segoe UI", 9),
-            fg=COLORS["muted"],
-            bg=COLORS["panel"],
-        ).pack(anchor="w", pady=(0, 12))
-        button = self._button(info, R6["cta"], self.launch_game)
-        button.pack(fill="x")
-
-    def launch_game(self) -> None:
-        if self.launching:
-            return
-        self.launching = True
-        token = self.token
-
-        def task(progress) -> None:
-            result = fetch_panel_manifest(self.site, token)
-            if not result.get("ok"):
-                raise RuntimeError(result.get("message") or "Sessão inválida. Entre novamente.")
-            prepare_launch(result.get("manifest") or {}, progress)
-
-        def done() -> None:
-            self.launching = False
-
-        def failed(error: Exception) -> None:
-            self.launching = False
-            if isinstance(error, SessionExpired):
-                self.logout(str(error))
-            else:
-                message_box(str(error), flags=MB_OK | MB_ICONERROR)
-
+        self.unlocked_game = None
+        self.ticket_manifest = None
+        self.ticket_user = None
+        self.ticket_expires = None
         try:
-            window = ProgressWindow(master=self.root)
-        except Exception as exc:
-            log("ui unavailable: %r" % exc)
-            self.launching = False
-            message_box(
-                "Não foi possível abrir a janela de progresso.",
-                flags=MB_OK | MB_ICONERROR,
+            if os.path.exists(SESSION_PATH):
+                os.remove(SESSION_PATH)
+        except OSError:
+            pass
+
+    def _set_token_account(self, result: dict) -> None:
+        self.token = result.get("token")
+        self.user = result.get("user")
+        self.product = result.get("product")
+        self.license_expires = result.get("licenseExpiresAt")
+        unlocked = result.get("unlockedGame")
+        if not unlocked:
+            unlocked = "r6" if self.product == "r6" else "cs2"
+        self.unlocked_game = unlocked
+        self._save_session()
+
+    def _authorize_ticket(self, ticket: str) -> dict | None:
+        result = post_json(f"{self.site}/api/public/launcher/authorize", {"ticket": ticket})
+        if not result.get("ok"):
+            return result
+        manifest = result.get("manifest") or {}
+        self.ticket_manifest = manifest if isinstance(manifest, dict) else None
+        self.ticket_user = result.get("user")
+        self.ticket_expires = result.get("expiresAt")
+        self.user = self.ticket_user
+        self.product = "r6"
+        self.license_expires = self.ticket_expires
+        self.unlocked_game = "r6"
+        self.token = None
+        log("ticket authorized user=%s" % self.ticket_user)
+        return result
+
+    def boot(self) -> dict:
+        info = {"site": self.site, "version": APP_VERSION}
+        if self.pending_ticket:
+            ticket = self.pending_ticket
+            self.pending_ticket = None
+            result = self._authorize_ticket(ticket)
+            if result and result.get("ok"):
+                return {**info, "ok": True, "account": self._account_payload()}
+            message = (result or {}).get("message") or "Ticket inválido ou expirado."
+            return {**info, "ok": False, "message": message}
+
+        saved = read_json(SESSION_PATH)
+        token = saved.get("token")
+        if isinstance(token, str) and token:
+            result = post_json(f"{self.site}/api/public/panel/account", {"token": token})
+            if result.get("ok"):
+                self.token = token
+                self.user = result.get("user")
+                self.product = result.get("product")
+                self.license_expires = result.get("licenseExpiresAt")
+                self.unlocked_game = result.get("unlockedGame") or (
+                    "r6" if self.product == "r6" else "cs2"
+                )
+                return {**info, "ok": True, "account": self._account_payload()}
+            status = result.get("status")
+            message = None
+            if status in (401, 403):
+                self._clear_session()
+                message = result.get("message") or "Sessão expirada. Entre novamente."
+            return {**info, "ok": False, "message": message}
+        return {**info, "ok": False}
+
+    def login(self, username: str, password: str) -> dict:
+        username = (username or "").strip()
+        password = password or ""
+        if not username or not password:
+            return {"ok": False, "message": "Informe usuário e senha."}
+        self._clear_session()
+        result = post_json(
+            f"{self.site}/api/public/panel/login",
+            {"username": username, "password": password},
+        )
+        if not result.get("ok"):
+            return {"ok": False, "message": result.get("message") or "Usuário ou senha inválidos."}
+        self._set_token_account(result)
+        return {"ok": True, "account": self._account_payload()}
+
+    def logout(self) -> dict:
+        self._clear_session()
+        return {"ok": True}
+
+    def check_game(self, game: str) -> dict:
+        game = (game or "").strip().lower()
+        if self.token:
+            result = post_json(
+                f"{self.site}/api/public/panel/check", {"token": self.token, "game": game}
             )
+            if result.get("ok"):
+                if "licenseExpiresAt" in result:
+                    self.license_expires = result.get("licenseExpiresAt")
+                return result
+            status = result.get("status")
+            message = result.get("message") or "Não foi possível verificar a key."
+            if status in (401, 403):
+                self._clear_session()
+                return {"ok": False, "sessionExpired": True, "message": message}
+            return {"ok": False, "message": message}
+        if self.ticket_manifest is not None:
+            allowed = game == "r6"
+            return {
+                "ok": True,
+                "allowed": allowed,
+                "game": game,
+                "user": self.user,
+                "product": "r6",
+                "licenseExpiresAt": self.license_expires,
+                **(
+                    {}
+                    if allowed
+                    else {"message": "Bloqueado: sua conta não tem key ativa para este jogo."}
+                ),
+            }
+        return {"ok": False, "sessionExpired": True, "message": "Sessão expirada. Entre novamente."}
+
+    # ---------- inject ----------
+
+    def _emit(self, **payload) -> None:
+        if self._window is None:
             return
-        execute_with_progress(window, task, done, failed)
+        try:
+            script = "window.CrispyUI && window.CrispyUI.onInjectEvent(%s);" % json.dumps(payload)
+            self._window.evaluate_js(script)
+        except Exception as exc:
+            log("emit failed: %r" % exc)
+
+    def _emit_progress(self, label: str, fraction: float) -> None:
+        self._emit(type="progress", label=label, fraction=max(0.0, min(1.0, fraction)))
+
+    def inject(self, game: str) -> dict:
+        game = (game or "").strip().lower()
+        if game not in GAME_PRODUCTS:
+            return {"ok": False, "message": "Este jogo ainda não tem injeção disponível."}
+        if not self.token and self.ticket_manifest is None:
+            return {"ok": False, "sessionExpired": True, "message": "Sessão expirada. Entre novamente."}
+        if GAME_PRODUCTS[game] != self.product:
+            return {
+                "ok": False,
+                "message": "Bloqueado: sua conta não tem key ativa para este jogo.",
+            }
+        with self._lock:
+            if self.injecting:
+                return {"ok": False, "message": "Uma injeção já está em andamento."}
+            self.injecting = True
+        threading.Thread(target=self._inject_worker, args=(game,), daemon=True).start()
+        return {"ok": True}
+
+    def _fetch_manifest(self, game: str) -> dict:
+        if game == "r6" and self.ticket_manifest is not None:
+            return self.ticket_manifest
+        result = post_json(
+            f"{self.site}/api/public/panel/manifest", {"token": self.token, "game": game}
+        )
+        if not result.get("ok"):
+            message = result.get("message") or "Não foi possível validar sua key."
+            error = RuntimeError(message)
+            status = result.get("status")
+            if status in (401, 403):
+                error.session_expired = status == 401  # type: ignore[attr-defined]
+            raise error
+        manifest = result.get("manifest")
+        if not isinstance(manifest, dict):
+            raise RuntimeError("O servidor não retornou o manifesto de download.")
+        return manifest
+
+    def _inject_worker(self, game: str) -> None:
+        try:
+            self._emit_progress("Verificando licença no site...", 0.02)
+            manifest = self._fetch_manifest(game)
+            if game == "cs2":
+                self._inject_cs2(manifest)
+            else:
+                self._inject_r6(manifest)
+        except Exception as error:  # noqa: BLE001 - reportado para a UI
+            log("inject failed game=%s: %r" % (game, error))
+            session_expired = bool(getattr(error, "session_expired", False))
+            if session_expired:
+                self._clear_session()
+            self._emit(
+                type="error",
+                message=str(error),
+                sessionExpired=session_expired,
+            )
+        finally:
+            with self._lock:
+                self.injecting = False
+
+    def _manifest_changed_check(self, expected_sha: str | None, path: str) -> bool:
+        if not os.path.exists(path):
+            return False
+        if not expected_sha:
+            return True
+        try:
+            return sha256_file(path).lower() == expected_sha.lower()
+        except OSError:
+            return False
+
+    def _request_cs2_session_token(self) -> str:
+        if not self.token:
+            error = RuntimeError("Sessão expirada. Entre novamente.")
+            error.session_expired = True  # type: ignore[attr-defined]
+            raise error
+        result = post_json(
+            f"{self.site}/api/public/panel/session",
+            {"token": self.token, "hwid": machine_id()},
+        )
+        if not result.get("ok"):
+            message = result.get("message") or "Não foi possível autorizar a injeção do CS2."
+            error = RuntimeError(message)
+            if result.get("status") == 401:
+                error.session_expired = True  # type: ignore[attr-defined]
+            raise error
+        session_token = (result.get("token") or "").strip()
+        if not session_token:
+            raise RuntimeError("O servidor não devolveu o token de injeção do CS2.")
+        return session_token
+
+    def _inject_cs2(self, manifest: dict) -> None:
+        if manifest.get("product") != "cs2" and "cheatUrl" not in manifest:
+            raise RuntimeError("O servidor retornou um manifesto inválido para o CS2.")
+        url = manifest.get("cheatUrl")
+        if not url:
+            raise RuntimeError("O servidor não retornou o download do CS2.")
+        expected = (manifest.get("cheatSha256") or "").strip().lower() or None
+        if not self._manifest_changed_check(expected, CS2_EXE):
+            self._emit_progress("Baixando Crispy...", 0.1)
+            download_file(
+                url,
+                CS2_EXE,
+                expected,
+                lambda done, total: self._emit_progress(
+                    "Baixando Crispy...",
+                    0.1 + 0.75 * ((done / total) if total else 0.0),
+                ),
+            )
+            log("cs2 cheat downloaded")
+        else:
+            log("cs2 cheat up to date")
+        self._emit_progress("Autorizando injeção...", 0.9)
+        session_token = self._request_cs2_session_token()
+        self._emit_progress("Injetando no CS2...", 0.96)
+        env = os.environ.copy()
+        env["CRISPY_SESSION_TOKEN"] = session_token
+        flags = CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
+        subprocess.Popen([CS2_EXE], cwd=CS2_DIR, env=env, close_fds=True, creationflags=flags)
+        log("cs2 launched with launcher session token")
+        self._emit_progress("Pronto!", 1.0)
+        self._emit(type="done", message="Crispy injetado no CS2. Bom jogo!")
+
+    def _ensure_r6_bypass(self, manifest: dict) -> str:
+        os.makedirs(R6_BIN_DIR, exist_ok=True)
+        expected = (manifest.get("bypassSha256") or "").strip().lower() or None
+        if not self._manifest_changed_check(expected, R6_BYPASS_EXE):
+            url = manifest.get("bypassUrl")
+            if not url:
+                raise RuntimeError("O servidor não retornou o bypass do R6.")
+            self._emit_progress("Baixando componente de bypass...", 0.05)
+            download_file(
+                url,
+                R6_BYPASS_EXE,
+                expected,
+                lambda done, total: self._emit_progress(
+                    "Baixando componente de bypass...",
+                    0.05 + 0.1 * ((done / total) if total else 0.0),
+                ),
+            )
+            log("r6 bypass downloaded")
+        else:
+            log("r6 bypass up to date")
+        return R6_BYPASS_EXE
+
+    def _ensure_r6_package(self, manifest: dict) -> str:
+        state = read_json(R6_STATE_PATH)
+        package_key = "|".join(
+            [
+                str(manifest.get("packageVersion") or ""),
+                str(manifest.get("packageSha256") or ""),
+                str(manifest.get("packageUrl") or ""),
+            ]
+        )
+        installed_exe = state.get("gameExe") if isinstance(state.get("gameExe"), str) else None
+        if (
+            state.get("packageKey") == package_key
+            and installed_exe
+            and os.path.exists(installed_exe)
+        ):
+            log("r6 package up to date")
+            return os.path.dirname(installed_exe)
+
+        expected = (manifest.get("packageSha256") or "").strip().lower() or None
+        need_download = not self._manifest_changed_check(expected, R6_PACKAGE_ZIP)
+        if need_download:
+            url = manifest.get("packageUrl")
+            if not url:
+                raise RuntimeError("O servidor não retornou o pacote do R6.")
+            self._emit_progress("Baixando pacote do R6 (pode levar alguns minutos)...", 0.16)
+            download_file(
+                url,
+                R6_PACKAGE_ZIP,
+                expected,
+                lambda done, total: self._emit_progress(
+                    "Baixando pacote do R6 (pode levar alguns minutos)...",
+                    0.16 + 0.68 * ((done / total) if total else 0.0),
+                ),
+            )
+            log("r6 package downloaded")
+
+        self._emit_progress("Extraindo pacote do R6...", 0.86)
+        staging = R6_GAME_DIR + ".new"
+        if os.path.isdir(staging):
+            shutil.rmtree(staging, ignore_errors=True)
+        os.makedirs(staging, exist_ok=True)
+        with zipfile.ZipFile(R6_PACKAGE_ZIP, "r") as archive:
+            archive.extractall(staging)
+        exe_path = find_r6_exe(staging)
+        if not exe_path:
+            raise RuntimeError("O pacote baixado não contém o RCSR6.exe.")
+        if os.path.isdir(R6_GAME_DIR):
+            shutil.rmtree(R6_GAME_DIR, ignore_errors=True)
+        os.replace(staging, R6_GAME_DIR)
+        exe_path = find_r6_exe(R6_GAME_DIR)
+        if not exe_path:
+            raise RuntimeError("Falha ao preparar o pacote do R6.")
+        state["packageKey"] = package_key
+        state["gameExe"] = exe_path
+        write_json(R6_STATE_PATH, state)
+        log("r6 package installed at %s" % exe_path)
+        return os.path.dirname(exe_path)
+
+    def _inject_r6(self, manifest: dict) -> None:
+        if manifest.get("product") not in (None, "r6"):
+            raise RuntimeError("O servidor retornou um jogo que não é o R6 para esta conta.")
+        if not manifest.get("packageUrl") or not manifest.get("bypassUrl"):
+            raise RuntimeError("O servidor não retornou o manifesto de download do R6.")
+        bypass_exe = self._ensure_r6_bypass(manifest)
+        game_dir = self._ensure_r6_package(manifest)
+        self._emit_progress("Iniciando bypass e R6...", 0.94)
+        run_bypass_elevated(bypass_exe, game_dir)
+        self._emit_progress("Pronto!", 1.0)
+        self._emit(type="done", message="R6 iniciado. Bom jogo!")
+
+    # ---------- extras ----------
+
+    def open_site(self, path: str = "/") -> dict:
+        if not isinstance(path, str) or not path.startswith("/"):
+            path = "/" + str(path)
+        webbrowser.open(self.site + path)
+        return {"ok": True}
+
+    def open_downloads_folder(self) -> dict:
+        try:
+            os.makedirs(BASE_DIR, exist_ok=True)
+            os.startfile(BASE_DIR)  # type: ignore[attr-defined]
+        except Exception as exc:
+            log("open_downloads_folder failed: %r" % exc)
+            return {"ok": False}
+        return {"ok": True}
+
+    def window_minimize(self) -> dict:
+        try:
+            if self._window is not None:
+                self._window.minimize()
+        except Exception as exc:
+            log("minimize failed: %r" % exc)
+        return {"ok": True}
+
+    def window_maximize(self) -> dict:
+        try:
+            if self._window is not None:
+                if self._maximized:
+                    self._window.restore()
+                else:
+                    self._window.maximize()
+                self._maximized = not self._maximized
+        except Exception as exc:
+            log("maximize failed: %r" % exc)
+        return {"ok": True}
+
+    def window_close(self) -> dict:
+        try:
+            if self._window is not None:
+                self._window.destroy()
+        except Exception as exc:
+            log("close failed: %r" % exc)
+        return {"ok": True}
+
+
+def start_ui_server(directory: str) -> tuple[ThreadingHTTPServer, int]:
+    handler = partial(_UiHandler, directory=directory)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, port
+
+
+def centered_geometry(width: int, height: int) -> tuple[int, int]:
+    try:
+        user32 = ctypes.windll.user32
+        screen_w = user32.GetSystemMetrics(0)
+        screen_h = user32.GetSystemMetrics(1)
+        return max(0, (screen_w - width) // 2), max(0, (screen_h - height - 40) // 2)
+    except Exception:
+        return 0, 0
 
 
 def main(argv: list[str]) -> int:
-    register_protocol()
     if "--unregister" in argv:
         unregister_protocol()
         return 0
+    register_protocol()
 
     ticket, site = parse_launch_args(argv)
-    if ticket:
-        log("launch requested site=%s" % site)
-        launch_ticket_with_ui(site, ticket)
-        return 0
+    directory = ui_dir()
+    log("starting ui_dir=%s site=%s ticket=%s" % (directory, site, bool(ticket)))
+    if not os.path.isdir(directory):
+        log("ui directory missing: %s" % directory)
+        return 1
 
-    app = PanelApp(site)
-    app.run()
+    server, port = start_ui_server(directory)
+    bridge = LauncherBridge(site=site, pending_ticket=ticket)
+    width, height = 1440, 810
+    x, y = centered_geometry(width, height)
+    url = f"http://127.0.0.1:{port}/index.html"
+    window = webview.create_window(
+        APP_TITLE,
+        url=url,
+        js_api=bridge,
+        width=width,
+        height=height,
+        x=x,
+        y=y,
+        min_size=(1024, 576),
+        frameless=True,
+        easy_drag=False,
+        shadow=True,
+        background_color="#05080f",
+        text_select=False,
+    )
+    bridge._window = window
+
+    def _fit_window_to_size():
+        # O pywebview 6.2 dimensiona o Form antes de aplicar FormBorderStyle=None, encolhendo a
+        # janela (1440x810 vira ~1424x771). Corrige para a area util ficar 16:9 sem distorcao.
+        try:
+            window.resize(width, height)
+        except Exception as exc:  # noqa: BLE001 - ajuste cosmetico
+            log("window resize failed: %r" % exc)
+
+    window.events.loaded += _fit_window_to_size
+    try:
+        webview.start(gui="edgechromium", debug=False)
+    finally:
+        server.shutdown()
     return 0
 
 

@@ -135,8 +135,11 @@ button {
 
 .brand-mark {
   width: 42px;
-  height: 38px;
-  filter: drop-shadow(0 0 12px rgba(8, 123, 255, 0.55));
+  height: 42px;
+  flex: none;
+  border-radius: 30%;
+  object-fit: cover;
+  filter: drop-shadow(0 0 12px rgba(8, 123, 255, 0.45));
 }
 
 .brand-text {
@@ -146,9 +149,9 @@ button {
 }
 
 .brand-name {
-  font-size: 27px;
+  font-size: 25px;
   font-weight: 800;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   color: #ffffff;
 }
 

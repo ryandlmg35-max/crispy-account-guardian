@@ -1,11 +1,12 @@
 # language: PowerShell 7+, file: launcher/build.ps1, target: Windows 10/11 x64
-# Compila CrispyR6.exe (painel R6) e CrispyR6Bypass.exe com PyInstaller (onefile, sem console)
-# e copia os executaveis para public\downloads (ou para a pasta indicada em -OutDir).
+# Compila CrispyLauncher.exe (launcher unificado), CrispyR6.exe (painel legado) e
+# CrispyR6Bypass.exe com PyInstaller (onefile, sem console) e copia os executaveis
+# para public\downloads (ou para a pasta indicada em -OutDir).
 param(
   [string]$OutDir = (Join-Path (Split-Path -Parent $PSScriptRoot) "public\downloads"),
   [switch]$NoInstall,
   [switch]$SkipLauncher,
-  [switch]$SkipVoid,
+  [switch]$SkipCrispy,
   [switch]$SkipBypass
 )
 
@@ -68,22 +69,22 @@ if (-not $SkipLauncher) {
     "--specpath", $work,
     "--hidden-import", "tkinter",
     "--hidden-import", "tkinter.ttk",
-    (Join-Path $here "crispy_launcher.py")
+    (Join-Path $here "crispy_r6_panel.py")
   )
   Invoke-Python $launcherArgs
   Copy-Item -Force (Join-Path $dist "CrispyR6.exe") (Join-Path $OutDir "CrispyR6.exe")
 }
 
-if (-not $SkipVoid) {
-  Write-Host "==> Compilando VoidLauncher.exe (launcher unificado VOID CHEATS)"
+if (-not $SkipCrispy) {
+  Write-Host "==> Compilando CrispyLauncher.exe (launcher unificado CRISPY)"
   $uiDir = Join-Path $here "ui"
-  $voidArgs = @(
+  $crispyArgs = @(
     "-m", "PyInstaller",
     "--noconfirm", "--clean",
     "--onefile", "--noconsole",
-    "--name", "VoidLauncher",
+    "--name", "CrispyLauncher",
     "--distpath", $dist,
-    "--workpath", (Join-Path $work "void"),
+    "--workpath", (Join-Path $work "crispy"),
     "--specpath", $work,
     "--add-data", "$uiDir;ui",
     "--hidden-import", "webview.platforms.edgechromium",
@@ -91,16 +92,16 @@ if (-not $SkipVoid) {
     "--collect-all", "webview",
     "--collect-all", "pythonnet",
     "--collect-all", "clr_loader",
-    (Join-Path $here "void_launcher.py")
+    (Join-Path $here "crispy_launcher.py")
   )
-  Invoke-Python $voidArgs
-  Copy-Item -Force (Join-Path $dist "VoidLauncher.exe") (Join-Path $OutDir "VoidLauncher.exe")
+  Invoke-Python $crispyArgs
+  Copy-Item -Force (Join-Path $dist "CrispyLauncher.exe") (Join-Path $OutDir "CrispyLauncher.exe")
 }
 
 Write-Host ""
 Write-Host "Build concluido. Arquivos em $OutDir"
 Get-ChildItem -Path $OutDir -Filter "*.exe" |
-  Where-Object { $_.Name -in @("Crispy.exe", "CrispyR6.exe", "CrispyR6Bypass.exe", "VoidLauncher.exe") } |
+  Where-Object { $_.Name -in @("Crispy.exe", "CrispyLauncher.exe", "CrispyR6.exe", "CrispyR6Bypass.exe") } |
   ForEach-Object {
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower()
     [PSCustomObject]@{
