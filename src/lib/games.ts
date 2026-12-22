@@ -17,7 +17,7 @@ export const LAUNCHER_DOWNLOAD = {
   href: "/downloads/CrispyLauncher.exe",
   version: "1.0",
   sizeLabel: "21,9 MB",
-  sha256: "d8df7994f52206ac2d2cc3e2ee7d69a407faee248c65533b93bd2d2916b8b682",
+  sha256: "1b22bc3400eff003e22928d6869ecb00495e784efe1c7dc8a17f164881c24775",
   updatedAt: "2026-12-22",
 };
 

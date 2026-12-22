@@ -58,6 +58,8 @@ FORTNITE_CERT = os.path.join(FORTNITE_DIR, "fortnite-test.cer")
 FORTNITE_DLL = os.path.join(FORTNITE_DIR, "fortnite-usermode.dll")
 FORTNITE_OFFSETS = os.path.join(FORTNITE_DIR, "offsets.ini")
 FORTNITE_LOADER = os.path.join(FORTNITE_DIR, "fortnite-loader.exe")
+FORTNITE_HOST = os.path.join(FORTNITE_DIR, "fortnite-host.exe")
+FORTNITE_HOST_NAME = "fortnite-host.exe"
 FORTNITE_SCRIPT = os.path.join(FORTNITE_DIR, "prepare_driver.ps1")
 FORTNITE_DRIVER_LOG = os.path.join(FORTNITE_DIR, "driver-install.log")
 FORTNITE_SERVICE = "CrispyFortnite"
@@ -942,8 +944,12 @@ class LauncherBridge:
             "Baixando offsets do Fortnite...",
         )
         self._ensure_fortnite_file(
-            manifest, "loaderUrl", "loaderSha256", FORTNITE_LOADER, 0.37, 0.47,
+            manifest, "loaderUrl", "loaderSha256", FORTNITE_LOADER, 0.37, 0.42,
             "Baixando loader do Fortnite...",
+        )
+        self._ensure_fortnite_file(
+            manifest, "hostUrl", "hostSha256", FORTNITE_HOST, 0.42, 0.47,
+            "Baixando host do overlay...",
         )
 
     def _run_fortnite_driver_script(self, action: str) -> int:
@@ -995,8 +1001,17 @@ class LauncherBridge:
         self._prepare_fortnite_driver()
         self._emit_progress("Injetando cheat no Fortnite...", 0.9)
         try:
+            subprocess.run(
+                ["taskkill", "/F", "/IM", FORTNITE_HOST_NAME],
+                capture_output=True,
+                timeout=10,
+                creationflags=CREATE_NO_WINDOW,
+            )
+        except Exception as exc:
+            log("fortnite host cleanup failed: %r" % exc)
+        try:
             completed = subprocess.run(
-                [FORTNITE_LOADER, FORTNITE_DLL, "notepad.exe"],
+                [FORTNITE_LOADER, FORTNITE_DLL, FORTNITE_HOST],
                 cwd=FORTNITE_DIR,
                 capture_output=True,
                 text=True,

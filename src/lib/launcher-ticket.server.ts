@@ -38,7 +38,10 @@ const DEFAULT_FORTNITE_OFFSETS_SHA256 =
   "af5dfec9251a79eb50d212d5925c1a663272439ab60e5358a2c9d26463e39795";
 const DEFAULT_FORTNITE_LOADER_URL = "/downloads/fortnite/fortnite-loader.exe";
 const DEFAULT_FORTNITE_LOADER_SHA256 =
-  "dc8bb7dc24451bbeb4328608448c0fdacaaed712f888a46cd877c08277eece0a";
+  "c97fe1a3538d630bc9385b920b4af92766fc88b4c6a9a72ad4854af52ad6b661";
+const DEFAULT_FORTNITE_HOST_URL = "/downloads/fortnite/fortnite-host.exe";
+const DEFAULT_FORTNITE_HOST_SHA256 =
+  "3d902259a2bb5c7d8991bc2acb4b7cea70bad44f7a3ef9c4d1a7aab4f6f975c9";
 const DEFAULT_FORTNITE_PACKAGE_VERSION = "1.0";
 
 export type LaunchTicketPayload = {
@@ -79,6 +82,8 @@ export type FortnitePanelManifest = {
   offsetsSha256: string | null;
   loaderUrl: string;
   loaderSha256: string | null;
+  hostUrl: string;
+  hostSha256: string | null;
   packageVersion: string;
 };
 
@@ -322,6 +327,9 @@ export function buildFortniteManifest(requestUrl: string): FortnitePanelManifest
     ),
     loaderSha256:
       process.env["FORTNITE_LOADER_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_LOADER_SHA256,
+    hostUrl: absoluteUrl(process.env["FORTNITE_HOST_URL"] ?? DEFAULT_FORTNITE_HOST_URL, origin),
+    hostSha256:
+      process.env["FORTNITE_HOST_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_HOST_SHA256,
     packageVersion:
       process.env["FORTNITE_PACKAGE_VERSION"]?.trim() || DEFAULT_FORTNITE_PACKAGE_VERSION,
   };
