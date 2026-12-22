@@ -54,15 +54,16 @@ R6_STATE_PATH = os.path.join(R6_DIR, "state.json")
 
 FORTNITE_DIR = os.path.join(BASE_DIR, "fortnite")
 FORTNITE_DRIVER = os.path.join(FORTNITE_DIR, "fortnite-driver.sys")
-FORTNITE_CERT = os.path.join(FORTNITE_DIR, "fortnite-test.cer")
+FORTNITE_KDU = os.path.join(FORTNITE_DIR, "KDU.exe")
+FORTNITE_KDU_DLL = os.path.join(FORTNITE_DIR, "drv64.dll")
 FORTNITE_DLL = os.path.join(FORTNITE_DIR, "fortnite-usermode.dll")
 FORTNITE_OFFSETS = os.path.join(FORTNITE_DIR, "offsets.ini")
 FORTNITE_LOADER = os.path.join(FORTNITE_DIR, "fortnite-loader.exe")
 FORTNITE_HOST = os.path.join(FORTNITE_DIR, "fortnite-host.exe")
 FORTNITE_HOST_NAME = "fortnite-host.exe"
 FORTNITE_SCRIPT = os.path.join(FORTNITE_DIR, "prepare_driver.ps1")
-FORTNITE_DRIVER_LOG = os.path.join(FORTNITE_DIR, "driver-install.log")
-FORTNITE_SERVICE = "CrispyFortnite"
+FORTNITE_DRIVER_LOG = os.path.join(FORTNITE_DIR, "driver-map.log")
+FORTNITE_KDU_PROVIDER = "0"
 FORTNITE_DEVICE = r"\\.\{9D34BA10-62B3-42A4-9383-89C3721AE019}"
 FORTNITE_GAME_EXE = "FortniteClient-Win64-Shipping.exe"
 
@@ -70,16 +71,17 @@ CREATE_NEW_PROCESS_GROUP = 0x00000200
 DETACHED_PROCESS = 0x00000008
 CREATE_NO_WINDOW = 0x08000000
 
-CODEINTEGRITY_OPTION_TESTSIGN = 0x00000002
+CODEINTEGRITY_OPTION_HVCI = 0x00000400
 SYSTEM_CODE_INTEGRITY_INFORMATION = 103
+HVCI_REG_PATH = r"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
 
-# Executado elevado (UAC) pelo launcher: habilita o modo de teste ou instala o certificado
-# de teste + servico kernel do driver do Fortnite. Mantido em ASCII puro (PowerShell 5).
+# Executado elevado (UAC) pelo launcher: desativa o Isolamento do nucleo (HVCI) no
+# registro ou mapeia o driver do Fortnite com o KDU. Mantido em ASCII puro (PowerShell 5).
 FORTNITE_DRIVER_SCRIPT = r'''param(
-  [Parameter(Mandatory=$true)][ValidateSet("enable","install")][string]$Action,
+  [Parameter(Mandatory=$true)][ValidateSet("disable-hvci","map")][string]$Action,
+  [string]$Kdu = "",
   [string]$Driver = "",
-  [string]$Cert = "",
-  [string]$Service = "CrispyFortnite",
+  [string]$Provider = "0",
   [string]$Log = ""
 )
 $ErrorActionPreference = "Stop"
@@ -90,47 +92,23 @@ function Write-Log([string]$Message) {
 }
 try {
   Write-Log "action=$Action"
-  if ($Action -eq "enable") {
-    $current = & bcdedit.exe /enum "{current}" 2>&1 | Out-String
-    if ($current -match "testsigning\s+Yes") {
-      Write-Log "testsigning already in BCD"
-      exit 0
+  if ($Action -eq "disable-hvci") {
+    $path = "HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity"
+    if (Test-Path -LiteralPath $path) {
+      $locked = (Get-ItemProperty -LiteralPath $path -Name "Locked" -ErrorAction SilentlyContinue).Locked
+      if ($locked -eq 1) { Write-Log "hvci locked by policy"; exit 8 }
+    } else {
+      New-Item -Path $path -Force | Out-Null
     }
-    $result = & bcdedit.exe /set testsigning on 2>&1 | Out-String
-    Write-Log ("bcdedit: " + $result.Trim())
-    if ($LASTEXITCODE -ne 0) { exit 2 }
-    exit 10
+    New-ItemProperty -LiteralPath $path -Name "Enabled" -PropertyType DWord -Value 0 -Force | Out-Null
+    Write-Log "hvci registry set to 0"
+    exit 0
   }
+  if (-not (Test-Path -LiteralPath $Kdu)) { Write-Log "kdu missing: $Kdu"; exit 3 }
   if (-not (Test-Path -LiteralPath $Driver)) { Write-Log "driver missing: $Driver"; exit 3 }
-  if (-not (Test-Path -LiteralPath $Cert)) { Write-Log "cert missing: $Cert"; exit 4 }
-  foreach ($store in @("Root", "TrustedPublisher")) {
-    $out = & certutil.exe -addstore -f $store $Cert 2>&1 | Out-String
-    Write-Log ("certutil " + $store + ": " + $out.Trim())
-    if ($LASTEXITCODE -ne 0) { exit 5 }
-  }
-  $target = Join-Path $env:SystemRoot ("System32\drivers\" + $Service + ".sys")
-  Copy-Item -LiteralPath $Driver -Destination $target -Force
-  Write-Log "copied driver to $target"
-  $query = & sc.exe query $Service 2>&1 | Out-String
-  $queryCode = $LASTEXITCODE
-  if ($queryCode -ne 0) {
-    $create = & sc.exe create $Service type= kernel start= demand binPath= $target 2>&1 | Out-String
-    Write-Log ("sc create: " + $create.Trim())
-    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1073) { exit 6 }
-  } else {
-    $config = & sc.exe config $Service start= demand binPath= $target 2>&1 | Out-String
-    Write-Log ("sc config: " + $config.Trim())
-    & sc.exe stop $Service 2>&1 | Out-Null
-    Start-Sleep -Milliseconds 500
-  }
-  $start = & sc.exe start $Service 2>&1 | Out-String
-  Write-Log ("sc start: " + $start.Trim())
-  if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1056) {
-    $state = & sc.exe query $Service 2>&1 | Out-String
-    Write-Log ("sc query: " + $state.Trim())
-    exit 7
-  }
-  Write-Log "driver service started"
+  $out = & $Kdu -prv $Provider -map $Driver 2>&1 | Out-String
+  Write-Log ("kdu output: " + $out.Trim())
+  if ($LASTEXITCODE -ne 0) { Write-Log ("kdu exit: " + $LASTEXITCODE); exit 4 }
   exit 0
 } catch {
   Write-Log ("error: " + $_.Exception.Message)
@@ -166,8 +144,8 @@ def fortnite_driver_loaded() -> bool:
         return False
 
 
-def testsigning_active() -> bool:
-    """Le o estado ativo do modo de teste do kernel (CODEINTEGRITY_OPTION_TESTSIGN)."""
+def hvci_active() -> bool:
+    """Le o estado ativo do Isolamento do nucleo (CODEINTEGRITY_OPTION_HVCI_KMCI_ENABLED)."""
     try:
         class SystemCodeIntegrityInformation(ctypes.Structure):
             _fields_ = [("Length", wintypes.ULONG), ("CodeIntegrityOptions", wintypes.ULONG)]
@@ -189,9 +167,24 @@ def testsigning_active() -> bool:
             ctypes.sizeof(info),
             ctypes.byref(returned),
         )
-        return status == 0 and bool(info.CodeIntegrityOptions & CODEINTEGRITY_OPTION_TESTSIGN)
+        return status == 0 and bool(info.CodeIntegrityOptions & CODEINTEGRITY_OPTION_HVCI)
     except Exception as exc:
-        log("testsigning_active failed: %r" % exc)
+        log("hvci_active failed: %r" % exc)
+        return False
+
+
+def hvci_disable_pending() -> bool:
+    """True quando o registro ja esta com HVCI Enabled=0 (esperando reinicio)."""
+    if winreg is None:
+        return False
+    try:
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, HVCI_REG_PATH) as key:
+            value, _kind = winreg.QueryValueEx(key, "Enabled")
+        return int(value) == 0
+    except OSError:
+        return False
+    except Exception as exc:
+        log("hvci_disable_pending failed: %r" % exc)
         return False
 
 
@@ -932,11 +925,15 @@ class LauncherBridge:
             "Baixando driver do Fortnite...",
         )
         self._ensure_fortnite_file(
-            manifest, "certUrl", "certSha256", FORTNITE_CERT, 0.05, 0.06,
-            "Baixando certificado do driver...",
+            manifest, "kduUrl", "kduSha256", FORTNITE_KDU, 0.05, 0.06,
+            "Baixando mapper KDU...",
         )
         self._ensure_fortnite_file(
-            manifest, "dllUrl", "dllSha256", FORTNITE_DLL, 0.06, 0.36,
+            manifest, "kduDllUrl", "kduDllSha256", FORTNITE_KDU_DLL, 0.06, 0.07,
+            "Baixando banco de drivers do KDU...",
+        )
+        self._ensure_fortnite_file(
+            manifest, "dllUrl", "dllSha256", FORTNITE_DLL, 0.07, 0.36,
             "Baixando cheat do Fortnite...",
         )
         self._ensure_fortnite_file(
@@ -953,16 +950,16 @@ class LauncherBridge:
         )
 
     def _run_fortnite_driver_script(self, action: str) -> int:
-        if action == "install":
+        if action == "map":
             params = (
                 f'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{FORTNITE_SCRIPT}"'
-                f' -Action install -Driver "{FORTNITE_DRIVER}" -Cert "{FORTNITE_CERT}"'
-                f' -Service "{FORTNITE_SERVICE}" -Log "{FORTNITE_DRIVER_LOG}"'
+                f' -Action map -Kdu "{FORTNITE_KDU}" -Driver "{FORTNITE_DRIVER}"'
+                f' -Provider "{FORTNITE_KDU_PROVIDER}" -Log "{FORTNITE_DRIVER_LOG}"'
             )
         else:
             params = (
                 f'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{FORTNITE_SCRIPT}"'
-                f' -Action enable -Log "{FORTNITE_DRIVER_LOG}"'
+                f' -Action disable-hvci -Log "{FORTNITE_DRIVER_LOG}"'
             )
         return run_elevated_and_wait("powershell.exe", params, FORTNITE_DIR)
 
@@ -970,27 +967,42 @@ class LauncherBridge:
         if fortnite_driver_loaded():
             log("fortnite driver already loaded")
             return
-        if not testsigning_active():
-            self._emit_progress("Ativando modo de teste do Windows...", 0.54)
-            code = self._run_fortnite_driver_script("enable")
-            log("fortnite testsigning enable exit=%s" % code)
-            if code in (0, 10):
+        if hvci_active():
+            if hvci_disable_pending():
                 raise RuntimeError(
-                    "Modo de teste do Windows ativado. Reinicie o computador e clique em "
-                    "Injetar novamente para carregar o driver do Fortnite."
+                    "O Isolamento do núcleo (HVCI) já está marcado para desligar. "
+                    "Reinicie o computador e clique em Injetar novamente."
+                )
+            self._emit_progress("Desativando Isolamento do núcleo (HVCI)...", 0.52)
+            code = self._run_fortnite_driver_script("disable-hvci")
+            log("fortnite disable-hvci exit=%s" % code)
+            if code == 0:
+                raise RuntimeError(
+                    "Isolamento do núcleo (HVCI) desativado. Reinicie o computador e clique em "
+                    "Injetar novamente para mapear o driver do Fortnite."
+                )
+            if code == 8:
+                raise RuntimeError(
+                    "O Isolamento do núcleo está travado por política (Locked=1) e não pode "
+                    "ser desativado pelo launcher. Log: %s" % FORTNITE_DRIVER_LOG
                 )
             raise RuntimeError(
-                "Não foi possível ativar o modo de teste do Windows (código %s). "
+                "Não foi possível desativar o Isolamento do núcleo (código %s). "
                 "Log: %s" % (code, FORTNITE_DRIVER_LOG)
             )
-        self._emit_progress("Carregando driver do Fortnite...", 0.62)
-        code = self._run_fortnite_driver_script("install")
-        log("fortnite driver install exit=%s" % code)
-        if not fortnite_driver_loaded():
-            raise RuntimeError(
-                "Não foi possível carregar o driver do Fortnite (código %s). "
-                "Log: %s" % (code, FORTNITE_DRIVER_LOG)
-            )
+        self._emit_progress("Mapeando driver do Fortnite...", 0.62)
+        code = self._run_fortnite_driver_script("map")
+        log("fortnite driver map exit=%s" % code)
+        deadline = time.time() + 5.0
+        while time.time() < deadline:
+            if fortnite_driver_loaded():
+                log("fortnite driver mapped")
+                return
+            time.sleep(0.25)
+        raise RuntimeError(
+            "Não foi possível mapear o driver do Fortnite (código %s). "
+            "Log: %s" % (code, FORTNITE_DRIVER_LOG)
+        )
 
     def _inject_fortnite(self, manifest: dict) -> None:
         if manifest.get("product") != "fortnite":

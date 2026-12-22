@@ -101,21 +101,21 @@ describe("Game separation (CS2 vs R6)", () => {
       expect(fortnite.driverUrl).toBe(
         "https://exemplo.test/downloads/fortnite/fortnite-driver.sys",
       );
-      expect(fortnite.dllUrl).toBe(
-        "https://exemplo.test/downloads/fortnite/fortnite-usermode.dll",
-      );
+      expect(fortnite.dllUrl).toBe("https://exemplo.test/downloads/fortnite/fortnite-usermode.dll");
       expect(fortnite.loaderUrl).toBe(
         "https://exemplo.test/downloads/fortnite/fortnite-loader.exe",
       );
       expect(fortnite.hostUrl).toBe("https://exemplo.test/downloads/fortnite/fortnite-host.exe");
       expect(fortnite.offsetsUrl).toBe("https://exemplo.test/downloads/fortnite/offsets.ini");
-      expect(fortnite.certUrl).toBe("https://exemplo.test/downloads/fortnite/fortnite-test.cer");
+      expect(fortnite.kduUrl).toBe("https://exemplo.test/downloads/fortnite/KDU.exe");
+      expect(fortnite.kduDllUrl).toBe("https://exemplo.test/downloads/fortnite/drv64.dll");
       expect(fortnite.driverSha256).toHaveLength(64);
       expect(fortnite.dllSha256).toHaveLength(64);
       expect(fortnite.loaderSha256).toHaveLength(64);
       expect(fortnite.hostSha256).toHaveLength(64);
       expect(fortnite.offsetsSha256).toHaveLength(64);
-      expect(fortnite.certSha256).toHaveLength(64);
+      expect(fortnite.kduSha256).toHaveLength(64);
+      expect(fortnite.kduDllSha256).toHaveLength(64);
     }
   });
 

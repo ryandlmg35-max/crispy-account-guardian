@@ -30,7 +30,7 @@
       wordmark: `<span class="wm wm-fortnite">FORTNITE</span>`,
       tutorial: [
         "Abra o Fortnite e entre no lobby.",
-        "Clique em Injetar: o launcher baixa e carrega o driver do Fortnite sozinho. Na primeira vez o Windows ativa o modo de teste — aceite o administrador e reinicie o PC.",
+        "Clique em Injetar: o launcher baixa e mapeia o driver do Fortnite sozinho. Na primeira vez com o Isolamento do núcleo (HVCI) ligado, aceite o administrador e reinicie o PC.",
         "Depois do reinício, abra o Fortnite e clique em Injetar de novo: o cheat é injetado; Insert abre/fecha o menu e Delete sai.",
       ],
     },
@@ -137,9 +137,7 @@
   }
 
   function isUnlocked(gameId) {
-    return Boolean(
-      account && (account.unlockedGame === "all" || account.unlockedGame === gameId),
-    );
+    return Boolean(account && (account.unlockedGame === "all" || account.unlockedGame === gameId));
   }
 
   function gameById(id) {
@@ -292,7 +290,8 @@
     selectedGame = gameId;
     $("game-title").textContent = game.name;
     const accessLabel = account.unlockedGame === "all" ? "Acesso total" : "Key ativa";
-    $("game-status-text").textContent = `${accessLabel} · expira em ${formatDate(account.licenseExpiresAt)}`;
+    $("game-status-text").textContent =
+      `${accessLabel} · expira em ${formatDate(account.licenseExpiresAt)}`;
     const backdrop = $("game-backdrop-img");
     backdrop.src = game.art || (game.character ? game.character : "");
     backdrop.style.objectPosition = game.character ? "right center" : game.position || "center";
@@ -332,7 +331,8 @@
       }
       return {
         allowed: false,
-        message: (result && result.message) || "Bloqueado: sua conta não tem key ativa para este jogo.",
+        message:
+          (result && result.message) || "Bloqueado: sua conta não tem key ativa para este jogo.",
       };
     } catch (error) {
       return { allowed: false, message: "Não foi possível falar com o servidor do Crispy." };
@@ -463,7 +463,9 @@
           showLogin(result.message || "Sessão expirada. Entre novamente.");
           return;
         }
-        finishInject({ error: (result && result.message) || "Não foi possível iniciar a injeção." });
+        finishInject({
+          error: (result && result.message) || "Não foi possível iniciar a injeção.",
+        });
       }
     } catch (error) {
       injecting = false;
@@ -637,7 +639,11 @@
       inject: async () => {
         const steps = [
           { type: "progress", fraction: 0.25, label: "Baixando componente de bypass..." },
-          { type: "progress", fraction: 0.7, label: "Baixando pacote do R6 (pode levar alguns minutos)..." },
+          {
+            type: "progress",
+            fraction: 0.7,
+            label: "Baixando pacote do R6 (pode levar alguns minutos)...",
+          },
           { type: "progress", fraction: 0.95, label: "Iniciando bypass e R6..." },
           { type: "done", message: "R6 iniciado. Bom jogo!" },
         ];
