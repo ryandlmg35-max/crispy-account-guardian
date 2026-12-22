@@ -51,14 +51,14 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `CrispyLauncher.exe` — 22.958.580 bytes, SHA-256 `9dde2b6df376b388d3209d20a0dd9f9885cc903696fa14ed117ddb65a20f2445`
+- `CrispyLauncher.exe` — 23.038.001 bytes, SHA-256 `775d91aa18f4341f05fabc7919227325bbef8ee1d8009b18ad39f55f078a129d` (ícone da logo Crispy)
 - `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
 - `CrispyR6Bypass.exe` — 14.094.323 bytes, SHA-256 `025716733d812cb7829cc0e058bd184009b5f5224e785ab8ae6b501a8bd030a2`
 - `CrispyR6.exe` — painel R6 legado
 
 Flags: `-NoInstall`, `-SkipCrispy`, `-SkipLauncher`, `-SkipBypass`.
 
-O build do `CrispyLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webview.platforms.edgechromium`, `--hidden-import clr` e `--collect-all webview/pythonnet/clr_loader`.
+O build do `CrispyLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webview.platforms.edgechromium`, `--hidden-import clr`, `--collect-all webview/pythonnet/clr_loader` e `--icon "ui\assets\crispy-logo.ico"` (ícone da logo Crispy nos três executáveis; o `.ico` é gerado a partir de `ui\assets\crispy-logo.png` com tamanhos 16–256).
 
 ### Endpoints do site usados pelo launcher
 

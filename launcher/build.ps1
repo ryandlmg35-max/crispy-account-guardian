@@ -12,6 +12,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
+$icon = Join-Path $here "ui\assets\crispy-logo.ico"
 Set-Location $here
 
 function Resolve-Python {
@@ -47,6 +48,7 @@ if (-not $SkipBypass) {
     "--noconfirm", "--clean",
     "--onefile", "--noconsole",
     "--name", "CrispyR6Bypass",
+    "--icon", $icon,
     "--distpath", $dist,
     "--workpath", (Join-Path $work "bypass"),
     "--specpath", $work,
@@ -64,6 +66,7 @@ if (-not $SkipLauncher) {
     "--noconfirm", "--clean",
     "--onefile", "--noconsole",
     "--name", "CrispyR6",
+    "--icon", $icon,
     "--distpath", $dist,
     "--workpath", (Join-Path $work "launcher"),
     "--specpath", $work,
@@ -83,6 +86,7 @@ if (-not $SkipCrispy) {
     "--noconfirm", "--clean",
     "--onefile", "--noconsole",
     "--name", "CrispyLauncher",
+    "--icon", $icon,
     "--distpath", $dist,
     "--workpath", (Join-Path $work "crispy"),
     "--specpath", $work,
