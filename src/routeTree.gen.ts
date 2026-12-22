@@ -18,6 +18,7 @@ import { Route as CriarContaRouteImport } from './routes/criar-conta'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 import { Route as CompraOrderIdRouteImport } from './routes/compra.$orderId'
+import { Route as JogoGameIdRouteImport } from './routes/jogo.$gameId'
 import { Route as ApiPublicLoginRouteImport } from './routes/api/public/login'
 import { Route as ApiPublicAuthHeartbeatRouteImport } from './routes/api/public/auth/heartbeat'
 import { Route as ApiPublicAuthLoginRouteImport } from './routes/api/public/auth/login'
@@ -72,6 +73,11 @@ const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
 const CompraOrderIdRoute = CompraOrderIdRouteImport.update({
   id: '/compra/$orderId',
   path: '/compra/$orderId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JogoGameIdRoute = JogoGameIdRouteImport.update({
+  id: '/jogo/$gameId',
+  path: '/jogo/$gameId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicLoginRoute = ApiPublicLoginRouteImport.update({
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/compra/$orderId': typeof CompraOrderIdRoute
+  '/jogo/$gameId': typeof JogoGameIdRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/entrar': typeof EntrarRoute
   '/painel': typeof AuthenticatedPainelRoute
   '/compra/$orderId': typeof CompraOrderIdRoute
+  '/jogo/$gameId': typeof JogoGameIdRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/entrar': typeof EntrarRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
   '/compra/$orderId': typeof CompraOrderIdRoute
+  '/jogo/$gameId': typeof JogoGameIdRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/painel'
     | '/compra/$orderId'
+    | '/jogo/$gameId'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/painel'
     | '/compra/$orderId'
+    | '/jogo/$gameId'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/entrar'
     | '/_authenticated/painel'
     | '/compra/$orderId'
+    | '/jogo/$gameId'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   CriarContaRoute: typeof CriarContaRoute
   EntrarRoute: typeof EntrarRoute
   CompraOrderIdRoute: typeof CompraOrderIdRoute
+  JogoGameIdRoute: typeof JogoGameIdRoute
   ApiPublicLoginRoute: typeof ApiPublicLoginRoute
   ApiPublicAuthHeartbeatRoute: typeof ApiPublicAuthHeartbeatRoute
   ApiPublicAuthLoginRoute: typeof ApiPublicAuthLoginRoute
@@ -349,6 +362,13 @@ declare module '@tanstack/react-router' {
       path: '/compra/$orderId'
       fullPath: '/compra/$orderId'
       preLoaderRoute: typeof CompraOrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jogo/$gameId': {
+      id: '/jogo/$gameId'
+      path: '/jogo/$gameId'
+      fullPath: '/jogo/$gameId'
+      preLoaderRoute: typeof JogoGameIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/login': {
@@ -451,6 +471,7 @@ const rootRouteChildren: RootRouteChildren = {
   CriarContaRoute: CriarContaRoute,
   EntrarRoute: EntrarRoute,
   CompraOrderIdRoute: CompraOrderIdRoute,
+  JogoGameIdRoute: JogoGameIdRoute,
   ApiPublicLoginRoute: ApiPublicLoginRoute,
   ApiPublicAuthHeartbeatRoute: ApiPublicAuthHeartbeatRoute,
   ApiPublicAuthLoginRoute: ApiPublicAuthLoginRoute,

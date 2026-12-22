@@ -14,4 +14,13 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches the game detail page for /jogo/cs2", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    const matches = router.matchRoutes("/jogo/cs2");
+
+    expect(matches.at(-1)?.routeId).toBe("/jogo/$gameId");
+    expect(matches.at(-1)?.params).toMatchObject({ gameId: "cs2" });
+  });
 });

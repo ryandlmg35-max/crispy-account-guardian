@@ -95,7 +95,7 @@ export function LandingPlanDialog({
       }}
     >
       {plan ? (
-        <DialogContent className="glass-panel max-w-md border-white/12 bg-[#070c1c]/95 p-6 text-foreground">
+        <DialogContent className="glass-panel max-w-md border-white/12 bg-[#081b36] p-6 text-foreground">
           <DialogHeader>
             <div className="mb-1 inline-flex w-fit items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-primary">
               <QrCode className="size-3.5" /> Checkout Pix

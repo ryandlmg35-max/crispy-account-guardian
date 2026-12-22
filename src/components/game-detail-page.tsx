@@ -1,0 +1,430 @@
+import { useState, type CSSProperties } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Download,
+  Gift,
+  QrCode,
+  ShieldCheck,
+} from "lucide-react";
+
+import { LandingPlanDialog } from "@/components/landing-plan-dialog";
+import { StoreFooter, StoreHeader } from "@/components/store-chrome";
+import { Button } from "@/components/ui/button";
+import { LAUNCHER_DOWNLOAD } from "@/lib/games";
+import {
+  CRISPY_PLANS,
+  planPerDayLabel,
+  planPriceLabel,
+  planSavingsPercent,
+  type CrispyPlan,
+} from "@/lib/plans";
+import { availableStoreGame, findStoreGame, STORE_GAMES, type StoreGame } from "@/lib/store-games";
+import { cn } from "@/lib/utils";
+
+type Step = { title: string; text: string };
+
+const CS2_STEPS: Step[] = [
+  {
+    title: "Escolha o plano e pague via Pix",
+    text: "A cobrança do Mercado Pago é gerada na hora. Assim que o pagamento é confirmado, a key CRISPY aparece na página do pedido.",
+  },
+  {
+    title: "Ative a key na sua conta",
+    text: "Crie a conta com a key ou entre e resgate na área do cliente. O Counter-Strike 2 fica liberado no launcher.",
+  },
+  {
+    title: "Abra o CrispyLauncher.exe",
+    text: "Entre com a sua conta e deixe o CS2 aberto no menu principal.",
+  },
+  {
+    title: "Clique em Injetar",
+    text: "O launcher valida a sessão e conecta o Crispy ao jogo. O menu fica disponível durante a partida.",
+  },
+];
+
+const R6_STEPS: Step[] = [
+  {
+    title: "Ative a key R6 na sua conta",
+    text: "Crie a conta com a key R6-XXXX-XXXX-XXXX ou entre e resgate na área do cliente. O Rainbow Six Siege fica liberado no launcher.",
+  },
+  {
+    title: "Abra o CrispyLauncher.exe",
+    text: "Entre com a sua conta e selecione o Rainbow Six Siege na grade de jogos.",
+  },
+  {
+    title: "Clique em Injetar",
+    text: "O launcher abre o R6 direto no menu pelo bypass e conecta o macro. Quando a licença expira, o jogo é fechado automaticamente.",
+  },
+];
+
+function GameTop({ game }: { game: StoreGame }) {
+  return (
+    <section className="pt-8 sm:pt-10">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <Link to="/" className="st-back">
+          <ArrowLeft className="size-3.5" /> Todos os jogos
+        </Link>
+
+        <div className="mt-6 grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+          <div>
+            <span className="st-badge st-badge-live">Disponível</span>
+            <h1 className="mt-4 text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl">
+              {game.name}
+            </h1>
+            <p className="mt-2 text-sm font-semibold text-primary sm:text-base">{game.tagline}</p>
+            <p className="mt-4 max-w-lg text-base leading-7 text-muted-foreground">
+              Cheat externo e somente leitura para {game.name}: lê o jogo e desenha as informações
+              na tela, sem injeção e sem driver.
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="h-12 px-6 font-bold">
+                <a href="#planos">
+                  {game.gameId === "cs2" ? "Ver planos" : "Liberar acesso"} <ArrowRight />
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="h-12 px-6 font-semibold">
+                <Link to="/entrar">Já tenho conta</Link>
+              </Button>
+            </div>
+          </div>
+
+          <div
+            className="st-game-art"
+            style={{ "--accent": game.accent } as CSSProperties}
+          >
+            {game.art ? (
+              <img
+                src={game.art}
+                alt={`${game.name} — Crispy`}
+                style={{ objectPosition: game.artPosition ?? "center" }}
+              />
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FeaturesPanel({ game }: { game: StoreGame }) {
+  if (!game.features?.length) return null;
+
+  return (
+    <section className="pt-12">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <p className="st-eyebrow">O que vem no cheat</p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+          Funções do Crispy {game.short}
+        </h2>
+        <ul className="st-panel mt-5 grid gap-x-8 gap-y-3 p-6 sm:grid-cols-2">
+          {game.features.map((feature) => (
+            <li key={feature} className="flex gap-3 text-sm leading-6 text-foreground/90">
+              <Check className="mt-1 size-4 shrink-0 text-primary" />
+              <span>{feature}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function Cs2Plans({ onSelectPlan }: { onSelectPlan: (plan: CrispyPlan) => void }) {
+  return (
+    <section id="planos" className="scroll-mt-24 pt-12">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <p className="st-eyebrow">Planos</p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+          Planos do Crispy CS2
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+          Todos os planos liberam o cheat completo. O que muda é só quanto tempo você fica com o
+          acesso.
+        </p>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-3">
+          {CRISPY_PLANS.map((plan) => {
+            const savings = planSavingsPercent(plan);
+            return (
+              <article
+                key={plan.id}
+                className="st-plan"
+                data-featured={plan.featured ? "true" : "false"}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-primary">
+                      {plan.durationLabel}
+                    </div>
+                    <h3 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">{plan.name}</h3>
+                  </div>
+                  {plan.badge ? (
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold",
+                        plan.featured
+                          ? "border-primary/40 bg-primary/15 text-primary"
+                          : "border-success/30 bg-success/10 text-success",
+                      )}
+                    >
+                      {plan.badge}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-4 text-3xl font-extrabold tracking-[-0.04em]">
+                  {planPriceLabel(plan)}
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-muted-foreground">{planPerDayLabel(plan)}</span>
+                  {savings > 0 ? (
+                    <span className="rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
+                      -{savings}% vs diário
+                    </span>
+                  ) : null}
+                </div>
+
+                <p className="mt-3 text-sm leading-5 text-muted-foreground">{plan.tagline}</p>
+
+                <ul className="mt-4 space-y-2">
+                  {plan.highlights.map((item) => (
+                    <li key={item} className="flex gap-2.5 text-sm leading-5 text-foreground/90">
+                      <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-auto pt-5">
+                  <Button
+                    type="button"
+                    variant={plan.featured ? "default" : "outline"}
+                    className="h-11 w-full font-bold"
+                    onClick={() => onSelectPlan(plan)}
+                  >
+                    <QrCode /> Comprar com Pix
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="st-panel mt-4 flex flex-col items-start justify-between gap-3 p-5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+              <Gift className="size-5" />
+            </span>
+            <div>
+              <div className="text-sm font-bold">Ainda não quer comprar? Teste 1 dia grátis.</div>
+              <div className="mt-0.5 text-xs leading-5 text-muted-foreground">
+                1 dia grátis por PC, sem cartão — a key de teste sai na criação de conta.
+              </div>
+            </div>
+          </div>
+          <Button asChild variant="outline" className="h-10 shrink-0 font-semibold">
+            <Link to="/criar-conta">
+              <Gift /> Key grátis de 1 dia
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function R6Access() {
+  return (
+    <section id="planos" className="scroll-mt-24 pt-12">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <p className="st-eyebrow">Acesso</p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+          Libere o Crispy R6
+        </h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+          O Rainbow Six Siege é liberado por uma key R6 na sua conta Crispy.
+        </p>
+
+        <div className="st-panel mt-6 max-w-2xl p-6">
+          <ul className="space-y-3 text-sm leading-6 text-foreground/90">
+            <li className="flex gap-3">
+              <Check className="mt-1 size-4 shrink-0 text-primary" />
+              <span>
+                Crie sua conta com a key no formato <span className="font-mono text-xs">R6-XXXX-XXXX-XXXX</span>{" "}
+                — o jogo já fica liberado no launcher.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <Check className="mt-1 size-4 shrink-0 text-primary" />
+              <span>Já tem conta? Resgate a key na área do cliente.</span>
+            </li>
+            <li className="flex gap-3">
+              <Check className="mt-1 size-4 shrink-0 text-primary" />
+              <span>Baixe o CrispyLauncher.exe, selecione o Rainbow Six Siege e clique em Injetar.</span>
+            </li>
+          </ul>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button asChild className="h-11 font-bold">
+              <Link to="/criar-conta">
+                Criar conta <ArrowRight />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="h-11 font-semibold">
+              <Link to="/entrar">Entrar e resgatar key</Link>
+            </Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StepsSection({
+  steps,
+  title,
+  showDownload,
+}: {
+  steps: Step[];
+  title: string;
+  showDownload: boolean;
+}) {
+  return (
+    <section className="py-16">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <p className="st-eyebrow">Como usar</p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">{title}</h2>
+
+        <div
+          className={cn(
+            "mt-6 grid gap-4 sm:grid-cols-2",
+            steps.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4",
+          )}
+        >
+          {steps.map((step, index) => (
+            <article key={step.title} className="st-step">
+              <div className="st-step-num">{String(index + 1).padStart(2, "0")}</div>
+              <h3 className="mt-2 text-base font-extrabold tracking-[-0.02em]">{step.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.text}</p>
+            </article>
+          ))}
+        </div>
+
+        {showDownload ? (
+          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <ShieldCheck className="size-4 text-primary" />
+            <span>Launcher oficial:</span>
+            <a
+              href={LAUNCHER_DOWNLOAD.href}
+              download={LAUNCHER_DOWNLOAD.fileName}
+              className="inline-flex items-center gap-1.5 font-semibold text-primary underline decoration-primary/50 underline-offset-4 hover:text-primary/80"
+            >
+              <Download className="size-3.5" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
+            </a>
+            <span className="font-mono text-[11px]">
+              v{LAUNCHER_DOWNLOAD.version} · {LAUNCHER_DOWNLOAD.sizeLabel}
+            </span>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function UnavailableGame({ game }: { game: StoreGame | null }) {
+  return (
+    <div className="st-page">
+      <StoreHeader />
+      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+        <Link to="/" className="st-back">
+          <ArrowLeft className="size-3.5" /> Todos os jogos
+        </Link>
+
+        <div className="st-panel mt-6 grid overflow-hidden lg:grid-cols-2">
+          <div className="relative min-h-56 overflow-hidden bg-[#0d2a52]">
+            {game?.character ? (
+              <img
+                src={game.character}
+                alt=""
+                className="absolute bottom-0 right-0 h-[96%] w-auto max-w-none object-contain opacity-80 saturate-50"
+              />
+            ) : game?.art ? (
+              <img
+                src={game.art}
+                alt=""
+                className="absolute inset-0 size-full object-cover opacity-70 saturate-50"
+                style={{ objectPosition: game.artPosition ?? "center" }}
+              />
+            ) : null}
+          </div>
+
+          <div className="flex flex-col justify-center p-7 sm:p-9">
+            <span className="st-badge w-fit">Em breve</span>
+            <h1 className="mt-4 text-3xl font-extrabold tracking-[-0.03em] sm:text-4xl">
+              {game ? game.name : "Jogo não encontrado"}
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              {game
+                ? "Esse jogo ainda não tem cheat no Crispy. Os jogos disponíveis hoje são Counter-Strike 2 e Rainbow Six Siege."
+                : "O endereço não corresponde a nenhum jogo da grade. Volte para a lista e escolha um jogo disponível."}
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              {STORE_GAMES.filter((item) => item.status === "available" && item.gameId).map(
+                (item) => (
+                  <Button key={item.id} asChild className="h-11 font-bold">
+                    <Link to="/jogo/$gameId" params={{ gameId: item.gameId! }}>
+                      Ver {item.short} <ArrowRight />
+                    </Link>
+                  </Button>
+                ),
+              )}
+              <Button asChild variant="outline" className="h-11 font-semibold">
+                <Link to="/">Voltar aos jogos</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </main>
+      <StoreFooter />
+    </div>
+  );
+}
+
+export function GameDetailPage({ gameId }: { gameId: string }) {
+  const [selectedPlan, setSelectedPlan] = useState<CrispyPlan | null>(null);
+  const game = availableStoreGame(gameId);
+
+  if (!game || !game.gameId) {
+    return <UnavailableGame game={findStoreGame(gameId)} />;
+  }
+
+  const isCs2 = game.gameId === "cs2";
+
+  return (
+    <div className="st-page">
+      <StoreHeader />
+
+      <main>
+        <GameTop game={game} />
+        <FeaturesPanel game={game} />
+        {isCs2 ? <Cs2Plans onSelectPlan={setSelectedPlan} /> : <R6Access />}
+        <StepsSection
+          steps={isCs2 ? CS2_STEPS : R6_STEPS}
+          title={isCs2 ? "Do pagamento ao primeiro round" : "Da key ao primeiro round"}
+          showDownload={isCs2}
+        />
+      </main>
+
+      <StoreFooter />
+
+      {isCs2 ? (
+        <LandingPlanDialog plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
+      ) : null}
+    </div>
+  );
+}
