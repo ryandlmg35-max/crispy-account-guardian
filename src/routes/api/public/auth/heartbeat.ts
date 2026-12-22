@@ -10,7 +10,7 @@ const heartbeatSchema = z
   .object({
     token: z.string().min(16).max(4096),
     hwid: z.string().trim().min(1).max(256),
-    product: z.literal("crispy"),
+    product: z.enum(["crispy", "r6"]),
     version: z.string().trim().min(1).max(32),
   })
   .strict();
@@ -41,7 +41,7 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
         if (
           !payload ||
           payload.hwid !== input.hwid ||
-          payload.prd !== "crispy" ||
+          payload.prd !== input.product ||
           payload.hwid === WEB_SESSION_HWID
         ) {
           return publicJson({ success: false, message: "Sessão inválida." }, 401);
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
             .from("license_users")
             .select("id, username, hwid, is_active, expires_at")
             .eq("id", payload.sub)
-            .eq("product", "crispy")
+            .eq("product", input.product)
             .maybeSingle();
 
           if (error) {
@@ -106,6 +106,7 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
             licenseId: license.id,
             username: license.username,
             hwid: input.hwid,
+            product: input.product,
           });
           return publicJson({ success: true, message: "Sessão válida.", token, expiresAt });
         } catch {

@@ -2,9 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAdmin } from "./auth-middleware";
+import { generateGameKeyCode, normalizeGameKey } from "./games";
 import {
-  generateLicenseKeyCode,
-  normalizeLicenseKey,
   type KeyActionResult,
   type LicenseKeyDashboardData,
   type LicenseKeyRecord,
@@ -21,6 +20,7 @@ const keyDashboardSchema = z.object({
 });
 
 const generateKeysSchema = z.object({
+  game: z.enum(["cs2", "r6"]).default("cs2"),
   durationDays: z.number().int().min(1).max(3650),
   expiresAt: z.string().datetime().nullable(),
   quantity: z.number().int().min(1).max(50),
@@ -33,9 +33,7 @@ function escapeLike(value: string): string {
 }
 
 function searchTerm(raw: string): string {
-  const trimmed = raw.trim().toUpperCase();
-  const normalized = normalizeLicenseKey(trimmed);
-  return normalized.length === 21 ? normalized : trimmed;
+  return normalizeGameKey(raw.trim().toUpperCase());
 }
 
 export const getKeysDashboardData = createServerFn({ method: "GET" })
@@ -159,7 +157,7 @@ export const createLicenseKeys = createServerFn({ method: "POST" })
     for (let attempt = 0; attempt < 3 && generated.length < data.quantity; attempt += 1) {
       const remaining = data.quantity - generated.length;
       const rows = Array.from({ length: remaining }, () => ({
-        code: generateLicenseKeyCode(),
+        code: generateGameKeyCode(data.game),
         duration_days: data.durationDays,
         expires_at: data.expiresAt,
       }));

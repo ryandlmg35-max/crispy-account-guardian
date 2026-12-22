@@ -1,0 +1,94 @@
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
+import {
+  authProductForProduct,
+  detectGameFromKeyInput,
+  gameById,
+  gameForProduct,
+  gameFromKeyCode,
+  generateGameKeyCode,
+  normalizeGameKey,
+  productForGame,
+} from "@/lib/games";
+import { issueLaunchTicket, verifyLaunchTicket } from "@/lib/launcher-ticket.server";
+
+describe("Game separation (CS2 vs R6)", () => {
+  beforeAll(() => {
+    process.env["LAUNCHER_SECRET"] = "test-launcher-secret-for-r6-ticket-signing";
+  });
+
+  it("generates keys with a game-identifying prefix", () => {
+    const cs2 = generateGameKeyCode("cs2");
+    const r6 = generateGameKeyCode("r6");
+    expect(cs2).toMatch(/^CRISPY-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(r6).toMatch(/^R6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(gameFromKeyCode(cs2)).toBe("cs2");
+    expect(gameFromKeyCode(r6)).toBe("r6");
+  });
+
+  it("normalizes R6 and CRISPY keys from any casing/separator", () => {
+    expect(normalizeGameKey("r6abcd2345wxyz")).toBe("R6-ABCD-2345-WXYZ");
+    expect(normalizeGameKey("  r6-abcd-2345-wxyz ")).toBe("R6-ABCD-2345-WXYZ");
+    expect(normalizeGameKey("crispyabcd2345wxyz")).toBe("CRISPY-ABCD-2345-WXYZ");
+    expect(gameFromKeyCode(normalizeGameKey("r6abcd2345wxyz"))).toBe("r6");
+  });
+
+  it("maps products and token claims per game", () => {
+    expect(productForGame("cs2")).toBe("crispy");
+    expect(productForGame("r6")).toBe("r6");
+    expect(authProductForProduct("crispy")).toBe("crispy");
+    expect(authProductForProduct("r6")).toBe("r6");
+    expect(gameForProduct("r6")?.shortName).toBe("R6");
+    expect(gameForProduct("crispy")?.shortName).toBe("CS2");
+    expect(gameForProduct("desconhecido")).toBeNull();
+    expect(gameById("r6").keyPrefix).toBe("R6");
+  });
+
+  it("detects the game while the key is still being typed", () => {
+    expect(detectGameFromKeyInput("r6-abcd")).toBe("r6");
+    expect(detectGameFromKeyInput("CRISPY-AB")).toBe("cs2");
+    expect(detectGameFromKeyInput("xx")).toBeNull();
+  });
+
+  it("issues tokens carrying the account product", async () => {
+    process.env["SUPABASE_SERVICE_ROLE_KEY"] = "test-service-role-key-for-auth-token-signing";
+    const { token } = await issueAuthToken({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_r6",
+      hwid: "HWID-R6",
+      product: "r6",
+    });
+    const payload = await verifyAuthToken(token);
+    expect(payload?.prd).toBe("r6");
+  });
+
+  it("signs and verifies short-lived launch tickets", async () => {
+    const { ticket, expiresAt } = await issueLaunchTicket({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_r6",
+    });
+    expect(expiresAt).toBeGreaterThan(Math.floor(Date.now() / 1000));
+    const payload = await verifyLaunchTicket(ticket);
+    expect(payload?.sub).toBe("7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d");
+    expect(payload?.prd).toBe("r6");
+  });
+
+  it("rejects tampered or expired launch tickets", async () => {
+    const { ticket } = await issueLaunchTicket({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_r6",
+    });
+    const [payloadPart, signature] = ticket.split(".");
+    expect(await verifyLaunchTicket(`${payloadPart}x.${signature}`)).toBeNull();
+    expect(await verifyLaunchTicket(`${payloadPart}.${signature?.slice(0, -2)}AA`)).toBeNull();
+    expect(await verifyLaunchTicket("not-a-ticket")).toBeNull();
+
+    const expired = await issueLaunchTicket({
+      licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
+      username: "cliente_r6",
+      ttlSeconds: -10,
+    });
+    expect(await verifyLaunchTicket(expired.ticket)).toBeNull();
+  });
+});

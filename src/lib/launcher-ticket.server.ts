@@ -1,0 +1,290 @@
+import { hmac } from "@noble/hashes/hmac.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+
+import { authProductForProduct, LAUNCHER_PROTOCOL } from "@/lib/games";
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+
+const TICKET_TTL_SECONDS = 5 * 60;
+const DEFAULT_PACKAGE_URL = "/downloads/r6/rcsr6.zip";
+const DEFAULT_PACKAGE_VERSION = "1.0";
+const DEFAULT_BYPASS_URL = "/downloads/CrispyR6Bypass.exe";
+// Hash do build v1.0 compilado por launcher/build.ps1. Atualize (ou defina R6_BYPASS_SHA256)
+// quando o bypass for recompilado para forçar a troca nos clientes.
+const DEFAULT_BYPASS_SHA256 = "c5419f5370c57a5544e377f5e48afe39414cddf409d502362c76026b594458c8";
+
+export type LaunchTicketPayload = {
+  sub: string;
+  usr: string;
+  prd: "r6";
+  iat: number;
+  exp: number;
+  jti: string;
+};
+
+export type LauncherManifest = {
+  packageUrl: string;
+  packageSha256: string | null;
+  packageVersion: string;
+  bypassUrl: string;
+  bypassSha256: string | null;
+};
+
+export type LauncherTicketResult =
+  | {
+      ok: true;
+      ticket: string;
+      expiresAt: number;
+      launchUrl: string;
+    }
+  | { ok: false; message: string; sessionExpired?: boolean };
+
+export type LauncherAuthorizeResult =
+  | { ok: true; user: string; expiresAt: string | null; manifest: LauncherManifest }
+  | { ok: false; message: string; status: number };
+
+function ticketSecret(): string {
+  const secret =
+    process.env["LAUNCHER_SECRET"] ??
+    process.env["PAID_KEY_SECRET"] ??
+    process.env["FREE_KEY_SECRET"] ??
+    process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!secret) throw new Error("LAUNCHER_SECRET_MISSING");
+  return secret;
+}
+
+function toHex(bytes: Uint8Array): string {
+  let output = "";
+  for (const byte of bytes) output += byte.toString(16).padStart(2, "0");
+  return output;
+}
+
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function base64UrlDecode(value: string): Uint8Array | null {
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  try {
+    const padded = value
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(value.length / 4) * 4, "=");
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+function randomHex(byteLength: number): string {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return toHex(bytes);
+}
+
+function sign(payloadPart: string, secret: string): string {
+  return toHex(hmac(sha256, encoder.encode(secret), encoder.encode(payloadPart)));
+}
+
+function constantTimeEqual(left: string, right: string): boolean {
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    diff |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
+function absoluteUrl(value: string, origin: string): string {
+  try {
+    return new URL(value, origin).toString();
+  } catch {
+    return value;
+  }
+}
+
+export function buildLauncherUrl(ticket: string): string {
+  return `${LAUNCHER_PROTOCOL}://launch?ticket=${encodeURIComponent(ticket)}`;
+}
+
+export async function issueLaunchTicket(input: {
+  licenseId: string;
+  username: string;
+  ttlSeconds?: number;
+}): Promise<{ ticket: string; expiresAt: number }> {
+  const now = Math.floor(Date.now() / 1000);
+  const ttl = input.ttlSeconds ?? TICKET_TTL_SECONDS;
+  const payload: LaunchTicketPayload = {
+    sub: input.licenseId,
+    usr: input.username,
+    prd: "r6",
+    iat: now,
+    exp: now + ttl,
+    jti: randomHex(16),
+  };
+  const payloadPart = base64UrlEncode(encoder.encode(JSON.stringify(payload)));
+  const signature = sign(payloadPart, ticketSecret());
+  return { ticket: `${payloadPart}.${signature}`, expiresAt: payload.exp };
+}
+
+export async function verifyLaunchTicket(rawTicket: string): Promise<LaunchTicketPayload | null> {
+  if (rawTicket.length < 32 || rawTicket.length > 4096) return null;
+  const parts = rawTicket.split(".");
+  if (parts.length !== 2) return null;
+  const [payloadPart, signature] = parts;
+  if (!payloadPart || !signature) return null;
+
+  let expected: string;
+  try {
+    expected = sign(payloadPart, ticketSecret());
+  } catch {
+    return null;
+  }
+  if (!constantTimeEqual(signature, expected)) return null;
+
+  const payloadBytes = base64UrlDecode(payloadPart);
+  if (!payloadBytes) return null;
+  let payload: unknown;
+  try {
+    payload = JSON.parse(decoder.decode(payloadBytes));
+  } catch {
+    return null;
+  }
+  if (!payload || typeof payload !== "object") return null;
+  const record = payload as Record<string, unknown>;
+  const valid =
+    typeof record["sub"] === "string" &&
+    record["sub"].length >= 8 &&
+    record["sub"].length <= 64 &&
+    typeof record["usr"] === "string" &&
+    record["usr"].length >= 1 &&
+    record["usr"].length <= 64 &&
+    record["prd"] === "r6" &&
+    typeof record["iat"] === "number" &&
+    Number.isInteger(record["iat"]) &&
+    typeof record["exp"] === "number" &&
+    Number.isInteger(record["exp"]) &&
+    record["exp"] > record["iat"] &&
+    typeof record["jti"] === "string" &&
+    record["jti"].length >= 16 &&
+    record["jti"].length <= 64;
+  if (!valid) return null;
+  const typed = record as unknown as LaunchTicketPayload;
+  if (typed.exp <= Math.floor(Date.now() / 1000)) return null;
+  return typed;
+}
+
+/**
+ * Chamado pelo painel (web session) para gerar o ticket curto que abre o Crispy Launcher.
+ * Só contas do produto R6 recebem ticket — uma conta de CS2 nunca inicia o R6.
+ */
+export async function createR6LaunchTicket(token: string): Promise<LauncherTicketResult> {
+  try {
+    const { isLicenseFrozen, resolveWebSessionLicense } = await import("@/lib/account.server");
+    const session = await resolveWebSessionLicense(token);
+    if (!session.ok) {
+      return {
+        ok: false,
+        message: session.message,
+        ...(session.sessionExpired ? { sessionExpired: true } : {}),
+      };
+    }
+    const license = session.license;
+    if (authProductForProduct(license.product) !== "r6") {
+      return {
+        ok: false,
+        message: "Sua conta é de CS2. O R6 precisa de uma conta criada com uma key R6.",
+      };
+    }
+    if (!license.isActive) {
+      return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
+    }
+    if (license.expiresAt && Date.parse(license.expiresAt) <= Date.now()) {
+      return { ok: false, message: "Sua licença R6 expirou. Resgate uma key R6 para continuar." };
+    }
+    if (await isLicenseFrozen(license.licenseId)) {
+      return {
+        ok: false,
+        message: "Licença congelada. Descongele no painel antes de iniciar o R6.",
+      };
+    }
+    const { ticket, expiresAt } = await issueLaunchTicket({
+      licenseId: license.licenseId,
+      username: license.username,
+    });
+    return { ok: true, ticket, expiresAt, launchUrl: buildLauncherUrl(ticket) };
+  } catch {
+    return { ok: false, message: "Não foi possível gerar o ticket de lançamento agora." };
+  }
+}
+
+/**
+ * Chamado pelo CrispyLauncher.exe: revalida o ticket e a licença no banco e devolve o manifesto
+ * de download (URLs configuráveis por env para o pacote R6 que não fica no git).
+ */
+export async function authorizeLauncher(
+  rawTicket: string,
+  requestUrl: string,
+): Promise<LauncherAuthorizeResult> {
+  const payload = await verifyLaunchTicket(rawTicket);
+  if (!payload) {
+    return {
+      ok: false,
+      message: "Ticket inválido ou expirado. Inicie novamente pelo painel.",
+      status: 401,
+    };
+  }
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { isLicenseFrozen } = await import("@/lib/account.server");
+    const { data: license, error } = await supabaseAdmin
+      .from("license_users")
+      .select("id, username, product, is_active, expires_at")
+      .eq("id", payload.sub)
+      .maybeSingle();
+    if (error) {
+      return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+    }
+    if (!license || authProductForProduct(license.product) !== "r6") {
+      return { ok: false, message: "Conta R6 não encontrada.", status: 403 };
+    }
+    if (!license.is_active) {
+      return {
+        ok: false,
+        message: "Conta desativada. Entre em contato com o suporte.",
+        status: 403,
+      };
+    }
+    if (license.expires_at && Date.parse(license.expires_at) <= Date.now()) {
+      return { ok: false, message: "Licença R6 expirada.", status: 403 };
+    }
+    if (await isLicenseFrozen(license.id)) {
+      return { ok: false, message: "Licença congelada no painel.", status: 403 };
+    }
+
+    const origin = new URL(requestUrl).origin;
+    const packageUrl = absoluteUrl(process.env["R6_PACKAGE_URL"] ?? DEFAULT_PACKAGE_URL, origin);
+    const bypassUrl = absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin);
+    const manifest: LauncherManifest = {
+      packageUrl,
+      packageSha256: process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || null,
+      packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
+      bypassUrl,
+      bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
+    };
+    return {
+      ok: true,
+      user: license.username,
+      expiresAt: license.expires_at ?? null,
+      manifest,
+    };
+  } catch {
+    return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+  }
+}

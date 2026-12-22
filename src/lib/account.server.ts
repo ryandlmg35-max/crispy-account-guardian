@@ -15,7 +15,12 @@ import {
 } from "@/lib/account-model";
 import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
 import { isFreeKeyLedgerCode } from "@/lib/free-key-model";
-import { normalizeLicenseKey } from "@/lib/license-key-model";
+import {
+  authProductForProduct,
+  gameForProduct,
+  gameFromKeyCode,
+  normalizeGameKey,
+} from "@/lib/games";
 import { licenseKeysTable, type LicenseKeyRow } from "@/lib/license-keys.server";
 import { hashPassword, verifyPassword } from "@/lib/password.server";
 
@@ -48,7 +53,6 @@ async function loadLicenseById(
     .from("license_users")
     .select(LICENSE_COLUMNS)
     .eq("id", licenseId)
-    .eq("product", "crispy")
     .maybeSingle();
   return { row: (data as LicenseUserRow | null) ?? null, error };
 }
@@ -59,7 +63,6 @@ async function loadLicenseByUsername(
   const { data, error } = await supabaseAdmin
     .from("license_users")
     .select(LICENSE_COLUMNS)
-    .eq("product", "crispy")
     .eq("username_normalized", username.toLowerCase())
     .maybeSingle();
   return { row: (data as LicenseUserRow | null) ?? null, error };
@@ -114,6 +117,7 @@ export async function performClientLogin(
       licenseId: license.id,
       username: license.username,
       hwid: WEB_SESSION_HWID,
+      product: authProductForProduct(license.product),
       ttlSeconds: WEB_SESSION_TTL_SECONDS,
     });
     return { ok: true, token, expiresAt, username: license.username };
@@ -133,7 +137,7 @@ async function verifyWebSession(
   { ok: true; session: WebSession; license: LicenseUserRow } | { ok: false; message: string }
 > {
   const payload = await verifyAuthToken(token);
-  if (!payload || payload.hwid !== WEB_SESSION_HWID || payload.prd !== "crispy") {
+  if (!payload || payload.hwid !== WEB_SESSION_HWID) {
     return { ok: false, message: "Sessão inválida. Entre novamente." };
   }
   const nowSeconds = Math.floor(Date.now() / 1000);
@@ -144,6 +148,10 @@ async function verifyWebSession(
     const { row: license, error } = await loadLicenseById(payload.sub);
     if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
     if (!license) return { ok: false, message: "Sessão inválida. Entre novamente." };
+    // O token carrega o produto; uma conta nunca troca de jogo no meio da sessão.
+    if (authProductForProduct(license.product) !== payload.prd) {
+      return { ok: false, message: "Sessão inválida. Entre novamente." };
+    }
     if (!license.is_active) {
       return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
     }
@@ -155,6 +163,34 @@ async function verifyWebSession(
   } catch {
     return { ok: false, message: "Serviço temporariamente indisponível." };
   }
+}
+
+export type WebSessionLicense = {
+  licenseId: string;
+  username: string;
+  product: string;
+  isActive: boolean;
+  expiresAt: string | null;
+};
+
+export async function resolveWebSessionLicense(
+  token: string,
+): Promise<
+  | { ok: true; license: WebSessionLicense }
+  | { ok: false; message: string; sessionExpired?: boolean }
+> {
+  const verified = await verifyWebSession(token);
+  if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
+  return {
+    ok: true,
+    license: {
+      licenseId: verified.license.id,
+      username: verified.license.username,
+      product: verified.license.product,
+      isActive: verified.license.is_active,
+      expiresAt: verified.license.expires_at,
+    },
+  };
 }
 
 async function buildOverview(license: LicenseUserRow): Promise<AccountOverview> {
@@ -244,9 +280,13 @@ export async function redeemAccountKeyByToken(
 ): Promise<AccountActionResult> {
   const verified = await verifyWebSession(token);
   if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
-  const normalizedKey = normalizeLicenseKey(rawKey.trim());
-  if (!normalizedKey || normalizedKey.length < 8 || normalizedKey.length > 64) {
-    return { ok: false, message: "Informe uma key válida no formato CRISPY-XXXX-XXXX-XXXX." };
+  const normalizedKey = normalizeGameKey(rawKey.trim());
+  const keyGame = gameFromKeyCode(normalizedKey);
+  if (!/^(CRISPY|R6)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {
+    return {
+      ok: false,
+      message: "Informe uma key válida no formato CRISPY-XXXX-XXXX-XXXX ou R6-XXXX-XXXX-XXXX.",
+    };
   }
   try {
     const keyResult = await licenseKeysTable<LicenseKeyRow>()
@@ -275,6 +315,14 @@ export async function redeemAccountKeyByToken(
       return { ok: false, message: "Sessão inválida. Entre novamente.", sessionExpired: true };
     if (!license.is_active) {
       return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
+    }
+    const licenseGame = gameForProduct(license.product);
+    if (licenseGame && licenseGame.id !== keyGame) {
+      const keyGameDef = gameForProduct(keyGame === "r6" ? "r6" : "crispy");
+      return {
+        ok: false,
+        message: `Esta key é de ${keyGameDef?.shortName ?? keyGame.toUpperCase()}. Sua conta é de ${licenseGame.shortName} e só aceita keys ${licenseGame.keyPrefix}.`,
+      };
     }
     if (!license.expires_at) {
       return { ok: false, message: "Sua licença é vitalícia e não precisa de renovação." };

@@ -16,8 +16,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { GAMES, type GameId } from "@/lib/games";
 import { createLicense, updateLicense } from "@/lib/licenses.functions";
 import type { LicenseRecord } from "@/lib/license-model";
+import { cn } from "@/lib/utils";
 
 function toDateInput(value: string | null): string {
   if (!value) return "";
@@ -43,6 +45,7 @@ export function LicenseFormDialog({
   const [password, setPassword] = useState("");
   const [expiresOn, setExpiresOn] = useState(toDateInput(license?.expires_at ?? null));
   const [isActive, setIsActive] = useState(license?.is_active ?? true);
+  const [game, setGame] = useState<GameId>("cs2");
   const [error, setError] = useState("");
   const create = useServerFn(createLicense);
   const update = useServerFn(updateLicense);
@@ -56,7 +59,7 @@ export function LicenseFormDialog({
       };
       const result = license
         ? await update({ data: { id: license.id, ...values, ...(password ? { password } : {}) } })
-        : await create({ data: { ...values, password } });
+        : await create({ data: { ...values, game, password } });
       if (!result.ok) throw new Error(result.message);
     },
     onSuccess: () => {
@@ -101,6 +104,38 @@ export function LicenseFormDialog({
           </DialogHeader>
 
           <div className="space-y-5 px-6 py-6">
+            {!license ? (
+              <div className="space-y-2">
+                <Label>Jogo da conta</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {GAMES.map((option) => {
+                    const selected = game === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setGame(option.id)}
+                        aria-pressed={selected}
+                        className={cn(
+                          "flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all",
+                          selected
+                            ? "border-primary/60 bg-primary/12 shadow-[0_0_28px_-12px_var(--primary)]"
+                            : "border-white/10 bg-white/[0.03] hover:border-white/25",
+                        )}
+                      >
+                        <span className="text-sm font-bold">{option.shortName}</span>
+                        <span className="text-[11px] leading-4 text-muted-foreground">
+                          {option.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  A conta só libera o jogo escolhido — CS2 e R6 não compartilham acesso.
+                </p>
+              </div>
+            ) : null}
             <div className="space-y-2">
               <Label htmlFor="license-username">Nome de usuário</Label>
               <Input

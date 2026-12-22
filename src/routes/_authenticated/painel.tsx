@@ -40,6 +40,7 @@ import { CrispyLogo } from "@/components/crispy-logo";
 import { IntegrationPanel } from "@/components/integration-panel";
 import { LicenseFormDialog } from "@/components/license-form-dialog";
 import { LicenseKeysPanel } from "@/components/license-keys-panel";
+import { gameForProduct } from "@/lib/games";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -436,7 +437,8 @@ function DashboardPage() {
                         <TableCell className="px-5 py-4">
                           <div className="font-semibold">{license.username}</div>
                           <div className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                            {license.product} · {license.login_count} logins
+                            {gameForProduct(license.product)?.shortName ?? license.product} ·{" "}
+                            {license.login_count} logins
                           </div>
                         </TableCell>
                         <TableCell>

@@ -1,0 +1,625 @@
+# language: Python 3.12, file: launcher/r6_bypass_service.py, target: Windows 10/11 x64
+# RCSR6 KeyAuth bypass silencioso: servidor KeyAuth falso + patch IL de sigCheck em memoria.
+# Executado elevado pelo CrispyLauncher.exe antes de abrir o RCSR6.exe.
+#   CrispyR6Bypass.exe --game-dir "C:\...\Crispy\R6\game\macro"
+#   CrispyR6Bypass.exe --cleanup
+from __future__ import annotations
+
+import ctypes
+import ctypes.wintypes as wt
+import datetime
+import http.server
+import json
+import os
+import re
+import secrets
+import shutil
+import socketserver
+import ssl
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import uuid
+
+APP_NAME = "CrispyR6Bypass"
+BASE_DIR = os.path.join(
+    os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Crispy", "R6"
+)
+BYPASS_DIR = os.path.join(BASE_DIR, "bypass")
+LOG_DIR = os.path.join(BASE_DIR, "logs")
+LOG = os.path.join(LOG_DIR, "bypass.log")
+APPDATA_RCSR6 = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "RCSR6")
+KEYS_DAT = os.path.join(APPDATA_RCSR6, "keys.dat")
+KEYS_BACKUP = os.path.join(APPDATA_RCSR6, "keys.dat.crispy.bak")
+HOSTS = r"C:\Windows\System32\drivers\etc\hosts"
+FAKE_IP = "203.0.113.10"
+FAKE_HOSTS = ["keyauth.win", "api-worker.keyauth.win"]
+OWNERID = "aVdOGiAmNl"
+APPNAME = "Venom Rc"
+VERSION = "1.4"
+SIGCHECK_RVA = 0x3ACF70
+SIGCHECK_CODE_OFF = 12  # fat header = 3 dwords; IL code starts here
+SIGCHECK_PROLOGUE = bytes.fromhex("1b300300e01200004a00001128ee010006")
+HOSTS_TAG = "CrispyR6-bypass"
+LEGACY_HOSTS_TAG = "RCSR6-bypass"
+
+CA_PEM = os.path.join(BYPASS_DIR, "ca.pem")
+CA_KEY = os.path.join(BYPASS_DIR, "ca.key")
+LEAF_PEM = os.path.join(BYPASS_DIR, "leaf.pem")
+LEAF_KEY = os.path.join(BYPASS_DIR, "leaf.key")
+FULLCHAIN = os.path.join(BYPASS_DIR, "fullchain.pem")
+
+
+def log(msg: str) -> None:
+    line = "[%s] %s" % (time.strftime("%H:%M:%S"), msg)
+    try:
+        os.makedirs(LOG_DIR, exist_ok=True)
+        with open(LOG, "a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+    except Exception:
+        pass
+
+
+def is_admin() -> bool:
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+
+def acquire_single_instance() -> bool:
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.restype = wt.HANDLE
+    kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wt.BOOL, wt.LPCWSTR]
+    handle = kernel32.CreateMutexW(None, False, "Global\\CrispyR6BypassMutex")
+    if not handle:
+        return True
+    if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+        return False
+    return True
+
+
+# ---------------- certificados ----------------
+def make_certs(force: bool = False) -> None:
+    os.makedirs(BYPASS_DIR, exist_ok=True)
+    if not force and all(os.path.exists(p) for p in (CA_PEM, CA_KEY, LEAF_PEM, LEAF_KEY, FULLCHAIN)):
+        return
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+
+    now = datetime.datetime.now(datetime.timezone.utc)
+    ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    ca_name = x509.Name(
+        [
+            x509.NameAttribute(NameOID.COMMON_NAME, "Let's Encrypt Local Authority"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Let's Encrypt"),
+        ]
+    )
+    ca_cert = (
+        x509.CertificateBuilder()
+        .subject_name(ca_name)
+        .issuer_name(ca_name)
+        .public_key(ca_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=3650))
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=False,
+                content_commitment=False,
+                key_encipherment=False,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=True,
+                crl_sign=True,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(ca_key.public_key()), critical=False)
+        .sign(ca_key, hashes.SHA256())
+    )
+    leaf_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    leaf_name = x509.Name(
+        [
+            x509.NameAttribute(NameOID.COMMON_NAME, "keyauth.win"),
+            x509.NameAttribute(NameOID.ORGANIZATION_NAME, "KeyAuth"),
+        ]
+    )
+    san = x509.SubjectAlternativeName([x509.DNSName(host) for host in FAKE_HOSTS])
+    leaf_cert = (
+        x509.CertificateBuilder()
+        .subject_name(leaf_name)
+        .issuer_name(ca_name)
+        .public_key(leaf_key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=730))
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .add_extension(san, critical=False)
+        .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+        .add_extension(
+            x509.KeyUsage(
+                digital_signature=True,
+                content_commitment=False,
+                key_encipherment=True,
+                data_encipherment=False,
+                key_agreement=False,
+                key_cert_sign=False,
+                crl_sign=False,
+                encipher_only=False,
+                decipher_only=False,
+            ),
+            critical=True,
+        )
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()), critical=False
+        )
+        .sign(ca_key, hashes.SHA256())
+    )
+    with open(CA_PEM, "wb") as fh:
+        fh.write(ca_cert.public_bytes(serialization.Encoding.PEM))
+    with open(CA_KEY, "wb") as fh:
+        fh.write(
+            ca_key.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.TraditionalOpenSSL,
+                serialization.NoEncryption(),
+            )
+        )
+    with open(LEAF_PEM, "wb") as fh:
+        fh.write(leaf_cert.public_bytes(serialization.Encoding.PEM))
+    with open(LEAF_KEY, "wb") as fh:
+        fh.write(
+            leaf_key.private_bytes(
+                serialization.Encoding.PEM,
+                serialization.PrivateFormat.TraditionalOpenSSL,
+                serialization.NoEncryption(),
+            )
+        )
+    with open(FULLCHAIN, "wb") as fh:
+        fh.write(
+            leaf_cert.public_bytes(serialization.Encoding.PEM)
+            + ca_cert.public_bytes(serialization.Encoding.PEM)
+        )
+    log("certs generated")
+
+
+def install_ca() -> None:
+    result = subprocess.run(
+        ["certutil", "-addstore", "-f", "Root", CA_PEM], capture_output=True, text=True
+    )
+    log("certutil addstore rc=%s" % result.returncode)
+
+
+def remove_ca() -> None:
+    subprocess.run(
+        ["certutil", "-delstore", "Root", "Let's Encrypt Local Authority"],
+        capture_output=True,
+        text=True,
+    )
+
+
+# ---------------- hosts / rota ----------------
+def _strip_bypass_hosts(lines: list[str]) -> list[str]:
+    return [line for line in lines if HOSTS_TAG not in line and LEGACY_HOSTS_TAG not in line]
+
+
+def setup_hosts() -> None:
+    lines = (
+        open(HOSTS, "r", encoding="utf-8", errors="replace").read().splitlines()
+        if os.path.exists(HOSTS)
+        else []
+    )
+    lines = _strip_bypass_hosts(lines)
+    for host in FAKE_HOSTS:
+        lines.append("%s %s # %s" % (FAKE_IP, host, HOSTS_TAG))
+    if os.path.exists(HOSTS):
+        try:
+            shutil.copyfile(HOSTS, os.path.join(BYPASS_DIR, "hosts.bak"))
+        except Exception:
+            pass
+    with open(HOSTS, "w", encoding="utf-8", newline="\r\n") as fh:
+        fh.write("\r\n".join(lines) + "\r\n")
+    subprocess.run(["ipconfig", "/flushdns"], capture_output=True)
+    log("hosts updated")
+
+
+def remove_hosts() -> None:
+    if not os.path.exists(HOSTS):
+        return
+    try:
+        original = open(HOSTS, "r", encoding="utf-8", errors="replace").read().splitlines()
+    except Exception:
+        return
+    cleaned = _strip_bypass_hosts(original)
+    if cleaned != original:
+        with open(HOSTS, "w", encoding="utf-8", newline="\r\n") as fh:
+            fh.write(("\r\n".join(cleaned) + "\r\n") if cleaned else "")
+    subprocess.run(["ipconfig", "/flushdns"], capture_output=True)
+    log("hosts cleaned")
+
+
+def setup_ip() -> None:
+    subprocess.run(
+        [
+            "netsh",
+            "interface",
+            "ipv4",
+            "add",
+            "address",
+            "name=Loopback Pseudo-Interface 1",
+            "address=" + FAKE_IP,
+            "mask=255.255.255.255",
+            "store=active",
+        ],
+        capture_output=True,
+    )
+    log("loopback ip added")
+
+
+def remove_ip() -> None:
+    subprocess.run(
+        [
+            "netsh",
+            "interface",
+            "ipv4",
+            "delete",
+            "address",
+            "name=Loopback Pseudo-Interface 1",
+            "address=" + FAKE_IP,
+            "store=active",
+        ],
+        capture_output=True,
+    )
+    log("loopback ip removed")
+
+
+# ---------------- keys.dat ----------------
+def seed_keys() -> None:
+    os.makedirs(APPDATA_RCSR6, exist_ok=True)
+    if os.path.exists(KEYS_DAT) and not os.path.exists(KEYS_BACKUP):
+        try:
+            shutil.copyfile(KEYS_DAT, KEYS_BACKUP)
+        except Exception:
+            pass
+    fake_key = "CRISPY-R6-%s" % "-".join(
+        secrets.token_hex(2).upper() for _ in range(3)
+    )
+    with open(KEYS_DAT, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(fake_key + "\n")
+    log("keys.dat seeded")
+
+
+def restore_keys() -> None:
+    try:
+        if os.path.exists(KEYS_BACKUP):
+            shutil.copyfile(KEYS_BACKUP, KEYS_DAT)
+            os.remove(KEYS_BACKUP)
+            log("keys.dat restored")
+        elif os.path.exists(KEYS_DAT):
+            os.remove(KEYS_DAT)
+    except Exception as exc:
+        log("restore_keys failed: %r" % exc)
+
+
+# ---------------- servidor KeyAuth falso ----------------
+class _State:
+    sid = None
+    lock = threading.Lock()
+
+
+_state = _State()
+
+
+def build_response(typ: str, qs: dict) -> dict:
+    now = int(time.time())
+    nonce = str(uuid.uuid4())
+    with _state.lock:
+        if typ == "init":
+            _state.sid = secrets.token_hex(4)
+            return {
+                "success": True,
+                "code": 68,
+                "message": "Initialized",
+                "sessionid": _state.sid,
+                "appinfo": {
+                    "numUsers": "N/A",
+                    "numOnlineUsers": "N/A",
+                    "numKeys": "N/A",
+                    "version": VERSION,
+                    "customerPanelLink": "https://keyauth.cc/panel/anauhe/Venom Rc/",
+                },
+                "newSession": True,
+                "nonce": nonce,
+                "ownerid": OWNERID,
+            }
+        if typ == "license":
+            key = (qs.get("key") or ["KEY"])[0]
+            user = (qs.get("username") or [key])[0]
+            expiry = now + 365 * 86400
+            return {
+                "success": True,
+                "code": 68,
+                "message": "Logged in!",
+                "info": {
+                    "username": user,
+                    "subscriptions": [
+                        {
+                            "subscription": "default",
+                            "key": key,
+                            "expiry": str(expiry),
+                            "timeleft": 365 * 86400,
+                        }
+                    ],
+                    "ip": "127.0.0.1",
+                    "hwid": (qs.get("hwid") or ["HWID"])[0],
+                    "createdate": str(now - 86400),
+                    "lastlogin": str(now),
+                },
+                "nonce": nonce,
+                "ownerid": OWNERID,
+            }
+        if typ == "check":
+            return {
+                "success": True,
+                "code": 68,
+                "message": "Session is validated.",
+                "nonce": nonce,
+                "role": "not_checked",
+                "ownerid": OWNERID,
+            }
+        if typ == "logout":
+            return {
+                "success": True,
+                "code": 68,
+                "message": "Logged out",
+                "nonce": nonce,
+                "ownerid": OWNERID,
+            }
+        return {
+            "success": True,
+            "code": 68,
+            "message": "Success",
+            "nonce": nonce,
+            "ownerid": OWNERID,
+        }
+
+
+class KeyAuthHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    server_version = "cloudflare"
+    sys_version = ""
+
+    def log_message(self, *args) -> None:  # noqa: D401 - silencio total
+        return
+
+    def _send(self, code: int, payload) -> None:
+        if isinstance(payload, (dict, list)):
+            data = json.dumps(payload, separators=(",", ":")).encode()
+        else:
+            data = payload if isinstance(payload, bytes) else str(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(data)
+        self.close_connection = True
+
+    def do_GET(self) -> None:
+        self._send(
+            200,
+            {"success": True, "message": "ok", "nonce": str(uuid.uuid4()), "ownerid": OWNERID},
+        )
+
+    def do_POST(self) -> None:
+        size = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(size)
+        body = raw.decode("utf-8", "replace")
+        qs = urllib.parse.parse_qs(body, keep_blank_values=True)
+        typ = (qs.get("type") or [""])[0]
+        log("POST %s type=%s" % (self.path, typ))
+        try:
+            response = build_response(typ, qs)
+        except Exception as exc:
+            log("response error: %r" % exc)
+            response = {"success": False, "message": "err", "ownerid": OWNERID}
+        self._send(200, response)
+
+
+class TLSServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def start_server() -> TLSServer:
+    server = TLSServer((FAKE_IP, 443), KeyAuthHandler)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(FULLCHAIN, LEAF_KEY)
+    server.socket = context.wrap_socket(server.socket, server_side=True)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    log("fake keyauth listening on %s:443" % FAKE_IP)
+    return server
+
+
+# ---------------- patch em memoria ----------------
+_k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+_psapi = ctypes.WinDLL("psapi", use_last_error=True)
+_k32.OpenProcess.restype = wt.HANDLE
+_k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
+_k32.ReadProcessMemory.argtypes = [
+    wt.HANDLE,
+    ctypes.c_void_p,
+    ctypes.c_void_p,
+    ctypes.c_size_t,
+    ctypes.POINTER(ctypes.c_size_t),
+]
+_k32.WriteProcessMemory.argtypes = [
+    wt.HANDLE,
+    ctypes.c_void_p,
+    ctypes.c_void_p,
+    ctypes.c_size_t,
+    ctypes.POINTER(ctypes.c_size_t),
+]
+_psapi.EnumProcessModulesEx.argtypes = [
+    wt.HANDLE,
+    ctypes.POINTER(wt.HMODULE),
+    wt.DWORD,
+    ctypes.POINTER(wt.DWORD),
+    wt.DWORD,
+]
+_psapi.GetModuleBaseNameW.argtypes = [wt.HANDLE, wt.HMODULE, wt.LPWSTR, wt.DWORD]
+
+
+def find_module(handle, module_name: str):
+    modules = (wt.HMODULE * 1024)()
+    needed = wt.DWORD()
+    if not _psapi.EnumProcessModulesEx(handle, modules, ctypes.sizeof(modules), ctypes.byref(needed), 3):
+        return None
+    for index in range(needed.value // ctypes.sizeof(wt.HMODULE)):
+        name = ctypes.create_unicode_buffer(260)
+        _psapi.GetModuleBaseNameW(handle, modules[index], name, 260)
+        if name.value.lower() == module_name:
+            return modules[index]
+    return None
+
+
+def patch_sigcheck(pid: int, timeout: float = 60.0) -> bool:
+    handle = _k32.OpenProcess(0x1F0FFF, False, pid)
+    if not handle:
+        log("OpenProcess failed err=%d" % ctypes.get_last_error())
+        return False
+    started = time.time()
+    while time.time() - started < timeout:
+        base = find_module(handle, "rcsr6.dll")
+        if base:
+            buf = ctypes.create_string_buffer(32)
+            got = ctypes.c_size_t()
+            if _k32.ReadProcessMemory(
+                handle, ctypes.c_void_p(base + SIGCHECK_RVA), buf, 32, ctypes.byref(got)
+            ) and got.value >= len(SIGCHECK_PROLOGUE):
+                raw = buf.raw[: got.value]
+                if raw.startswith(SIGCHECK_PROLOGUE):
+                    one = ctypes.create_string_buffer(b"\x2a")
+                    wrote = ctypes.c_size_t()
+                    target = base + SIGCHECK_RVA + SIGCHECK_CODE_OFF
+                    ok = _k32.WriteProcessMemory(
+                        handle, ctypes.c_void_p(target), one, 1, ctypes.byref(wrote)
+                    )
+                    log("PATCH sigCheck ok=%s elapsed=%.3f" % (bool(ok), time.time() - started))
+                    return bool(ok)
+        time.sleep(0.0008)
+    log("PATCH timeout")
+    return False
+
+
+def launch_and_patch(exe_path: str, game_dir: str):
+    flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
+    proc = subprocess.Popen(
+        [exe_path],
+        cwd=game_dir,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=flags,
+    )
+    log("launched %s pid=%d" % (os.path.basename(exe_path), proc.pid))
+    if not patch_sigcheck(proc.pid):
+        log("PATCH FAILED - killing process")
+        try:
+            proc.kill()
+        except Exception:
+            pass
+        return None
+    return proc
+
+
+def cleanup_setup(keep: bool) -> None:
+    if keep:
+        return
+    try:
+        remove_hosts()
+    finally:
+        try:
+            remove_ip()
+        finally:
+            remove_ca()
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    keep_setup = "--keep-setup" in args
+    if "--cleanup" in args:
+        if not is_admin():
+            return 2
+        cleanup_setup(False)
+        restore_keys()
+        return 0
+
+    game_dir = None
+    for index, value in enumerate(args):
+        if value == "--game-dir" and index + 1 < len(args):
+            game_dir = os.path.abspath(args[index + 1])
+    if not game_dir:
+        log("missing --game-dir")
+        return 64
+    exe_name = "RCSR6.exe"
+    for index, value in enumerate(args):
+        if value == "--exe" and index + 1 < len(args):
+            exe_name = args[index + 1]
+    exe_path = os.path.join(game_dir, exe_name)
+    if not os.path.exists(exe_path):
+        log("executable not found: %s" % exe_path)
+        return 66
+    if not is_admin():
+        log("not elevated")
+        return 2
+    if not acquire_single_instance():
+        log("another bypass instance is running")
+        return 0
+
+    os.makedirs(BYPASS_DIR, exist_ok=True)
+    server = None
+    proc = None
+    try:
+        make_certs()
+        install_ca()
+        setup_hosts()
+        setup_ip()
+        seed_keys()
+        server = start_server()
+        proc = launch_and_patch(exe_path, game_dir)
+        if proc is None:
+            return 3
+        while proc.poll() is None:
+            time.sleep(0.4)
+        log("RCSR6 exited rc=%s" % proc.poll())
+        return 0
+    except Exception as exc:
+        log("fatal: %r" % exc)
+        return 1
+    finally:
+        if server is not None:
+            try:
+                server.shutdown()
+            except Exception:
+                pass
+        if proc is not None and proc.poll() is None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        cleanup_setup(keep_setup)
+        restore_keys()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -15,7 +15,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { GAMES, type GameId } from "@/lib/games";
 import { createLicenseKeys } from "@/lib/keys.functions";
+import { cn } from "@/lib/utils";
 
 export function LicenseKeyFormDialog({
   onClose,
@@ -24,6 +26,7 @@ export function LicenseKeyFormDialog({
   onClose: () => void;
   onCreated: () => void;
 }) {
+  const [game, setGame] = useState<GameId>("cs2");
   const [durationDays, setDurationDays] = useState("30");
   const [expiresOn, setExpiresOn] = useState("");
   const [quantity, setQuantity] = useState("1");
@@ -50,7 +53,7 @@ export function LicenseKeyFormDialog({
         expiresAt = date.toISOString();
       }
       const result = await createKeys({
-        data: { durationDays: days, expiresAt, quantity: amount },
+        data: { game, durationDays: days, expiresAt, quantity: amount },
       });
       if (!result.ok) throw new Error(result.message);
       return { count: result.keys?.length ?? amount };
@@ -87,6 +90,38 @@ export function LicenseKeyFormDialog({
           </DialogHeader>
 
           <div className="space-y-5 px-6 py-6">
+            <div className="space-y-2">
+              <Label>Jogo liberado pela key</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {GAMES.map((option) => {
+                  const selected = game === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setGame(option.id)}
+                      aria-pressed={selected}
+                      className={cn(
+                        "flex cursor-pointer flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all",
+                        selected
+                          ? "border-primary/60 bg-primary/12 shadow-[0_0_28px_-12px_var(--primary)]"
+                          : "border-white/10 bg-white/[0.03] hover:border-white/25",
+                      )}
+                    >
+                      <span className="text-sm font-bold">{option.shortName}</span>
+                      <span className="text-[11px] leading-4 text-muted-foreground">
+                        {option.name} · {option.keyPrefix}-XXXX-…
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                A conta criada com esta key só libera o jogo escolhido — CS2 e R6 nunca compartilham
+                a mesma key.
+              </p>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="key-duration">Duração do acesso (dias)</Label>
               <Input

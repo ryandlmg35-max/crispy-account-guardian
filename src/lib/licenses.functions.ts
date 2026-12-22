@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { requireSupabaseAdmin } from "./auth-middleware";
+import { productForGame, type GameId } from "./games";
 import type { ActionResult, DashboardData } from "./license-model";
 
 const PAGE_SIZE = 10;
@@ -23,6 +24,7 @@ const licenseFields = {
 
 const createSchema = z.object({
   ...licenseFields,
+  game: z.enum(["cs2", "r6"]).default("cs2"),
   password: z.string().min(6).max(256),
 });
 
@@ -121,7 +123,7 @@ export const createLicense = createServerFn({ method: "POST" })
       username: data.username,
       username_normalized: data.username.toLowerCase(),
       password_hash: passwordHash,
-      product: "crispy",
+      product: productForGame(data.game as GameId),
       expires_at: data.expiresAt,
       is_active: data.isActive,
     });

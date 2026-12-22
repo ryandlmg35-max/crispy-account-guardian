@@ -13,11 +13,13 @@ const TOKEN_TTL_SECONDS = 30 * 60;
 
 type CurvePoint = { x: bigint; y: bigint };
 
+import type { AuthProduct } from "@/lib/games";
+
 export type AuthTokenPayload = {
   sub: string;
   usr: string;
   hwid: string;
-  prd: "crispy";
+  prd: AuthProduct;
   iat: number;
   exp: number;
   jti: string;
@@ -230,6 +232,7 @@ export async function issueAuthToken(input: {
   licenseId: string;
   username: string;
   hwid: string;
+  product?: AuthProduct;
   ttlSeconds?: number;
 }): Promise<{ token: string; expiresAt: number }> {
   const material = await getSigningMaterial();
@@ -242,7 +245,7 @@ export async function issueAuthToken(input: {
     sub: input.licenseId,
     usr: input.username,
     hwid: input.hwid,
-    prd: "crispy",
+    prd: input.product ?? "crispy",
     iat: now,
     exp: now + ttlSeconds,
     jti: randomHex(16),
@@ -305,7 +308,7 @@ export async function verifyAuthToken(token: string): Promise<AuthTokenPayload |
     typeof record["hwid"] === "string" &&
     record["hwid"].length >= 1 &&
     record["hwid"].length <= 256 &&
-    record["prd"] === "crispy" &&
+    (record["prd"] === "crispy" || record["prd"] === "r6") &&
     typeof record["iat"] === "number" &&
     Number.isInteger(record["iat"]) &&
     typeof record["exp"] === "number" &&

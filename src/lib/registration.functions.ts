@@ -2,11 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { isFreeKeyLedgerCode } from "./free-key-model";
-import {
-  normalizeLicenseKey,
-  type LicenseKeyRecord,
-  type RegisterWithKeyResult,
-} from "./license-key-model";
+import { gameFromKeyCode, normalizeGameKey, productForGame } from "./games";
+import type { LicenseKeyRecord, RegisterWithKeyResult } from "./license-key-model";
 
 const registerSchema = z.object({
   key: z.string().trim().min(8).max(64),
@@ -22,7 +19,7 @@ const registerSchema = z.object({
 export const registerWithLicenseKey = createServerFn({ method: "POST" })
   .inputValidator((input) => registerSchema.parse(input))
   .handler(async ({ data }): Promise<RegisterWithKeyResult> => {
-    const normalizedKey = normalizeLicenseKey(data.key);
+    const normalizedKey = normalizeGameKey(data.key);
     const { licenseKeysTable } = await import("./license-keys.server");
 
     const keyResult = await licenseKeysTable<LicenseKeyRecord>()
@@ -67,7 +64,7 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
         username: data.username,
         username_normalized: data.username.toLowerCase(),
         password_hash: passwordHash,
-        product: "crispy",
+        product: productForGame(gameFromKeyCode(licenseKey.code)),
         is_active: true,
         expires_at: expiresAt,
       })

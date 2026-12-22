@@ -49,6 +49,7 @@ import {
   type LicenseKeyRecord,
   type LicenseKeyStatusFilter,
 } from "@/lib/license-key-model";
+import { gameById, gameFromKeyCode } from "@/lib/games";
 import { getKeysDashboardData, revokeLicenseKey } from "@/lib/keys.functions";
 
 function formatDate(value: string | null, includeTime = false): string {
@@ -150,7 +151,9 @@ export function LicenseKeysPanel() {
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
             O cliente cria a própria conta em <code className="font-mono">/criar-conta</code> usando
-            uma key e gerencia a licença em <code className="font-mono">/conta</code>.{" "}
+            uma key e gerencia a licença em <code className="font-mono">/conta</code>. O prefixo
+            define o jogo: <code className="font-mono">CRISPY-</code> para CS2 e{" "}
+            <code className="font-mono">R6-</code> para Rainbow Six.{" "}
             {data ? `${data.stats.total} keys no total.` : ""}
           </p>
         </div>
@@ -189,7 +192,7 @@ export function LicenseKeysPanel() {
           <Input
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
-            placeholder="Buscar key"
+            placeholder="Buscar key (CRISPY ou R6)"
             className="h-10 w-full pl-9 sm:w-72"
             aria-label="Buscar key"
           />
@@ -261,10 +264,22 @@ export function LicenseKeysPanel() {
                 {data.keys.map((licenseKey) => {
                   const status = licenseKeyStatus(licenseKey);
                   const canRevoke = !licenseKey.used_at && !licenseKey.revoked_at;
+                  const keyGame = gameById(gameFromKeyCode(licenseKey.code));
                   return (
                     <TableRow key={licenseKey.id}>
                       <TableCell className="px-5 py-4">
                         <div className="flex items-center gap-2">
+                          <span
+                            className="inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wide"
+                            style={{
+                              borderColor: `${keyGame.accent}55`,
+                              backgroundColor: keyGame.accentSoft,
+                              color: keyGame.accent,
+                            }}
+                            title={keyGame.name}
+                          >
+                            {keyGame.shortName}
+                          </span>
                           <code className="whitespace-nowrap rounded bg-secondary px-2 py-1 font-mono text-xs font-semibold tracking-wide">
                             {licenseKey.code}
                           </code>
