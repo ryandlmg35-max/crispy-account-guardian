@@ -82,7 +82,7 @@ export type PanelManifestResult =
   | {
       ok: true;
       user: string;
-      product: "cs2" | "r6";
+      product: "cs2" | "r6" | "fortnite";
       expiresAt: string | null;
       manifest: PanelManifest;
     }
@@ -280,11 +280,13 @@ export async function resolvePanelManifest(
   const account = await resolvePanelToken(token);
   if (!account.ok) return account;
   const allAccess = isAllAccessUsername(account.license.username);
-  let manifestProduct: AuthProduct = account.product;
+  let manifestProduct: AuthProduct | "fortnite" = account.product;
   if (allAccess) {
     const normalized = (game ?? "").trim().toLowerCase();
     if (normalized === "r6") {
       manifestProduct = "r6";
+    } else if (normalized === "fortnite") {
+      manifestProduct = "fortnite";
     } else if (!normalized || normalized === "cs2") {
       manifestProduct = "crispy";
     } else {

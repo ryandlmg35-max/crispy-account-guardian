@@ -28,7 +28,11 @@
       character: "assets/card-fortnite-char.png",
       gradient: "linear-gradient(135deg, #061a3d 0%, #0944a6 46%, #040c1a 100%)",
       wordmark: `<span class="wm wm-fortnite">FORTNITE</span>`,
-      tutorial: [],
+      tutorial: [
+        "Abra o Fortnite e entre no lobby.",
+        "Clique em Injetar: o launcher baixa e carrega o driver do Fortnite sozinho. Na primeira vez o Windows ativa o modo de teste — aceite o administrador e reinicie o PC.",
+        "Depois do reinício, abra o Fortnite e clique em Injetar de novo: o cheat é injetado; Insert abre/fecha o menu e Delete sai.",
+      ],
     },
     {
       id: "rust",

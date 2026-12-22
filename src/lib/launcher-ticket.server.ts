@@ -22,6 +22,24 @@ const DEFAULT_BYPASS_URL = "/downloads/CrispyR6Bypass.exe";
 // Hash do build v1.0 compilado por launcher/build.ps1. Atualize (ou defina R6_BYPASS_SHA256)
 // quando o bypass for recompilado para forçar a troca nos clientes.
 const DEFAULT_BYPASS_SHA256 = "025716733d812cb7829cc0e058bd184009b5f5224e785ab8ae6b501a8bd030a2";
+// Cheat externo do Fortnite (driver KM assinado com certificado de teste + DLL + loader + offsets).
+// Os arquivos ficam em public/downloads/fortnite; podem ser sobrescritos por FORTNITE_* no ambiente.
+const DEFAULT_FORTNITE_DRIVER_URL = "/downloads/fortnite/fortnite-driver.sys";
+const DEFAULT_FORTNITE_DRIVER_SHA256 =
+  "c2c6c1719a12e50e7ff4c39df9ead635ea212c469bf35166f5a0a2cc1689e9c5";
+const DEFAULT_FORTNITE_CERT_URL = "/downloads/fortnite/fortnite-test.cer";
+const DEFAULT_FORTNITE_CERT_SHA256 =
+  "5f904392c053cac8067a584c4c166c23bd400bc79ea544607c0bcfd2f50c599d";
+const DEFAULT_FORTNITE_DLL_URL = "/downloads/fortnite/fortnite-usermode.dll";
+const DEFAULT_FORTNITE_DLL_SHA256 =
+  "0d4d0991549d02e6d6fc5b4a0f19fd5dab0bfe30382ca883f6e4cfbe5a482587";
+const DEFAULT_FORTNITE_OFFSETS_URL = "/downloads/fortnite/offsets.ini";
+const DEFAULT_FORTNITE_OFFSETS_SHA256 =
+  "af5dfec9251a79eb50d212d5925c1a663272439ab60e5358a2c9d26463e39795";
+const DEFAULT_FORTNITE_LOADER_URL = "/downloads/fortnite/fortnite-loader.exe";
+const DEFAULT_FORTNITE_LOADER_SHA256 =
+  "dc8bb7dc24451bbeb4328608448c0fdacaaed712f888a46cd877c08277eece0a";
+const DEFAULT_FORTNITE_PACKAGE_VERSION = "1.0";
 
 export type LaunchTicketPayload = {
   sub: string;
@@ -49,7 +67,22 @@ export type Cs2PanelManifest = {
 
 export type R6PanelManifest = LauncherManifest & { product: "r6" };
 
-export type PanelManifest = Cs2PanelManifest | R6PanelManifest;
+export type FortnitePanelManifest = {
+  product: "fortnite";
+  driverUrl: string;
+  driverSha256: string | null;
+  certUrl: string;
+  certSha256: string | null;
+  dllUrl: string;
+  dllSha256: string | null;
+  offsetsUrl: string;
+  offsetsSha256: string | null;
+  loaderUrl: string;
+  loaderSha256: string | null;
+  packageVersion: string;
+};
+
+export type PanelManifest = Cs2PanelManifest | R6PanelManifest | FortnitePanelManifest;
 
 export type LauncherTicketResult =
   | {
@@ -259,9 +292,50 @@ export function buildLauncherManifest(requestUrl: string): LauncherManifest {
   };
 }
 
-/** Manifesto do jogo no painel unificado (`product` e o id do jogo: `cs2` ou `r6`). */
-export function buildPanelManifest(product: AuthProduct, requestUrl: string): PanelManifest {
+/** Manifesto do cheat externo do Fortnite (driver KM + DLL + loader + offsets + cert de teste). */
+export function buildFortniteManifest(requestUrl: string): FortnitePanelManifest {
   const origin = new URL(requestUrl).origin;
+  return {
+    product: "fortnite",
+    driverUrl: absoluteUrl(
+      process.env["FORTNITE_DRIVER_URL"] ?? DEFAULT_FORTNITE_DRIVER_URL,
+      origin,
+    ),
+    driverSha256:
+      process.env["FORTNITE_DRIVER_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_DRIVER_SHA256,
+    certUrl: absoluteUrl(process.env["FORTNITE_CERT_URL"] ?? DEFAULT_FORTNITE_CERT_URL, origin),
+    certSha256:
+      process.env["FORTNITE_CERT_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_CERT_SHA256,
+    dllUrl: absoluteUrl(process.env["FORTNITE_DLL_URL"] ?? DEFAULT_FORTNITE_DLL_URL, origin),
+    dllSha256:
+      process.env["FORTNITE_DLL_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_DLL_SHA256,
+    offsetsUrl: absoluteUrl(
+      process.env["FORTNITE_OFFSETS_URL"] ?? DEFAULT_FORTNITE_OFFSETS_URL,
+      origin,
+    ),
+    offsetsSha256:
+      process.env["FORTNITE_OFFSETS_SHA256"]?.trim().toLowerCase() ||
+      DEFAULT_FORTNITE_OFFSETS_SHA256,
+    loaderUrl: absoluteUrl(
+      process.env["FORTNITE_LOADER_URL"] ?? DEFAULT_FORTNITE_LOADER_URL,
+      origin,
+    ),
+    loaderSha256:
+      process.env["FORTNITE_LOADER_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_LOADER_SHA256,
+    packageVersion:
+      process.env["FORTNITE_PACKAGE_VERSION"]?.trim() || DEFAULT_FORTNITE_PACKAGE_VERSION,
+  };
+}
+
+/** Manifesto do jogo no painel unificado (`product` e o id do jogo: `cs2`, `r6` ou `fortnite`). */
+export function buildPanelManifest(
+  product: AuthProduct | "fortnite",
+  requestUrl: string,
+): PanelManifest {
+  const origin = new URL(requestUrl).origin;
+  if (product === "fortnite") {
+    return buildFortniteManifest(requestUrl);
+  }
   if (product === "r6") {
     return { product: "r6", ...buildLauncherManifest(requestUrl) };
   }

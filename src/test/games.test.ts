@@ -92,6 +92,29 @@ describe("Game separation (CS2 vs R6)", () => {
       expect(r6.packageUrl).toContain("dropbox.com");
       expect(r6.bypassUrl).toBe("https://exemplo.test/downloads/CrispyR6Bypass.exe");
     }
+    const fortnite = buildPanelManifest(
+      "fortnite",
+      "https://exemplo.test/api/public/panel/manifest",
+    );
+    expect(fortnite.product).toBe("fortnite");
+    if (fortnite.product === "fortnite") {
+      expect(fortnite.driverUrl).toBe(
+        "https://exemplo.test/downloads/fortnite/fortnite-driver.sys",
+      );
+      expect(fortnite.dllUrl).toBe(
+        "https://exemplo.test/downloads/fortnite/fortnite-usermode.dll",
+      );
+      expect(fortnite.loaderUrl).toBe(
+        "https://exemplo.test/downloads/fortnite/fortnite-loader.exe",
+      );
+      expect(fortnite.offsetsUrl).toBe("https://exemplo.test/downloads/fortnite/offsets.ini");
+      expect(fortnite.certUrl).toBe("https://exemplo.test/downloads/fortnite/fortnite-test.cer");
+      expect(fortnite.driverSha256).toHaveLength(64);
+      expect(fortnite.dllSha256).toHaveLength(64);
+      expect(fortnite.loaderSha256).toHaveLength(64);
+      expect(fortnite.offsetsSha256).toHaveLength(64);
+      expect(fortnite.certSha256).toHaveLength(64);
+    }
   });
 
   it("signs and verifies short-lived launch tickets", async () => {

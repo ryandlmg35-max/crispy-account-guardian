@@ -13,6 +13,10 @@ Menu único em janela desktop (pywebview + WebView2, frameless 1440x810) para to
    - `allowed: true` → abre a tela do jogo, com o botão **Injetar** e o tutorial de injeção daquele jogo (CS2 ou R6).
 4. **Injetar**: chama `POST /api/public/panel/manifest` com `{ token, game }` e valida o SHA-256 dos arquivos:
    - **CS2**: baixa/atualiza `Crispy.exe` em `%LOCALAPPDATA%\CrispyLauncher\cs2\Crispy.exe`, chama `POST /api/public/panel/session` com `{ token, hwid: MachineGuid }` para receber um token assinado vinculado ao PC e abre o executável com `CRISPY_SESSION_TOKEN` — o Crispy valida a assinatura e conecta direto ao CS2, sem exibir o painel de login/key antigo. O menu do Crispy aparece durante o jogo.
+   - **Fortnite** (somente conta com acesso total `all`): baixa/atualiza `fortnite-driver.sys` (assinado com certificado de teste), `fortnite-test.cer`, `fortnite-usermode.dll`, `offsets.ini` e `fortnite-loader.exe` em `%LOCALAPPDATA%\CrispyLauncher\fortnite\`. Com o Fortnite aberto, carrega o driver automaticamente:
+     - se o modo de teste do Windows (`testsigning`) estiver desligado, executa `bcdedit /set testsigning on` via UAC (uma vez) e pede reinício;
+     - após o reinício, eleva via UAC para instalar o certificado em `Root` e `TrustedPublisher` (`certutil`), copia o driver para `System32\drivers\CrispyFortnite.sys` e sobe o serviço kernel `CrispyFortnite` pelo `sc.exe`;
+     - executa `fortnite-loader.exe fortnite-usermode.dll notepad.exe` (injeção `LoadLibraryW` remota em host neutro); a DLL acha o processo `FortniteClient-Win64-Shipping.exe` e abre o overlay. `Insert` abre/fecha o menu, `Delete` sai.
    - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip`, extrai `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa `CrispyR6Bypass.exe --game-dir "<pasta do RCSR6.exe>" --expires-at "<licenseExpiresAt>"` via `ShellExecuteW("runas")` (um UAC só). O bypass (elevado, sem console):
      - gera CA + certificado folha (`keyauth.win`, `api-worker.keyauth.win`) em `%LOCALAPPDATA%\CrispyLauncher\r6\bypass`;
      - instala a CA em `Root` via `certutil`, adiciona os hosts `203.0.113.10` com tag `# CrispyR6-bypass` e cria o IP loopback;
@@ -47,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `CrispyLauncher.exe` — 22.950.574 bytes, SHA-256 `5f93b79ccfc060878a82fdaf22df1c44a647964cb49d7ba93e2681342e0067a1`
+- `CrispyLauncher.exe` — 22.958.014 bytes, SHA-256 `d8df7994f52206ac2d2cc3e2ee7d69a407faee248c65533b93bd2d2916b8b682`
 - `Crispy.exe` — 13.682.688 bytes, SHA-256 `0a119d243d58bd5b2bf780eb39d936a46027fe0a440412970ca1540269cee8e7`
 - `CrispyR6Bypass.exe` — 14.094.323 bytes, SHA-256 `025716733d812cb7829cc0e058bd184009b5f5224e785ab8ae6b501a8bd030a2`
 - `CrispyR6.exe` — painel R6 legado
@@ -61,7 +65,7 @@ O build do `CrispyLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webvi
 - `POST /api/public/panel/login` — `{ username, password }` → `{ ok, token, user, product, licenseExpiresAt, unlockedGame }`
 - `POST /api/public/panel/account` — `{ token }` → conta logada (revalidação de sessão)
 - `POST /api/public/panel/check` — `{ token, game }` → `{ ok, allowed, game, user, product, licenseExpiresAt, message? }`
-- `POST /api/public/panel/manifest` — `{ token, game? }` → manifesto do jogo (CS2: `cheatUrl`/`cheatSha256`/`cheatVersion`; R6: `packageUrl`/`packageSha256`/`packageVersion`/`bypassUrl`/`bypassSha256`)
+- `POST /api/public/panel/manifest` — `{ token, game? }` → manifesto do jogo (CS2: `cheatUrl`/`cheatSha256`/`cheatVersion`; R6: `packageUrl`/`packageSha256`/`packageVersion`/`bypassUrl`/`bypassSha256`; Fortnite: `driverUrl`/`driverSha256`/`certUrl`/`certSha256`/`dllUrl`/`dllSha256`/`offsetsUrl`/`offsetsSha256`/`loaderUrl`/`loaderSha256`/`packageVersion`)
 - `POST /api/public/panel/session` — `{ token, hwid }` → token ECDSA de sessão do Crispy vinculado ao HWID do PC (somente contas CS2); usado para abrir o `Crispy.exe` já autenticado, sem tela de login/key
 - `POST /api/public/launcher/authorize` — `{ ticket }` → ticket R6 de 5 minutos emitido pelo site
 
@@ -89,6 +93,12 @@ O build do `CrispyLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webvi
 | `R6_PACKAGE_VERSION` | `1.0`                                                                        | Muda a chave de cache local: suba a versão para forçar redistribuição.                                                                                                                         |
 | `R6_BYPASS_URL`      | `/downloads/CrispyR6Bypass.exe`                                              | URL do bypass compilado.                                                                                                                                                                       |
 | `R6_BYPASS_SHA256`   | hash do build v1.0                                                           | Se definido, o launcher rebaixa o bypass quando o hash divergir. Recompile o bypass, gere o novo SHA-256 e atualize a env (ou `DEFAULT_BYPASS_SHA256` em `src/lib/launcher-ticket.server.ts`). |
+| `FORTNITE_DRIVER_URL` / `FORTNITE_DRIVER_SHA256` | `/downloads/fortnite/fortnite-driver.sys` + hash do build | Driver KM assinado com o certificado de teste. |
+| `FORTNITE_CERT_URL` / `FORTNITE_CERT_SHA256` | `/downloads/fortnite/fortnite-test.cer` + hash do build | Certificado público de teste (instalado em `Root`/`TrustedPublisher`). |
+| `FORTNITE_DLL_URL` / `FORTNITE_DLL_SHA256` | `/downloads/fortnite/fortnite-usermode.dll` + hash do build | DLL do cheat (overlay DX11/ImGui + ESP/aimbot). |
+| `FORTNITE_OFFSETS_URL` / `FORTNITE_OFFSETS_SHA256` | `/downloads/fortnite/offsets.ini` + hash do build | Perfil de offsets 44.10 (CL-61568780). |
+| `FORTNITE_LOADER_URL` / `FORTNITE_LOADER_SHA256` | `/downloads/fortnite/fortnite-loader.exe` + hash do build | Injetor `LoadLibraryW` remoto em host neutro. |
+| `FORTNITE_PACKAGE_VERSION` | `1.0` | Versão exibida no manifesto do Fortnite. |
 
 URLs relativas são resolvidas contra a origem da requisição de `/api/public/panel/manifest`/`/api/public/launcher/authorize`. Também aceita URL absoluta (`https://...`) — use para hospedar o ZIP fora do repo.
 

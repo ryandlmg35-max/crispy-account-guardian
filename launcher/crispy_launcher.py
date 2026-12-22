@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ctypes
+import ctypes.wintypes as wintypes
 import hashlib
 import json
 import os
@@ -32,7 +33,7 @@ DEFAULT_SITE_URL = "https://crispy-account-guardian.lovable.app"
 APP_TITLE = "CRISPY"
 APP_VERSION = "1.0"
 PROTOCOL = "crispy"
-GAME_PRODUCTS = {"cs2": "crispy", "r6": "r6"}
+GAME_PRODUCTS = {"cs2": "crispy", "r6": "r6", "fortnite": "fortnite"}
 
 LOCAL_APP_DATA = os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))
 BASE_DIR = os.path.join(LOCAL_APP_DATA, "CrispyLauncher")
@@ -51,8 +52,224 @@ R6_PACKAGE_ZIP = os.path.join(R6_PACKAGE_DIR, "rcsr6.zip")
 R6_GAME_DIR = os.path.join(R6_DIR, "game")
 R6_STATE_PATH = os.path.join(R6_DIR, "state.json")
 
+FORTNITE_DIR = os.path.join(BASE_DIR, "fortnite")
+FORTNITE_DRIVER = os.path.join(FORTNITE_DIR, "fortnite-driver.sys")
+FORTNITE_CERT = os.path.join(FORTNITE_DIR, "fortnite-test.cer")
+FORTNITE_DLL = os.path.join(FORTNITE_DIR, "fortnite-usermode.dll")
+FORTNITE_OFFSETS = os.path.join(FORTNITE_DIR, "offsets.ini")
+FORTNITE_LOADER = os.path.join(FORTNITE_DIR, "fortnite-loader.exe")
+FORTNITE_SCRIPT = os.path.join(FORTNITE_DIR, "prepare_driver.ps1")
+FORTNITE_DRIVER_LOG = os.path.join(FORTNITE_DIR, "driver-install.log")
+FORTNITE_SERVICE = "CrispyFortnite"
+FORTNITE_DEVICE = r"\\.\{9D34BA10-62B3-42A4-9383-89C3721AE019}"
+FORTNITE_GAME_EXE = "FortniteClient-Win64-Shipping.exe"
+
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 DETACHED_PROCESS = 0x00000008
+CREATE_NO_WINDOW = 0x08000000
+
+CODEINTEGRITY_OPTION_TESTSIGN = 0x00000002
+SYSTEM_CODE_INTEGRITY_INFORMATION = 103
+
+# Executado elevado (UAC) pelo launcher: habilita o modo de teste ou instala o certificado
+# de teste + servico kernel do driver do Fortnite. Mantido em ASCII puro (PowerShell 5).
+FORTNITE_DRIVER_SCRIPT = r'''param(
+  [Parameter(Mandatory=$true)][ValidateSet("enable","install")][string]$Action,
+  [string]$Driver = "",
+  [string]$Cert = "",
+  [string]$Service = "CrispyFortnite",
+  [string]$Log = ""
+)
+$ErrorActionPreference = "Stop"
+function Write-Log([string]$Message) {
+  if ($Log) {
+    Add-Content -LiteralPath $Log -Value ("[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Message) -Encoding UTF8
+  }
+}
+try {
+  Write-Log "action=$Action"
+  if ($Action -eq "enable") {
+    $current = & bcdedit.exe /enum "{current}" 2>&1 | Out-String
+    if ($current -match "testsigning\s+Yes") {
+      Write-Log "testsigning already in BCD"
+      exit 0
+    }
+    $result = & bcdedit.exe /set testsigning on 2>&1 | Out-String
+    Write-Log ("bcdedit: " + $result.Trim())
+    if ($LASTEXITCODE -ne 0) { exit 2 }
+    exit 10
+  }
+  if (-not (Test-Path -LiteralPath $Driver)) { Write-Log "driver missing: $Driver"; exit 3 }
+  if (-not (Test-Path -LiteralPath $Cert)) { Write-Log "cert missing: $Cert"; exit 4 }
+  foreach ($store in @("Root", "TrustedPublisher")) {
+    $out = & certutil.exe -addstore -f $store $Cert 2>&1 | Out-String
+    Write-Log ("certutil " + $store + ": " + $out.Trim())
+    if ($LASTEXITCODE -ne 0) { exit 5 }
+  }
+  $target = Join-Path $env:SystemRoot ("System32\drivers\" + $Service + ".sys")
+  Copy-Item -LiteralPath $Driver -Destination $target -Force
+  Write-Log "copied driver to $target"
+  $query = & sc.exe query $Service 2>&1 | Out-String
+  $queryCode = $LASTEXITCODE
+  if ($queryCode -ne 0) {
+    $create = & sc.exe create $Service type= kernel start= demand binPath= $target 2>&1 | Out-String
+    Write-Log ("sc create: " + $create.Trim())
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1073) { exit 6 }
+  } else {
+    $config = & sc.exe config $Service start= demand binPath= $target 2>&1 | Out-String
+    Write-Log ("sc config: " + $config.Trim())
+    & sc.exe stop $Service 2>&1 | Out-Null
+    Start-Sleep -Milliseconds 500
+  }
+  $start = & sc.exe start $Service 2>&1 | Out-String
+  Write-Log ("sc start: " + $start.Trim())
+  if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 1056) {
+    $state = & sc.exe query $Service 2>&1 | Out-String
+    Write-Log ("sc query: " + $state.Trim())
+    exit 7
+  }
+  Write-Log "driver service started"
+  exit 0
+} catch {
+  Write-Log ("error: " + $_.Exception.Message)
+  exit 1
+}
+'''
+
+
+def fortnite_driver_loaded() -> bool:
+    """True quando o device do driver do Fortnite responde (driver ja carregado)."""
+    try:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateFileW.argtypes = [
+            ctypes.c_wchar_p,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            ctypes.c_void_p,
+            wintypes.DWORD,
+            wintypes.DWORD,
+            ctypes.c_void_p,
+        ]
+        kernel32.CreateFileW.restype = ctypes.c_void_p
+        kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        handle = kernel32.CreateFileW(FORTNITE_DEVICE, 0x80000000, 0, None, 3, 0x80, None)
+        invalid = ctypes.c_void_p(-1).value
+        if not handle or handle == invalid:
+            return False
+        kernel32.CloseHandle(handle)
+        return True
+    except Exception as exc:
+        log("fortnite_driver_loaded failed: %r" % exc)
+        return False
+
+
+def testsigning_active() -> bool:
+    """Le o estado ativo do modo de teste do kernel (CODEINTEGRITY_OPTION_TESTSIGN)."""
+    try:
+        class SystemCodeIntegrityInformation(ctypes.Structure):
+            _fields_ = [("Length", wintypes.ULONG), ("CodeIntegrityOptions", wintypes.ULONG)]
+
+        info = SystemCodeIntegrityInformation()
+        info.Length = ctypes.sizeof(info)
+        returned = wintypes.ULONG(0)
+        ntdll = ctypes.WinDLL("ntdll")
+        ntdll.NtQuerySystemInformation.argtypes = [
+            wintypes.ULONG,
+            ctypes.c_void_p,
+            wintypes.ULONG,
+            ctypes.POINTER(wintypes.ULONG),
+        ]
+        ntdll.NtQuerySystemInformation.restype = ctypes.c_long
+        status = ntdll.NtQuerySystemInformation(
+            SYSTEM_CODE_INTEGRITY_INFORMATION,
+            ctypes.byref(info),
+            ctypes.sizeof(info),
+            ctypes.byref(returned),
+        )
+        return status == 0 and bool(info.CodeIntegrityOptions & CODEINTEGRITY_OPTION_TESTSIGN)
+    except Exception as exc:
+        log("testsigning_active failed: %r" % exc)
+        return False
+
+
+def process_running(name: str) -> bool:
+    try:
+        output = subprocess.run(
+            ["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH", "/FO", "CSV"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            creationflags=CREATE_NO_WINDOW,
+        ).stdout
+        return name.lower() in output.lower()
+    except Exception as exc:
+        log("process_running failed (%s): %r" % (name, exc))
+        return False
+
+
+def run_elevated_and_wait(exe: str, params: str, cwd: str, timeout: float = 180.0) -> int:
+    """ShellExecuteExW('runas') + espera o processo elevado terminar e devolve o exit code."""
+
+    class ShellExecuteInfoW(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("fMask", wintypes.ULONG),
+            ("hwnd", wintypes.HWND),
+            ("lpVerb", wintypes.LPCWSTR),
+            ("lpFile", wintypes.LPCWSTR),
+            ("lpParameters", wintypes.LPCWSTR),
+            ("lpDirectory", wintypes.LPCWSTR),
+            ("nShow", ctypes.c_int),
+            ("hInstApp", wintypes.HINSTANCE),
+            ("lpIDList", ctypes.c_void_p),
+            ("lpClass", wintypes.LPCWSTR),
+            ("hkeyClass", wintypes.HKEY),
+            ("dwHotKey", wintypes.DWORD),
+            ("hIcon", wintypes.HANDLE),
+            ("hProcess", wintypes.HANDLE),
+        ]
+
+    SEE_MASK_NOCLOSEPROCESS = 0x00000040
+    SEE_MASK_NOASYNC = 0x00000100
+    SEE_MASK_FLAG_NO_UI = 0x00000400
+    shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+    shell32.ShellExecuteExW.argtypes = [ctypes.POINTER(ShellExecuteInfoW)]
+    shell32.ShellExecuteExW.restype = wintypes.BOOL
+    info = ShellExecuteInfoW()
+    info.cbSize = ctypes.sizeof(info)
+    info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC
+    info.hwnd = None
+    info.lpVerb = "runas"
+    info.lpFile = exe
+    info.lpParameters = params
+    info.lpDirectory = cwd
+    info.nShow = 0
+    if not shell32.ShellExecuteExW(ctypes.byref(info)):
+        code = ctypes.get_last_error()
+        if code == 1223:
+            raise RuntimeError(
+                "Permissão de administrador necessária para carregar o driver. "
+                "Aceite o UAC para continuar."
+            )
+        raise RuntimeError("Não foi possível iniciar a preparação do driver (erro %d)." % code)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.CloseHandle.restype = wintypes.BOOL
+    try:
+        wait = kernel32.WaitForSingleObject(info.hProcess, int(timeout * 1000))
+        exit_code = wintypes.DWORD(0)
+        if not kernel32.GetExitCodeProcess(info.hProcess, ctypes.byref(exit_code)):
+            exit_code.value = 1
+        if wait == 0x00000102:  # WAIT_TIMEOUT
+            raise RuntimeError("A preparação do driver demorou demais e foi cancelada.")
+        return int(exit_code.value)
+    finally:
+        kernel32.CloseHandle(info.hProcess)
 
 
 def log(message: str) -> None:
@@ -504,8 +721,10 @@ class LauncherBridge:
             manifest = self._fetch_manifest(game)
             if game == "cs2":
                 self._inject_cs2(manifest)
-            else:
+            elif game == "r6":
                 self._inject_r6(manifest)
+            else:
+                self._inject_fortnite(manifest)
         except Exception as error:  # noqa: BLE001 - reportado para a UI
             log("inject failed game=%s: %r" % (game, error))
             session_expired = bool(getattr(error, "session_expired", False))
@@ -673,6 +892,136 @@ class LauncherBridge:
         run_bypass_elevated(bypass_exe, game_dir, self.license_expires)
         self._emit_progress("Pronto!", 1.0)
         self._emit(type="done", message="R6 iniciado. Bom jogo!")
+
+    # ---------- fortnite ----------
+
+    def _ensure_fortnite_file(
+        self,
+        manifest: dict,
+        url_key: str,
+        sha_key: str,
+        path: str,
+        start: float,
+        end: float,
+        label: str,
+    ) -> None:
+        url = manifest.get(url_key)
+        if not isinstance(url, str) or not url:
+            raise RuntimeError("O servidor não retornou o arquivo %s do Fortnite." % os.path.basename(path))
+        expected = (manifest.get(sha_key) or "").strip().lower() or None
+        if self._manifest_changed_check(expected, path):
+            log("fortnite file up to date: %s" % os.path.basename(path))
+            return
+        self._emit_progress(label, start)
+
+        def on_progress(done: int, total: int) -> None:
+            fraction = (done / total) if total else 0.0
+            self._emit_progress(label, start + (end - start) * max(0.0, min(1.0, fraction)))
+
+        download_file(url, path, expected, on_progress)
+        log("fortnite file downloaded: %s" % os.path.basename(path))
+
+    def _ensure_fortnite_files(self, manifest: dict) -> None:
+        os.makedirs(FORTNITE_DIR, exist_ok=True)
+        with open(FORTNITE_SCRIPT, "w", encoding="ascii", newline="\r\n") as handle:
+            handle.write(FORTNITE_DRIVER_SCRIPT)
+        self._ensure_fortnite_file(
+            manifest, "driverUrl", "driverSha256", FORTNITE_DRIVER, 0.04, 0.05,
+            "Baixando driver do Fortnite...",
+        )
+        self._ensure_fortnite_file(
+            manifest, "certUrl", "certSha256", FORTNITE_CERT, 0.05, 0.06,
+            "Baixando certificado do driver...",
+        )
+        self._ensure_fortnite_file(
+            manifest, "dllUrl", "dllSha256", FORTNITE_DLL, 0.06, 0.36,
+            "Baixando cheat do Fortnite...",
+        )
+        self._ensure_fortnite_file(
+            manifest, "offsetsUrl", "offsetsSha256", FORTNITE_OFFSETS, 0.36, 0.37,
+            "Baixando offsets do Fortnite...",
+        )
+        self._ensure_fortnite_file(
+            manifest, "loaderUrl", "loaderSha256", FORTNITE_LOADER, 0.37, 0.47,
+            "Baixando loader do Fortnite...",
+        )
+
+    def _run_fortnite_driver_script(self, action: str) -> int:
+        if action == "install":
+            params = (
+                f'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{FORTNITE_SCRIPT}"'
+                f' -Action install -Driver "{FORTNITE_DRIVER}" -Cert "{FORTNITE_CERT}"'
+                f' -Service "{FORTNITE_SERVICE}" -Log "{FORTNITE_DRIVER_LOG}"'
+            )
+        else:
+            params = (
+                f'-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "{FORTNITE_SCRIPT}"'
+                f' -Action enable -Log "{FORTNITE_DRIVER_LOG}"'
+            )
+        return run_elevated_and_wait("powershell.exe", params, FORTNITE_DIR)
+
+    def _prepare_fortnite_driver(self) -> None:
+        if fortnite_driver_loaded():
+            log("fortnite driver already loaded")
+            return
+        if not testsigning_active():
+            self._emit_progress("Ativando modo de teste do Windows...", 0.54)
+            code = self._run_fortnite_driver_script("enable")
+            log("fortnite testsigning enable exit=%s" % code)
+            if code in (0, 10):
+                raise RuntimeError(
+                    "Modo de teste do Windows ativado. Reinicie o computador e clique em "
+                    "Injetar novamente para carregar o driver do Fortnite."
+                )
+            raise RuntimeError(
+                "Não foi possível ativar o modo de teste do Windows (código %s). "
+                "Log: %s" % (code, FORTNITE_DRIVER_LOG)
+            )
+        self._emit_progress("Carregando driver do Fortnite...", 0.62)
+        code = self._run_fortnite_driver_script("install")
+        log("fortnite driver install exit=%s" % code)
+        if not fortnite_driver_loaded():
+            raise RuntimeError(
+                "Não foi possível carregar o driver do Fortnite (código %s). "
+                "Log: %s" % (code, FORTNITE_DRIVER_LOG)
+            )
+
+    def _inject_fortnite(self, manifest: dict) -> None:
+        if manifest.get("product") != "fortnite":
+            raise RuntimeError("O servidor retornou um manifesto inválido para o Fortnite.")
+        if not process_running(FORTNITE_GAME_EXE):
+            raise RuntimeError("Abra o Fortnite e entre no lobby antes de clicar em Injetar.")
+        self._ensure_fortnite_files(manifest)
+        self._prepare_fortnite_driver()
+        self._emit_progress("Injetando cheat no Fortnite...", 0.9)
+        try:
+            completed = subprocess.run(
+                [FORTNITE_LOADER, FORTNITE_DLL, "notepad.exe"],
+                cwd=FORTNITE_DIR,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+                creationflags=CREATE_NO_WINDOW,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise RuntimeError("O loader do Fortnite demorou demais para responder.") from exc
+        output = ((completed.stdout or "") + (completed.stderr or "")).strip()
+        if output:
+            log("fortnite loader output: %s" % output.replace("\n", " | ")[:600])
+        if completed.returncode != 0:
+            log("fortnite loader exit=%s" % completed.returncode)
+            raise RuntimeError(
+                "O loader do Fortnite falhou (código %s). Log: %s"
+                % (completed.returncode, os.path.join(LOG_DIR, "launcher.log"))
+            )
+        log("fortnite cheat injected")
+        self._emit_progress("Pronto!", 1.0)
+        self._emit(
+            type="done",
+            message="Fortnite injetado. Insert abre/fecha o menu; Delete sai.",
+        )
 
     # ---------- extras ----------
 
