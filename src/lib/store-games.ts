@@ -52,12 +52,13 @@ export const STORE_GAMES: StoreGame[] = [
     art: "/games/hero-bloodstrike.jpg",
     artPosition: "50% 32%",
     description:
-      "Aimbot com predição de tiro e ESP completo de jogadores e itens. O BloodStrikePro abre como administrador, aguarda o BloodStrike.exe e injeta sozinho quando você abre o jogo.",
+      "Aimbot com predição de tiro, ESP completo de jogadores e itens e menu novo estilo Crispy. O BloodStrikePro abre como administrador, aguarda o BloodStrike.exe e injeta sozinho quando você abre o jogo.",
     features: [
       "Aimbot com FOV, suavização, predição de tiro e bind configurável",
       "ESP de jogadores em visual Neon: caixas, bones, linha, vida, armadura, distância, nome e arma",
       "ESP de itens e loot com distância máxima ajustável",
-      "Menu no jogo com Insert e suporte a controle",
+      "Menu novo estilo Crispy: tema escuro, cards arredondados, logo e acento azul (Aimbot, ESP, Color e Configs)",
+      "Controles redesenhados: checkboxes, sliders, dropdowns com rolagem e seletor de cores",
       "Injeção automática: abre como administrador, aguarda o BloodStrike.exe e injeta ao abrir o jogo",
       "Stream proof e watermark configuráveis no menu",
     ],

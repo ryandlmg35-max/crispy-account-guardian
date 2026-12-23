@@ -66,7 +66,7 @@ const BLOODSTRIKE_STEPS: Step[] = [
   },
   {
     title: "Abra o BloodStrike",
-    text: "Assim que o jogo abre, o cheat injeta sozinho. Insert abre/fecha o menu e ESC encerra o programa.",
+    text: "Assim que o jogo abre, o cheat injeta sozinho. Insert abre/fecha o menu novo estilo Crispy e ESC encerra o programa.",
   },
 ];
 

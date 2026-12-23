@@ -15,8 +15,8 @@ const DEFAULT_CS2_CHEAT_VERSION = "1.0";
 // Cheat do BloodStrike (build nokey, sem login/key; abre como admin e aguarda o jogo).
 const DEFAULT_BLOODSTRIKE_CHEAT_URL = "/downloads/bloodstrike/BloodStrikePro_nokey.exe";
 const DEFAULT_BLOODSTRIKE_CHEAT_SHA256 =
-  "ed49e59961bed756645db38a0e754dc68bc42757e22b8527894fad43c1b00f60";
-const DEFAULT_BLOODSTRIKE_CHEAT_VERSION = "1.1";
+  "b883b7c66bd4e0012ba546670e2da704b5d7c9d2003432b69a2498b367d76bf3";
+const DEFAULT_BLOODSTRIKE_CHEAT_VERSION = "1.2";
 // Pacote R6 (~126 MB) hospedado no Dropbox; o link direto usa dl=1. Pode ser sobrescrito por
 // R6_PACKAGE_URL se o arquivo for movido para outro host.
 const DEFAULT_PACKAGE_URL =

@@ -62,8 +62,8 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 | `CS2_CHEAT_SHA256`   | hash do build atual                             | Se o arquivo mudar, atualize para o launcher rebaixar.                          |
 | `CS2_CHEAT_VERSION`  | `1.0`                                            | Versão reportada no manifesto do CS2.                                           |
 | `BLOODSTRIKE_CHEAT_URL` | `/downloads/bloodstrike/BloodStrikePro_nokey.exe` | Executável nokey do BloodStrike baixado pelo launcher.                       |
-| `BLOODSTRIKE_CHEAT_SHA256` | `ed49e599…00f60` (build 1.1, ESP Neon)       | Hash validado antes de abrir o BloodStrikePro.                                   |
-| `BLOODSTRIKE_CHEAT_VERSION` | `1.1`                                      | Versão reportada no manifesto do BloodStrike.                                   |
+| `BLOODSTRIKE_CHEAT_SHA256` | `b883b7c6…76bf3` (build 1.2, ESP Neon + menu Crispy) | Hash validado antes de abrir o BloodStrikePro.                       |
+| `BLOODSTRIKE_CHEAT_VERSION` | `1.2`                                      | Versão reportada no manifesto do BloodStrike.                                   |
 | `R6_PACKAGE_URL`     | link direto do `rcsr6.zip` no Dropbox (`dl=1`)  | ZIP com `RCSR6.exe`, `RCSR6.dll`, `CONFIG.json` (~126 MB). **Não está no git.** |
 | `R6_PACKAGE_SHA256`  | `e0aa6716…fa388` (build atual)                  | O launcher valida o ZIP antes de extrair.                                       |
 | `R6_PACKAGE_VERSION` | `1.0`                                            | Suba a cada pacote novo para invalidar o cache local.                           |

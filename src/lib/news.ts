@@ -11,6 +11,21 @@ export type NewsEntry = {
 
 export const NEWS_ENTRIES: NewsEntry[] = [
   {
+    id: "2026-12-23-bloodstrike-menu-crispy",
+    date: "2026-12-23",
+    tag: "Atualização",
+    title: "BloodStrike 1.2: menu novo no estilo Crispy",
+    summary:
+      "O BloodStrike recebeu um build novo com o menu totalmente redesenhado: tema escuro, cards arredondados, logo do Crispy e acento azul, mantendo o ESP Neon e o aimbot com predição. A versão 1.2 já está disponível pelo CrispyLauncher.",
+    items: [
+      "Novo menu do BloodStrike com visual escuro, cards arredondados, acento azul e logo do Crispy, seguindo o tema do painel do site.",
+      "Abas Aimbot, ESP, Color e Configs redesenhadas, com cabeçalhos em pílula, ícones próprios e leitura mais limpa.",
+      "Checkboxes, sliders, dropdowns e seletor de cores ganharam novos estados de hover, brilho e seleção; o Aim Keybind abre dropdown com rolagem.",
+      "Funcionalidades preservadas: ESP Neon de jogadores, itens e loot, aimbot com FOV, suavização, predição de tiro e bind configurável.",
+      "Atualização entregue automaticamente: no CrispyLauncher, selecione BloodStrike e clique em Injetar — a versão 1.2 é baixada e validada pelo hash antes de abrir.",
+    ],
+  },
+  {
     id: "2026-12-23-bloodstrike-esp-neon",
     date: "2026-12-23",
     tag: "Atualização",

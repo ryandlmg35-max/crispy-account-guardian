@@ -178,7 +178,7 @@ const BLOODSTRIKE_CATALOG: CrispyPlan[] = [
     durationDays: 1,
     durationLabel: "1 dia",
     priceCents: 400,
-    tagline: "Pra testar o ESP Neon e o aimbot por um dia.",
+    tagline: "Pra testar o ESP Neon, o menu novo e o aimbot por um dia.",
     badge: "Em estoque",
     highlights: [
       "Acesso completo por 1 dia",

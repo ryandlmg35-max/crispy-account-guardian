@@ -90,9 +90,9 @@ const BLOODSTRIKE_GAME: GameDefinition = {
   name: "BloodStrike",
   shortName: "BS",
   kicker: "Aimbot + ESP",
-  tagline: "Aimbot com predição e ESP completo para BloodStrike.",
+  tagline: "Aimbot com predição, ESP Neon e menu novo estilo Crispy para BloodStrike.",
   description:
-    "Aimbot com FOV, suavização e predição de tiro, ESP de jogadores e itens e menu completo. O programa abre como administrador, aguarda o BloodStrike.exe e injeta sozinho quando o jogo abre.",
+    "Aimbot com FOV, suavização e predição de tiro, ESP de jogadores e itens e menu reformulado no estilo do painel Crispy. O programa abre como administrador, aguarda o BloodStrike.exe e injeta sozinho quando o jogo abre.",
   accent: "#ff4d3d",
   accentSoft: "rgba(255, 77, 61, 0.22)",
   cover:
@@ -106,7 +106,8 @@ const BLOODSTRIKE_GAME: GameDefinition = {
     "Aimbot com FOV, suavização, predição de tiro e bind configurável",
     "ESP de jogadores em visual Neon: caixas, bones, linha, vida, armadura, distância, nome e arma",
     "ESP de itens e loot com distância máxima ajustável",
-    "Menu no jogo com Insert e suporte a controle",
+    "Menu novo estilo Crispy: tema escuro, cards arredondados, logo e acento azul (Aimbot, ESP, Color e Configs)",
+    "Controles redesenhados: checkboxes, sliders, dropdowns com rolagem e seletor de cores",
     "Injeção automática: abre como administrador e aguarda o BloodStrike.exe",
   ],
   lockedHint: "Key BloodStrike necessária",
