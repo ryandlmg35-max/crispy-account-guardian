@@ -246,7 +246,7 @@ const VALORANT_CATALOG: CrispyPlan[] = [
     name: "Diário",
     durationDays: 1,
     durationLabel: "1 dia",
-    priceCents: 400,
+    priceCents: 500,
     tagline: "Pra testar o aimbot e o visual do Valorant por um dia.",
     badge: "Em estoque",
     highlights: [
@@ -276,7 +276,7 @@ const VALORANT_CATALOG: CrispyPlan[] = [
     name: "Mensal",
     durationDays: 30,
     durationLabel: "1 mês",
-    priceCents: 2500,
+    priceCents: 2000,
     tagline: "O mês inteiro com o Valorant liberado.",
     badge: "Em estoque",
     highlights: [

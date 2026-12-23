@@ -68,9 +68,9 @@ describe("Plans for each game", () => {
     expect(
       VALORANT_PLANS.map((plan) => [plan.name, plan.priceCents, plan.durationDays]),
     ).toEqual([
-      ["Diário", 400, 1],
+      ["Diário", 500, 1],
       ["Semanal", 1000, 7],
-      ["Mensal", 2500, 30],
+      ["Mensal", 2000, 30],
       ["Lifetime", 5000, LIFETIME_DURATION_DAYS],
     ]);
     const lifetime = findPlanById("val-lifetime");
