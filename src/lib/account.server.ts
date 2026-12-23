@@ -23,6 +23,7 @@ import {
   normalizeGameKey,
 } from "@/lib/games";
 import { isAllAccessUsername } from "@/lib/panel-access";
+import { LIFETIME_DURATION_DAYS } from "@/lib/plans";
 import { licenseKeysTable, type LicenseKeyRow } from "@/lib/license-keys.server";
 import { hashPassword, verifyPassword } from "@/lib/password.server";
 
@@ -325,7 +326,7 @@ export async function redeemAccountKeyByToken(
       const keyGameDef = gameById(keyGame);
       return {
         ok: false,
-        message: `Esta key é de ${keyGameDef?.shortName ?? keyGame.toUpperCase()}. Sua conta é de ${licenseGame.shortName} e só aceita keys ${licenseGame.keyPrefix}.`,
+        message: `Esta key é de ${keyGameDef?.shortName ?? keyGame.toUpperCase()}. Sua conta é de ${licenseGame.shortName} e só aceita keys ${licenseGame.keyPrefix}. Crie uma conta ${keyGameDef?.shortName ?? keyGame.toUpperCase()} com esta key.`,
       };
     }
     if (!license.expires_at) {
@@ -333,8 +334,13 @@ export async function redeemAccountKeyByToken(
     }
 
     const nowIso = now.toISOString();
-    const newExpiresAt = computeRedeemedExpiry(license.expires_at, licenseKey.duration_days, now);
-    if (!newExpiresAt) return { ok: false, message: "Não foi possível calcular a nova validade." };
+    const isLifetimeKey = licenseKey.duration_days >= LIFETIME_DURATION_DAYS;
+    const newExpiresAt = isLifetimeKey
+      ? null
+      : computeRedeemedExpiry(license.expires_at, licenseKey.duration_days, now);
+    if (!isLifetimeKey && !newExpiresAt) {
+      return { ok: false, message: "Não foi possível calcular a nova validade." };
+    }
 
     const { data: claimed, error: claimError } = await licenseKeysTable<{ id: string }>()
       .update({ used_at: nowIso, used_by: license.id })
@@ -359,7 +365,9 @@ export async function redeemAccountKeyByToken(
 
     return {
       ok: true,
-      message: `Key resgatada! ${licenseKey.duration_days} ${licenseKey.duration_days === 1 ? "dia adicionado" : "dias adicionados"} à sua licença.`,
+      message: isLifetimeKey
+        ? "Key vitalícia resgatada! Sua licença não expira mais."
+        : `Key resgatada! ${licenseKey.duration_days} ${licenseKey.duration_days === 1 ? "dia adicionado" : "dias adicionados"} à sua licença.`,
       newExpiresAt,
     };
   } catch {

@@ -937,7 +937,11 @@ function AccountPage() {
           ) : null}
 
           {activeTab === "planos" && !isAdmin ? (
-            <ClientPlansPanel canRedeem onGoToRedeem={() => setActiveTab("resgate")} />
+            <ClientPlansPanel
+              canRedeem
+              accountGameId={accountGame.id}
+              onGoToRedeem={() => setActiveTab("resgate")}
+            />
           ) : null}
 
           {activeTab === "resgate" && !isAdmin ? (

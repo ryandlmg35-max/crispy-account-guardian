@@ -11,7 +11,8 @@ import {
   type PurchaseDisplayStatus,
   type PurchaseStatusResult,
 } from "./payments-model";
-import { findCrispyPlan, isPlanId, type CrispyPlan, type PlanId } from "./plans";
+import { gameById } from "./games";
+import { findPlanById, isPlanId, type CrispyPlan, type PlanId } from "./plans";
 import { licenseKeysTable } from "./license-keys.server";
 
 const MP_API_BASE = "https://api.mercadopago.com";
@@ -151,6 +152,12 @@ async function mpRequest<T>(path: string, init: RequestInit = {}): Promise<ApiRe
   }
 }
 
+function planDescription(plan: CrispyPlan): string {
+  const game = gameById(plan.game);
+  const owner = plan.game === "cs2" ? "Crispy" : `Crispy ${game.shortName}`;
+  return `${owner} ${plan.name} — ${plan.durationLabel}`;
+}
+
 async function createPixPayment(
   orderId: string,
   plan: CrispyPlan,
@@ -158,12 +165,12 @@ async function createPixPayment(
 ): Promise<{ ok: true; payment: NormalizedPayment } | { ok: false; message: string }> {
   const body = {
     transaction_amount: plan.priceCents / 100,
-    description: `Crispy ${plan.name} — ${plan.durationLabel}`,
+    description: planDescription(plan),
     payment_method_id: "pix",
     external_reference: orderId,
     notification_url: `${publicSiteUrl()}${MERCADOPAGO_WEBHOOK_PATH}`,
     payer: { email },
-    metadata: { plan_id: plan.id, order_id: orderId },
+    metadata: { plan_id: plan.id, game_id: plan.game, order_id: orderId },
   };
   const result = await mpRequest<MpRawPayment>("/v1/payments", {
     method: "POST",
@@ -186,10 +193,11 @@ async function createPixPayment(
 }
 
 export async function startPlanCheckout(
-  planId: PlanId,
+  planId: string,
   rawEmail: string,
 ): Promise<PlanCheckoutResult> {
-  if (!isPlanId(planId)) return { ok: false, message: "Plano inválido." };
+  const plan = findPlanById(planId);
+  if (!plan) return { ok: false, message: "Plano inválido." };
   const email = rawEmail.trim().toLowerCase();
   if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
     return { ok: false, message: "Informe um e-mail válido para o pagamento." };
@@ -201,7 +209,6 @@ export async function startPlanCheckout(
       message: "Pagamento Pix não está ativado neste servidor.",
     };
   }
-  const plan = findCrispyPlan(planId);
   const orderId = crypto.randomUUID();
   const created = await createPixPayment(orderId, plan, email);
   if (!created.ok) return { ok: false, message: created.message };
@@ -224,7 +231,7 @@ async function issuePaidLicenseKey(
 ): Promise<{ ok: true; key: string } | { ok: false }> {
   let code: string;
   try {
-    code = paidLicenseKeyForOrder(orderId, paidKeySecret());
+    code = paidLicenseKeyForOrder(orderId, paidKeySecret(), plan.game);
   } catch {
     return { ok: false };
   }

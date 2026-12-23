@@ -23,11 +23,12 @@ import { toast } from "sonner";
 import { ClientHeader } from "@/components/client-chrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { redeemAccountKey } from "@/lib/account.functions";
+import { getAccountOverview, redeemAccountKey } from "@/lib/account.functions";
 import { readClientToken } from "@/lib/client-storage";
+import { gameById, gameFromKeyCode, gameIdFromProduct } from "@/lib/games";
 import { getPlanPurchaseStatus } from "@/lib/payments.functions";
 import { isValidPurchaseOrderId, type PurchaseStatusResult } from "@/lib/payments-model";
-import { findCrispyPlan, formatBRL, planPriceLabel } from "@/lib/plans";
+import { findPlanById, formatBRL, planPriceLabel } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/compra/$orderId")({
@@ -85,7 +86,15 @@ function PurchasePage() {
 
   const runStatus = useServerFn(getPlanPurchaseStatus);
   const runRedeem = useServerFn(redeemAccountKey);
+  const runOverview = useServerFn(getAccountOverview);
   const validOrder = useMemo(() => isValidPurchaseOrderId(orderId), [orderId]);
+
+  const overviewQuery = useQuery({
+    queryKey: ["client-account", token],
+    queryFn: () => runOverview({ data: { token: token ?? "" } }),
+    enabled: Boolean(token),
+    retry: false,
+  });
 
   const statusQuery = useQuery({
     queryKey: ["plan-purchase", orderId],
@@ -154,10 +163,16 @@ function PurchasePage() {
   const data = statusQuery.data;
   const plan =
     data && data.ok && (data.status === "pending" || data.status === "approved")
-      ? data.planId
-        ? findCrispyPlan(data.planId)
-        : null
+      ? findPlanById(data.planId)
       : null;
+  const keyGameId = data && data.ok && data.status === "approved" ? gameFromKeyCode(data.key) : null;
+  const account = overviewQuery.data?.ok ? overviewQuery.data.account : null;
+  const keyBelongsToAccountGame =
+    !token ||
+    keyGameId === null ||
+    account === null ||
+    account.allGames === true ||
+    gameIdFromProduct(account.product) === keyGameId;
 
   return (
     <div className="min-h-screen bg-[#07162c]">
@@ -256,9 +271,9 @@ function PurchasePage() {
                     Sua key já está liberada
                   </h1>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                    Plano {findCrispyPlan(data.planId).name} · {data.durationDays}{" "}
-                    {data.durationDays === 1 ? "dia" : "dias"} · {formatBRL(data.amountCents)} pago
-                    via Pix.
+                    {plan
+                      ? `Plano ${plan.name}${plan.game === "cs2" ? "" : ` de ${gameById(plan.game).name}`} · ${plan.durationLabel} · ${formatBRL(data.amountCents)} pago via Pix.`
+                      : `Plano Crispy · ${data.durationDays} ${data.durationDays === 1 ? "dia" : "dias"} · ${formatBRL(data.amountCents)} pago via Pix.`}
                   </p>
                 </div>
               </div>
@@ -267,7 +282,8 @@ function PurchasePage() {
                 <div className="cl-tile border-primary/25">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
-                      <KeyRound className="size-3.5" /> Sua key Crispy
+                      <KeyRound className="size-3.5" /> Sua key{" "}
+                      {keyGameId ? gameById(keyGameId).shortName : "Crispy"}
                     </div>
                     <Button
                       type="button"
@@ -284,9 +300,9 @@ function PurchasePage() {
                     {data.key}
                   </code>
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                    Guarde esta key. Ela também pode ser resgatada depois na aba Resgatar key da sua
-                    conta e soma {data.durationDays} {data.durationDays === 1 ? "dia" : "dias"} à
-                    sua licença.
+                    {plan?.lifetime
+                      ? "Guarde esta key. Ao resgatar na aba Resgatar key, sua licença do BloodStrike fica vitalícia e não expira mais."
+                      : `Guarde esta key. Ela também pode ser resgatada depois na aba Resgatar key da sua conta e soma ${plan?.durationLabel ?? `${data.durationDays} ${data.durationDays === 1 ? "dia" : "dias"}`} à sua licença.`}
                   </p>
                 </div>
 
@@ -309,8 +325,20 @@ function PurchasePage() {
                   </div>
                 ) : null}
 
+                {token && !keyBelongsToAccountGame && keyGameId ? (
+                  <div className="cl-tile mt-4 flex gap-3 text-xs leading-5 text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <p>
+                      Esta key é de {gameById(keyGameId).name}. Sua conta atual é de outro jogo,
+                      então crie uma conta {gameById(keyGameId).shortName} com esta key para liberar
+                      o acesso. Ela fica salva nesta página e também pode ser resgatada em uma conta
+                      sua desse jogo.
+                    </p>
+                  </div>
+                ) : null}
+
                 <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                  {token ? (
+                  {token && keyBelongsToAccountGame ? (
                     <Button
                       type="button"
                       className="h-12 px-5 font-bold"
@@ -330,7 +358,11 @@ function PurchasePage() {
                   ) : (
                     <Button asChild className="h-12 px-5 font-bold">
                       <a href={`/criar-conta?key=${encodeURIComponent(data.key)}`}>
-                        <UserRound /> Criar conta com esta key <ArrowRight />
+                        <UserRound />{" "}
+                        {keyGameId && keyGameId !== "cs2"
+                          ? `Criar conta ${gameById(keyGameId).shortName} com esta key`
+                          : "Criar conta com esta key"}{" "}
+                        <ArrowRight />
                       </a>
                     </Button>
                   )}
@@ -369,7 +401,9 @@ function PurchasePage() {
                   </h1>
                   {plan && data.status === "pending" ? (
                     <p className="mt-1.5 text-sm text-muted-foreground">
-                      Plano {plan.name} · {plan.durationLabel} ·{" "}
+                      Plano {plan.name}
+                      {plan.game === "cs2" ? "" : ` · ${gameById(plan.game).name}`} ·{" "}
+                      {plan.durationLabel} ·{" "}
                       <strong className="text-foreground">{planPriceLabel(plan)}</strong>
                     </p>
                   ) : (

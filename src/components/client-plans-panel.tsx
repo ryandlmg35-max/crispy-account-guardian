@@ -19,14 +19,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { gameById, type GameId } from "@/lib/games";
 import { createPlanCheckout, getPlanCheckoutAvailability } from "@/lib/payments.functions";
 import {
-  CRISPY_PLANS,
   findCrispyPlan,
+  findPlanById,
   planPerDayLabel,
   planPriceLabel,
   planSavingsPercent,
   planSummary,
+  plansForGame,
   type PlanId,
 } from "@/lib/plans";
 import { cn } from "@/lib/utils";
@@ -34,33 +36,42 @@ import { cn } from "@/lib/utils";
 type ClientPlansPanelProps = {
   canRedeem: boolean;
   onGoToRedeem: () => void;
+  accountGameId?: GameId;
+};
+
+const GAME_ORDER: GameId[] = ["cs2", "r6", "bloodstrike"];
+
+const DEFAULT_PLAN_FOR_GAME: Record<GameId, PlanId> = {
+  cs2: "weekly",
+  r6: "r6-30d",
+  bloodstrike: "bs-monthly",
 };
 
 const PLAN_FAQ: Array<{ question: string; answer: string }> = [
   {
+    question: "Posso assinar o plano de qualquer jogo na mesma conta?",
+    answer:
+      "Cada conta Crispy é vinculada a um jogo. Você pode comprar o plano de qualquer jogo por aqui; se o plano for de outro jogo, use a key para criar uma conta daquele jogo. A página do pedido mostra o botão certo depois do pagamento.",
+  },
+  {
     question: "O tempo do plano soma com a licença que eu já tenho?",
     answer:
-      "Sim. A key resgatada soma a duração do plano à validade atual. Se a licença estiver expirada, a contagem começa no momento do resgate.",
+      "Sim, quando o plano é do mesmo jogo da conta. A key resgatada soma a duração do plano à validade atual. Se a licença estiver expirada, a contagem começa no momento do resgate.",
   },
   {
     question: "Cada plano libera funções diferentes?",
     answer:
-      "Não. Diário, semanal e mensal liberam exatamente o mesmo Crispy completo; o que muda é a duração da key.",
+      "Não. Todos os planos de um mesmo jogo liberam o cheat completo; o que muda é a duração e o preço da key.",
   },
   {
     question: "Posso congelar a licença?",
     answer:
-      "Sim. Qualquer licença com prazo pode ser congelada até 3 vezes; enquanto congelada o tempo não é descontado e o login no Crispy.exe fica bloqueado.",
+      "Sim. Qualquer licença com prazo pode ser congelada até 3 vezes; enquanto congelada o tempo não é descontado e o login no cheat fica bloqueado.",
   },
   {
-    question: "O Crispy usa injeção ou driver?",
+    question: "O que é o plano Lifetime do BloodStrike?",
     answer:
-      "Não. O cliente é externo e lê o processo do CS2 somente com permissão de leitura, sem escrever na memória do jogo, sem injeção e sem driver.",
-  },
-  {
-    question: "O cheat é indetectável?",
-    answer:
-      "Nenhum cheat é indetectável. O Crispy reduz a superfície de detecção por ser externo e somente leitura, mas o uso continua sendo por sua conta e risco.",
+      "É um pagamento único que deixa a licença do BloodStrike sem data de expiração. Não precisa renovar e continua valendo em qualquer atualização do cheat.",
   },
   {
     question: "Como recebo minha key depois de comprar?",
@@ -69,13 +80,24 @@ const PLAN_FAQ: Array<{ question: string; answer: string }> = [
   },
 ];
 
-export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelProps) {
+export function ClientPlansPanel({
+  canRedeem,
+  onGoToRedeem,
+  accountGameId,
+}: ClientPlansPanelProps) {
   const navigate = useNavigate();
-  const [selectedId, setSelectedId] = useState<PlanId>("weekly");
+  const [selectedGame, setSelectedGame] = useState<GameId>(accountGameId ?? "cs2");
+  const [selectedIds, setSelectedIds] = useState<Record<GameId, PlanId>>(DEFAULT_PLAN_FOR_GAME);
   const [buyerEmail, setBuyerEmail] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
   const [copied, setCopied] = useState(false);
-  const selected = findCrispyPlan(selectedId);
+
+  const plans = plansForGame(selectedGame);
+  const game = gameById(selectedGame);
+  const accountGame = accountGameId ? gameById(accountGameId) : null;
+  const sameAccountGame = !accountGame || accountGame.id === selectedGame;
+  const selected =
+    findPlanById(selectedIds[selectedGame]) ?? plans[0] ?? findCrispyPlan("weekly");
 
   const runAvailability = useServerFn(getPlanCheckoutAvailability);
   const runCreateCheckout = useServerFn(createPlanCheckout);
@@ -91,7 +113,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
     mutationFn: async () => {
       const email = buyerEmail.trim();
       if (!email) throw new Error("Informe um e-mail para gerar o pagamento Pix.");
-      return runCreateCheckout({ data: { planId: selectedId, email } });
+      return runCreateCheckout({ data: { planId: selected.id, email } });
     },
     onSuccess: (result) => {
       if (!result.ok) {
@@ -113,6 +135,11 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
     checkoutMutation.mutate();
   };
 
+  const selectPlan = (planId: PlanId) => {
+    setSelectedIds((current) => ({ ...current, [selectedGame]: planId }));
+    if (checkoutError) setCheckoutError("");
+  };
+
   const copySelectedPlan = async () => {
     try {
       await navigator.clipboard.writeText(planSummary(selected));
@@ -124,22 +151,70 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
     }
   };
 
+  const keyPrefix = game.keyPrefix;
+
   return (
     <div className="space-y-4">
       <section>
         <div className="flex items-center gap-2.5">
           <Crown className="size-5 text-primary" />
           <div>
-            <h2 className="text-xl font-extrabold tracking-[-0.03em]">Planos Crispy</h2>
+            <h2 className="text-xl font-extrabold tracking-[-0.03em]">Planos por jogo</h2>
             <p className="mt-0.5 text-sm text-muted-foreground">
-              Mesmo cheat completo em todos os planos. Pague via Pix e receba a key automaticamente.
+              Escolha o jogo, selecione o plano e pague via Pix. A key é liberada automaticamente.
             </p>
           </div>
         </div>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
-          {CRISPY_PLANS.map((plan) => {
-            const active = plan.id === selectedId;
+        <div className="mt-4 grid gap-2 sm:grid-cols-3" role="tablist" aria-label="Escolher jogo">
+          {GAME_ORDER.map((gameId) => {
+            const definition = gameById(gameId);
+            const active = gameId === selectedGame;
+            return (
+              <button
+                key={gameId}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setSelectedGame(gameId);
+                  if (checkoutError) setCheckoutError("");
+                }}
+                className={cn(
+                  "cl-tile flex w-full cursor-pointer items-center gap-3 text-left transition-colors",
+                  active ? "border-primary bg-primary/8" : "hover:border-white/20",
+                )}
+              >
+                <span
+                  className="size-3 shrink-0 rounded-full"
+                  style={{ backgroundColor: definition.accent }}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">{definition.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {definition.shortName} · {definition.keyPrefix}
+                  </span>
+                </span>
+                {active ? <Check className="size-4 shrink-0 text-primary" /> : null}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-5 flex items-center gap-2.5">
+          <span
+            className="size-2.5 rounded-full"
+            style={{ backgroundColor: game.accent }}
+            aria-hidden="true"
+          />
+          <h3 className="text-lg font-extrabold tracking-[-0.02em]">
+            {game.name} <span className="font-mono text-xs font-semibold text-muted-foreground">· {game.keyPrefix}-XXXX-XXXX-XXXX</span>
+          </h3>
+        </div>
+
+        <div className="mt-3 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {plans.map((plan) => {
+            const active = plan.id === selected.id;
             const savings = planSavingsPercent(plan);
             return (
               <article
@@ -164,16 +239,18 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
                   {plan.durationLabel}
                 </div>
-                <h3 className="mt-1 pr-24 text-xl font-extrabold tracking-[-0.03em]">
+                <h4 className="mt-1 pr-24 text-xl font-extrabold tracking-[-0.03em]">
                   {plan.name}
-                </h3>
+                </h4>
                 <div className="mt-4 flex items-end gap-1.5">
                   <span className="text-3xl font-extrabold tracking-[-0.04em]">
                     {planPriceLabel(plan)}
                   </span>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-muted-foreground">{planPerDayLabel(plan)}</span>
+                  <span className="text-muted-foreground">
+                    {plan.lifetime ? "Pagamento único · sem renovação" : planPerDayLabel(plan)}
+                  </span>
                   {savings > 0 ? (
                     <Badge className="border-success/30 bg-success/10 px-2 py-0.5 text-[10px] font-bold text-success">
                       -{savings}% vs diário
@@ -194,7 +271,7 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
                 <Button
                   type="button"
                   variant={active ? "default" : "outline"}
-                  onClick={() => setSelectedId(plan.id)}
+                  onClick={() => selectPlan(plan.id)}
                   className="mt-5 h-11 w-full font-bold"
                 >
                   {active ? (
@@ -218,7 +295,9 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               <Sparkles className="size-3.5" /> Plano selecionado
             </div>
             <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
-              <h3 className="text-xl font-extrabold tracking-[-0.03em]">{selected.name}</h3>
+              <h3 className="text-xl font-extrabold tracking-[-0.03em]">
+                {game.shortName} — {selected.name}
+              </h3>
               <span className="font-mono text-lg font-bold text-primary">
                 {planPriceLabel(selected)}
               </span>
@@ -226,8 +305,12 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
             </div>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
               {checkoutEnabled
-                ? `Pague com Pix e receba automaticamente uma key CRISPY com ${selected.durationLabel} de duração. Ao resgatar, o tempo é somado à validade da sua licença atual.`
-                : `Combine o pagamento com o suporte e receba uma key CRISPY com ${selected.durationLabel} de duração. Ao resgatar, o tempo é somado à validade da sua licença atual.`}
+                ? sameAccountGame
+                  ? `Pague com Pix e receba automaticamente uma key ${keyPrefix} com ${selected.durationLabel} de duração. Ao resgatar, o tempo é somado à validade da sua licença atual.`
+                  : `Pague com Pix e receba automaticamente uma key ${keyPrefix} de ${game.name} com ${selected.durationLabel} de duração. Sua conta atual é de ${accountGame.shortName}; use a key para criar uma conta ${game.shortName} e liberar o jogo.`
+                : sameAccountGame
+                  ? `Combine o pagamento com o suporte e receba uma key ${keyPrefix} com ${selected.durationLabel} de duração. Ao resgatar, o tempo é somado à validade da sua licença atual.`
+                  : `Combine o pagamento com o suporte e receba uma key ${keyPrefix} de ${game.name} com ${selected.durationLabel} de duração. Sua conta atual é de ${accountGame.shortName}; a key serve para criar uma conta ${game.shortName}.`}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -241,7 +324,12 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
               {copied ? "Copiado" : "Copiar resumo"}
             </Button>
             {canRedeem ? (
-              <Button type="button" variant="secondary" className="h-10 font-bold" onClick={onGoToRedeem}>
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-10 font-bold"
+                onClick={onGoToRedeem}
+              >
                 <KeyRound /> Já tenho a key
               </Button>
             ) : null}
@@ -297,14 +385,16 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
             <p className="mt-3 flex gap-2 text-xs leading-5 text-muted-foreground">
               <Mail className="mt-0.5 size-3.5 shrink-0 text-primary" />
               A cobrança Pix é gerada pelo Mercado Pago. Assim que o pagamento for confirmado, a key
-              aparece automaticamente na página do pedido — sem esperar atendimento.
+              {` ${keyPrefix}`} aparece automaticamente na página do pedido — sem esperar
+              atendimento.
             </p>
           </form>
         ) : (
           <div className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-muted-foreground">
             O pagamento online ainda não está ativado neste ambiente. Fale com o suporte para
-            combinar o pagamento do plano {selected.name} ({planPriceLabel(selected)} /{" "}
-            {selected.durationLabel}) e receba a key CRISPY com a duração do plano.
+            combinar o pagamento do plano {game.shortName} {selected.name} (
+            {planPriceLabel(selected)} / {selected.durationLabel}) e receba a key {keyPrefix} com a
+            duração do plano.
           </div>
         )}
 
@@ -318,12 +408,14 @@ export function ClientPlansPanel({ canRedeem, onGoToRedeem }: ClientPlansPanelPr
             {
               step: "02",
               title: "Key liberada na hora",
-              text: "Assim que o Mercado Pago confirmar o pagamento, a key CRISPY-XXXX-XXXX-XXXX aparece na página do pedido.",
+              text: `Assim que o Mercado Pago confirmar o pagamento, a key ${keyPrefix}-XXXX-XXXX-XXXX aparece na página do pedido.`,
             },
             {
               step: "03",
-              title: "Ative na conta",
-              text: "Resgate na aba Resgatar key; o prazo entra somado à sua licença e libera o Crispy.exe.",
+              title: sameAccountGame ? "Ative na conta" : `Ative no ${game.shortName}`,
+              text: sameAccountGame
+                ? `Resgate na aba Resgatar key; o prazo entra somado à sua licença e libera o ${game.shortName} no launcher.`
+                : `Use a key para criar sua conta ${game.shortName} na página do pedido; o acesso fica liberado no launcher.`,
             },
           ].map((item) => (
             <div key={item.step} className="cl-tile">

@@ -2,7 +2,8 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
 import { formatFreeKeyFromDigest } from "./free-key-model";
-import { findCrispyPlan, isPlanId, type CrispyPlan, type PlanId } from "./plans";
+import type { GameId } from "./games";
+import { findPlanById, type CrispyPlan, type PlanId } from "./plans";
 
 export const MERCADOPAGO_WEBHOOK_PATH = "/api/public/payments/mercadopago";
 export const DEFAULT_PUBLIC_SITE_URL = "https://cispycheats.site";
@@ -45,12 +46,22 @@ export function isApprovedPaymentForPlan(
 }
 
 export function planForPayment(payment: { planId: PlanId | null }): CrispyPlan | null {
-  return payment.planId && isPlanId(payment.planId) ? findCrispyPlan(payment.planId) : null;
+  return payment.planId ? findPlanById(payment.planId) : null;
+}
+
+export function paidKeyPrefixForGame(game: GameId): string {
+  if (game === "r6") return "R6";
+  if (game === "bloodstrike") return "BS";
+  return "CRISPY";
 }
 
 // A key paga é derivada do ID do pedido (UUID) com HMAC. O UNIQUE de
 // license_keys.code garante que webhooks repetidos não gerem keys duplicadas.
-export function paidLicenseKeyForOrder(orderId: string, secret: string): string {
+export function paidLicenseKeyForOrder(
+  orderId: string,
+  secret: string,
+  game: GameId = "cs2",
+): string {
   const normalized = orderId.trim().toLowerCase();
   if (!isValidPurchaseOrderId(normalized)) throw new Error("ORDER_ID_INVALID");
   if (!secret) throw new Error("PAID_KEY_SECRET_MISSING");
@@ -59,7 +70,7 @@ export function paidLicenseKeyForOrder(orderId: string, secret: string): string 
     encoder.encode(secret),
     encoder.encode(`${PAID_KEY_DOMAIN}:${normalized}`),
   );
-  return formatFreeKeyFromDigest(digest);
+  return formatFreeKeyFromDigest(digest, paidKeyPrefixForGame(game));
 }
 
 export function parseMercadoPagoSignature(

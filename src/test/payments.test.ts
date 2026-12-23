@@ -15,7 +15,7 @@ import {
   signMercadoPagoManifest,
   verifyMercadoPagoSignature,
 } from "@/lib/payments-model";
-import { findCrispyPlan } from "@/lib/plans";
+import { findCrispyPlan, findPlanById } from "@/lib/plans";
 
 const ORDER_ID = "3f1c2a9e-8b7d-4c6e-9f10-1234567890ab";
 const OTHER_ORDER_ID = "0f1c2a9e-8b7d-4c6e-9f10-1234567890ab";
@@ -141,6 +141,16 @@ describe("Crispy Pix checkout", () => {
     expect(paidLicenseKeyForOrder(OTHER_ORDER_ID, SECRET)).not.toBe(key);
     expect(paidLicenseKeyForOrder(ORDER_ID, "other-secret")).not.toBe(key);
     expect(() => paidLicenseKeyForOrder("bad", SECRET)).toThrow();
+  });
+
+  it("derives paid keys with the game prefix", () => {
+    const cs2 = paidLicenseKeyForOrder(ORDER_ID, SECRET);
+    const r6 = paidLicenseKeyForOrder(ORDER_ID, SECRET, "r6");
+    const bloodstrike = paidLicenseKeyForOrder(ORDER_ID, SECRET, "bloodstrike");
+    expect(r6).toMatch(/^R6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(bloodstrike).toMatch(/^BS-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(new Set([cs2, r6, bloodstrike]).size).toBe(3);
+    expect(paidLicenseKeyForOrder(ORDER_ID, SECRET, "r6")).toBe(r6);
   });
 
   it("maps Mercado Pago payment statuses", () => {
@@ -284,6 +294,93 @@ describe("Crispy Pix server flow", () => {
     expect(result.qrCodeBase64).toBe("AAAA");
     expect(result.ticketUrl).toBe("https://mp.test/ticket");
     expect(result.expiresAt).toBe("2026-12-21T23:59:59.000-03:00");
+  });
+
+  it("creates a Pix charge for a game plan with its own price and metadata", async () => {
+    configurePaymentEnv();
+    let createdOrder = "";
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = requestUrl(input);
+      if (url === "https://api.mercadopago.com/v1/payments" && init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        expect(body["transaction_amount"]).toBe(50);
+        expect(String(body["description"])).toContain("Crispy BS");
+        expect(String(body["description"])).toContain("Lifetime");
+        expect((body["metadata"] as { plan_id: string }).plan_id).toBe("bs-lifetime");
+        expect((body["metadata"] as { game_id: string }).game_id).toBe("bloodstrike");
+        createdOrder = String(body["external_reference"]);
+        return jsonResponse({
+          id: 777,
+          status: "pending",
+          external_reference: createdOrder,
+          transaction_amount: 50,
+          metadata: body["metadata"],
+          point_of_interaction: {
+            transaction_data: { qr_code: "PIX-BS", qr_code_base64: "BBBB", ticket_url: null },
+          },
+        });
+      }
+      return jsonResponse({ message: "unexpected" }, 500);
+    });
+
+    const result = await startPlanCheckout("bs-lifetime", "buyer@example.com");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.planId).toBe("bs-lifetime");
+    expect(result.amountCents).toBe(5000);
+    expect(result.orderId).toBe(createdOrder);
+    expect(result.qrCode).toBe("PIX-BS");
+  });
+
+  it("issues an R6 key for an approved Rainbow Six plan", async () => {
+    configurePaymentEnv();
+    fetchMock.mockImplementation(async (input) => {
+      const url = requestUrl(input);
+      if (url.startsWith("https://api.mercadopago.com/v1/payments/search")) {
+        return jsonResponse({
+          results: [
+            {
+              id: 888,
+              status: "approved",
+              external_reference: ORDER_ID,
+              transaction_amount: 40,
+              metadata: { plan_id: "r6-30d", order_id: ORDER_ID },
+              date_created: "2026-12-23T10:00:00.000-03:00",
+            },
+          ],
+        });
+      }
+      return jsonResponse({ message: "unexpected" }, 500);
+    });
+
+    const result = await syncPlanPurchaseStatus(ORDER_ID);
+    expect(result.ok).toBe(true);
+    if (!result.ok || result.status !== "approved") {
+      expect.unreachable();
+      return;
+    }
+    expect(result.key).toBe(paidLicenseKeyForOrder(ORDER_ID, "paid-key-secret", "r6"));
+    expect(result.key).toMatch(/^R6-/);
+    expect(result.durationDays).toBe(30);
+    expect(licenseStore.get(result.key)?.duration_days).toBe(30);
+  });
+
+  it("validates game plans in approved payments", () => {
+    const lifetime = findPlanById("bs-lifetime");
+    expect(lifetime).not.toBeNull();
+    if (!lifetime) return;
+    expect(
+      isApprovedPaymentForPlan(
+        { status: "approved", amountCents: 5000, planId: "bs-lifetime" },
+        lifetime,
+      ),
+    ).toBe(true);
+    expect(
+      isApprovedPaymentForPlan(
+        { status: "approved", amountCents: 2500, planId: "bs-lifetime" },
+        lifetime,
+      ),
+    ).toBe(false);
   });
 
   it("returns pending Pix data without issuing a key before payment", async () => {

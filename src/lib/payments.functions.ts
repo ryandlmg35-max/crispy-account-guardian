@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { PlanCheckoutResult, PurchaseStatusResult } from "./payments-model";
 
 const checkoutSchema = z.object({
-  planId: z.enum(["daily", "weekly", "monthly"]),
+  planId: z.string().trim().min(1).max(40),
   email: z.string().trim().toLowerCase().email().max(254),
 });
 

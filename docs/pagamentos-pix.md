@@ -1,7 +1,18 @@
 # Pagamento Pix automático (Mercado Pago)
 
 O Crispy gera a cobrança Pix, confirma o pagamento pelo webhook do Mercado Pago e libera a key
-`CRISPY-XXXX-XXXX-XXXX` automaticamente na página `/compra/<id-do-pedido>`.
+do jogo (`CRISPY-…`, `R6-…` ou `BS-…`) automaticamente na página `/compra/<id-do-pedido>`.
+
+## Planos por jogo (`src/lib/plans.ts`)
+
+| Jogo        | Prefixo da key | Planos                                                                                          |
+| ----------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| CS2         | `CRISPY`       | Diário 1 dia (R$ 9,90), Semanal 7 dias (R$ 34,90), Mensal 30 dias (R$ 89,90)                  |
+| R6          | `R6`           | 1 Dia (R$ 10,00), 7 Dias (R$ 20,00), 30 Dias (R$ 40,00), 90 Dias (R$ 70,00), 180 Dias (R$ 110,00), 365 Dias (R$ 200,00) |
+| BloodStrike | `BS`           | Diário 1 dia (R$ 4,00), Semanal 7 dias (R$ 10,00), Mensal 30 dias (R$ 25,00), Lifetime (R$ 50,00) |
+
+O plano Lifetime do BloodStrike grava `duration_days = 3650` em `license_keys`; ao resgatar, o
+servidor identifica esse valor e deixa a licença sem data de expiração (`expires_at = null`).
 
 ## Variáveis de ambiente (somente servidor)
 
@@ -25,21 +36,24 @@ Configure no ambiente de produção do Lovable (nunca use prefixo `VITE_` e nunc
 
 ## Fluxo
 
-1. Cliente logado abre **Minha conta → Planos**, escolhe o plano, informa o e-mail e clica em
-   **Comprar ...**.
+1. Cliente logado abre **Minha conta → Planos**, escolhe o jogo (CS2, R6 ou BloodStrike),
+   seleciona o plano, informa o e-mail e clica em **Comprar ...**.
 2. `createPlanCheckout` cria um pedido com UUID e chama `POST /v1/payments` com
-   `payment_method_id: "pix"`, `external_reference: <pedido>`, `metadata.plan_id` e
-   `X-Idempotency-Key: <pedido>`. Valor e duração vêm sempre de `src/lib/plans.ts`.
+   `payment_method_id: "pix"`, `external_reference: <pedido>`, `metadata.plan_id`,
+   `metadata.game_id` e `X-Idempotency-Key: <pedido>`. Valor e duração vêm sempre de
+   `src/lib/plans.ts`.
 3. O site leva para `/compra/<pedido>`, exibe QR Code e Pix copia e cola e consulta o status a
    cada 3 segundos.
 4. O Mercado Pago chama `POST /api/public/payments/mercadopago`. O webhook valida a assinatura,
    busca o pagamento real em `GET /v1/payments/:id`, confere `status = approved`, valor do plano e
    `external_reference`, e grava a key em `license_keys`.
-5. A key é derivada de `HMAC-SHA256(segredo, "crispy-paid-key-v1:<pedido>")`. O `UNIQUE` de
-   `license_keys.code` torna a entrega idempotente: webhooks repetidos ou polling simultâneo nunca
-   geram duas keys para o mesmo pedido.
-6. A página `/compra/<pedido>` mostra a key, copia, permite resgatar na conta logada ou abrir
-   `/criar-conta?key=...` com a key já preenchida.
+5. A key é derivada de `HMAC-SHA256(segredo, "crispy-paid-key-v1:<pedido>")` e recebe o prefixo
+   do jogo do plano (`CRISPY`, `R6` ou `BS`). O `UNIQUE` de `license_keys.code` torna a entrega
+   idempotente: webhooks repetidos ou polling simultâneo nunca geram duas keys para o mesmo
+   pedido. Keys CS2 continuam idênticas às já emitidas.
+6. A página `/compra/<pedido>` mostra a key, copia, permite resgatar na conta logada quando o
+   jogo do plano é o mesmo da conta; se for outro jogo, o botão leva a `/criar-conta?key=...` com
+   a key preenchida (uma conta Crispy é vinculada a um jogo só).
 
 Sem `MERCADOPAGO_WEBHOOK_SECRET`, o webhook continua seguramente restrito à consulta do pagamento
 real na API do Mercado Pago, mas a assinatura é recomendada para bloquear requisições forjadas.
