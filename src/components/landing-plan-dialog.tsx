@@ -2,7 +2,15 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { AlertTriangle, Check, LoaderCircle, Mail, QrCode, ShieldCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  LoaderCircle,
+  Mail,
+  QrCode,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +22,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { clearClientToken, readClientToken } from "@/lib/client-storage";
+import { gameById } from "@/lib/games";
 import { createPlanCheckout, getPlanCheckoutAvailability } from "@/lib/payments.functions";
+import { writePendingPlan } from "@/lib/pending-plan";
 import { planPerDayLabel, planPriceLabel, type CrispyPlan } from "@/lib/plans";
 
 const BUYER_EMAIL_KEY = "crispy_buyer_email";
@@ -29,7 +40,9 @@ export function LandingPlanDialog({
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [hasAccount, setHasAccount] = useState(false);
   const open = plan !== null;
+  const keyPrefix = plan ? gameById(plan.game).keyPrefix : "CRISPY";
 
   const runAvailability = useServerFn(getPlanCheckoutAvailability);
   const runCheckout = useServerFn(createPlanCheckout);
@@ -45,14 +58,21 @@ export function LandingPlanDialog({
 
   const checkout = useMutation({
     mutationFn: async (selected: CrispyPlan) => {
+      const token = readClientToken();
+      if (!token) throw new Error("Entre na sua conta Crispy para comprar.");
       const value = email.trim().toLowerCase();
       if (!value || !value.includes("@")) {
         throw new Error("Informe um e-mail válido para gerar o pagamento Pix.");
       }
-      return runCheckout({ data: { planId: selected.id, email: value } });
+      return runCheckout({ data: { planId: selected.id, email: value, token } });
     },
     onSuccess: (result) => {
       if (!result.ok) {
+        if (result.code === "auth_required") {
+          clearClientToken();
+          if (plan) writePendingPlan(plan);
+          setHasAccount(false);
+        }
         setError(result.message);
         return;
       }
@@ -72,6 +92,7 @@ export function LandingPlanDialog({
   useEffect(() => {
     if (!open) return;
     setError("");
+    setHasAccount(Boolean(readClientToken()));
     try {
       const saved = window.localStorage.getItem(BUYER_EMAIL_KEY);
       if (saved) setEmail((current) => current || saved);
@@ -82,7 +103,7 @@ export function LandingPlanDialog({
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!plan || !checkoutEnabled) return;
+    if (!plan || !checkoutEnabled || !hasAccount) return;
     setError("");
     checkout.mutate(plan);
   };
@@ -135,7 +156,75 @@ export function LandingPlanDialog({
               <LoaderCircle className="size-4 animate-spin text-primary" /> Verificando pagamento
               Pix...
             </div>
-          ) : checkoutEnabled ? (
+          ) : !checkoutEnabled ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-muted-foreground">
+                O pagamento Pix automático ainda não está ativado neste ambiente. Crie sua conta e
+                fale com o suporte para combinar o pagamento do plano {plan.name} (
+                {planPriceLabel(plan)} / {plan.durationLabel}).
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button asChild className="h-11 flex-1 font-bold">
+                  <Link to="/criar-conta">
+                    <ShieldCheck /> Criar conta
+                  </Link>
+                </Button>
+                <Button type="button" variant="outline" className="h-11 flex-1" onClick={onClose}>
+                  Fechar
+                </Button>
+              </div>
+            </div>
+          ) : !hasAccount ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-primary/25 bg-primary/8 p-4 text-sm leading-6 text-muted-foreground">
+                <strong className="text-foreground">
+                  Sua compra fica vinculada à sua conta Crispy.
+                </strong>{" "}
+                Crie sua conta (grátis) ou entre na sua conta para gerar o Pix do plano{" "}
+                {plan.name} ({planPriceLabel(plan)}) e liberar o {gameById(plan.game).name} no
+                launcher. Sem conta, a key não tem onde ser ativada.
+              </div>
+
+              {error ? (
+                <p
+                  role="alert"
+                  className="flex gap-2 rounded-xl border border-destructive/35 bg-destructive/12 px-3.5 py-2.5 text-sm text-destructive"
+                >
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {error}
+                </p>
+              ) : null}
+
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button asChild className="h-11 flex-1 font-bold">
+                  <Link to="/criar-conta" onClick={() => writePendingPlan(plan)}>
+                    <ShieldCheck /> Criar conta e voltar
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="h-11 flex-1 font-semibold">
+                  <Link to="/entrar" onClick={() => writePendingPlan(plan)}>
+                    <UserRound /> Já tenho conta
+                  </Link>
+                </Button>
+              </div>
+
+              <ul className="space-y-1.5 text-xs leading-5 text-muted-foreground">
+                <li className="flex gap-2">
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                  Criar a conta é grátis: pegue a key de teste pelo e-mail ou use uma key que já
+                  tenha.
+                </li>
+                <li className="flex gap-2">
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                  Ao entrar, o plano {plan.name} abre pronto na aba Planos para você pagar via Pix.
+                </li>
+                <li className="flex gap-2">
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                  A key {keyPrefix} aparece na página do pedido assim que o pagamento for
+                  confirmado.
+                </li>
+              </ul>
+            </div>
+          ) : (
             <form onSubmit={submit} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="landing-buyer-email">E-mail para o pagamento</Label>
@@ -184,36 +273,20 @@ export function LandingPlanDialog({
               <ul className="space-y-1.5 text-xs leading-5 text-muted-foreground">
                 <li className="flex gap-2">
                   <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                  Cobrança gerada pelo Mercado Pago com QR Code e copia-e-cola.
+                  Cobrança gerada pelo Mercado Pago com QR Code e copia-e-cola, vinculada à sua
+                  conta.
                 </li>
                 <li className="flex gap-2">
                   <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                  A key CRISPY aparece na página do pedido assim que o Pix for confirmado.
+                  A key {keyPrefix} aparece na página do pedido assim que o Pix for confirmado.
                 </li>
                 <li className="flex gap-2">
                   <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                  O tempo do plano soma com a validade atual da sua licença.
+                  Ao resgatar na conta do jogo certo, o tempo do plano soma com a validade atual da
+                  sua licença.
                 </li>
               </ul>
             </form>
-          ) : (
-            <div className="space-y-4">
-              <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm leading-6 text-muted-foreground">
-                O pagamento Pix automático ainda não está ativado neste ambiente. Crie sua conta e
-                fale com o suporte para combinar o pagamento do plano {plan.name} (
-                {planPriceLabel(plan)} / {plan.durationLabel}).
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Button asChild className="h-11 flex-1 font-bold">
-                  <Link to="/criar-conta">
-                    <ShieldCheck /> Criar conta
-                  </Link>
-                </Button>
-                <Button type="button" variant="outline" className="h-11 flex-1" onClick={onClose}>
-                  Fechar
-                </Button>
-              </div>
-            </div>
           )}
         </DialogContent>
       ) : null}

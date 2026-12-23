@@ -162,6 +162,7 @@ async function createPixPayment(
   orderId: string,
   plan: CrispyPlan,
   email: string,
+  account: { username: string; product: string },
 ): Promise<{ ok: true; payment: NormalizedPayment } | { ok: false; message: string }> {
   const body = {
     transaction_amount: plan.priceCents / 100,
@@ -170,7 +171,13 @@ async function createPixPayment(
     external_reference: orderId,
     notification_url: `${publicSiteUrl()}${MERCADOPAGO_WEBHOOK_PATH}`,
     payer: { email },
-    metadata: { plan_id: plan.id, game_id: plan.game, order_id: orderId },
+    metadata: {
+      plan_id: plan.id,
+      game_id: plan.game,
+      order_id: orderId,
+      account_username: account.username,
+      account_product: account.product,
+    },
   };
   const result = await mpRequest<MpRawPayment>("/v1/payments", {
     method: "POST",
@@ -195,9 +202,18 @@ async function createPixPayment(
 export async function startPlanCheckout(
   planId: string,
   rawEmail: string,
+  account: { username: string; product: string },
 ): Promise<PlanCheckoutResult> {
   const plan = findPlanById(planId);
   if (!plan) return { ok: false, message: "Plano inválido." };
+  const username = account.username.trim();
+  if (!username) {
+    return {
+      ok: false,
+      code: "auth_required",
+      message: "Entre na sua conta Crispy para comprar. Sua key fica vinculada à conta.",
+    };
+  }
   const email = rawEmail.trim().toLowerCase();
   if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) {
     return { ok: false, message: "Informe um e-mail válido para o pagamento." };
@@ -210,7 +226,10 @@ export async function startPlanCheckout(
     };
   }
   const orderId = crypto.randomUUID();
-  const created = await createPixPayment(orderId, plan, email);
+  const created = await createPixPayment(orderId, plan, email, {
+    username,
+    product: account.product,
+  });
   if (!created.ok) return { ok: false, message: created.message };
   const payment = created.payment;
   return {

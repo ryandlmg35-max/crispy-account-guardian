@@ -48,6 +48,7 @@ import { clearClientToken, readClientToken } from "@/lib/client-storage";
 import { requestR6LaunchTicket } from "@/lib/games.functions";
 import { LAUNCHER_DOWNLOAD, gameById, gameIdFromProduct } from "@/lib/games";
 import { NEWS_ENTRIES, formatNewsDate } from "@/lib/news";
+import { clearPendingPlan, readPendingPlan } from "@/lib/pending-plan";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/conta")({
@@ -168,7 +169,12 @@ function AccountPage() {
   const [token, setToken] = useState<string | null>(null);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabKey>("jogos");
+  const [pendingPlan] = useState(() => readPendingPlan());
+  const [activeTab, setActiveTab] = useState<TabKey>(pendingPlan ? "planos" : "jogos");
+
+  useEffect(() => {
+    if (pendingPlan) clearPendingPlan();
+  }, [pendingPlan]);
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -940,6 +946,8 @@ function AccountPage() {
             <ClientPlansPanel
               canRedeem={!isAdmin}
               accountGameId={accountGame.id}
+              initialGameId={pendingPlan?.game}
+              initialPlanId={pendingPlan?.planId}
               onGoToRedeem={() => setActiveTab("resgate")}
             />
           ) : null}

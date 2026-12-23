@@ -6,6 +6,7 @@ import type { PlanCheckoutResult, PurchaseStatusResult } from "./payments-model"
 const checkoutSchema = z.object({
   planId: z.string().trim().min(1).max(40),
   email: z.string().trim().toLowerCase().email().max(254),
+  token: z.string().min(16).max(4096),
 });
 
 const orderSchema = z.object({
@@ -22,8 +23,20 @@ export const getPlanCheckoutAvailability = createServerFn({ method: "POST" })
 export const createPlanCheckout = createServerFn({ method: "POST" })
   .inputValidator((input) => checkoutSchema.parse(input))
   .handler(async ({ data }): Promise<PlanCheckoutResult> => {
+    const { resolveWebSessionLicense } = await import("./account.server");
+    const session = await resolveWebSessionLicense(data.token);
+    if (!session.ok) {
+      return {
+        ok: false,
+        code: "auth_required",
+        message: "Entre na sua conta Crispy para comprar. Sua key fica vinculada à conta.",
+      };
+    }
     const { startPlanCheckout } = await import("./mercadopago.server");
-    return startPlanCheckout(data.planId, data.email);
+    return startPlanCheckout(data.planId, data.email, {
+      username: session.license.username,
+      product: session.license.product,
+    });
   });
 
 export const getPlanPurchaseStatus = createServerFn({ method: "POST" })

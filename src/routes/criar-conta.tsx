@@ -48,10 +48,17 @@ export const Route = createFileRoute("/criar-conta")({
   component: CreateAccountPage,
 });
 
-type CreatedAccount = { username: string; expiresAt: string; game: "cs2" | "r6" | "bloodstrike" };
+type CreatedAccount = {
+  username: string;
+  expiresAt: string | null;
+  game: "cs2" | "r6" | "bloodstrike";
+};
 
-function formatExpiration(value: string): string {
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date(value));
+function formatExpiration(value: string | null): string {
+  if (!value) return "Vitalícia — não expira";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(date);
 }
 
 function CreateAccountPage() {
@@ -211,7 +218,7 @@ function CreateAccountPage() {
           </div>
           <div className="cl-tile mt-6 text-left">
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              Válida até
+              Validade
             </div>
             <div className="mt-1 text-sm font-bold">{formatExpiration(created.expiresAt)}</div>
           </div>

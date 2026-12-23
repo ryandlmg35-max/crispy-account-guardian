@@ -3,7 +3,12 @@ import { z } from "zod";
 
 import { isFreeKeyLedgerCode, keyDurationHours } from "./free-key-model";
 import { gameFromKeyCode, normalizeGameKey, productForGame } from "./games";
-import type { LicenseKeyRecord, RegisterWithKeyResult } from "./license-key-model";
+import type { LicenseKeyRecord } from "./license-key-model";
+import { LIFETIME_DURATION_DAYS } from "./plans";
+
+type RegisterWithKeyResult =
+  | { ok: true; username: string; expiresAt: string | null }
+  | { ok: false; message: string };
 
 const registerSchema = z.object({
   key: z.string().trim().min(8).max(64),
@@ -48,8 +53,11 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
     }
 
     const now = new Date();
+    const isLifetimeKey = licenseKey.duration_days >= LIFETIME_DURATION_DAYS;
     const durationHours = keyDurationHours(licenseKey.code, licenseKey.duration_days);
-    const expiresAt = new Date(now.getTime() + durationHours * 60 * 60 * 1000).toISOString();
+    const expiresAt = isLifetimeKey
+      ? null
+      : new Date(now.getTime() + durationHours * 60 * 60 * 1000).toISOString();
 
     const [{ hashPassword }, { supabaseAdmin }] = await Promise.all([
       import("./password.server"),

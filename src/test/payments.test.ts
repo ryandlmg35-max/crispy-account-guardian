@@ -240,8 +240,21 @@ function configurePaymentEnv(): void {
 describe("Crispy Pix server flow", () => {
   it("requires configuration before creating a checkout", async () => {
     vi.stubGlobal("fetch", fetchMock);
-    const result = await startPlanCheckout("daily", "buyer@example.com");
+    const result = await startPlanCheckout("daily", "buyer@example.com", {
+      username: "player",
+      product: "crispy",
+    });
     expect(result).toMatchObject({ ok: false, code: "not_configured" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("refuses to create a Pix charge without an account", async () => {
+    configurePaymentEnv();
+    const result = await startPlanCheckout("daily", "buyer@example.com", {
+      username: " ",
+      product: "crispy",
+    });
+    expect(result).toMatchObject({ ok: false, code: "auth_required" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -261,6 +274,7 @@ describe("Crispy Pix server flow", () => {
         );
         expect((body["payer"] as { email: string }).email).toBe("buyer@example.com");
         expect((body["metadata"] as { plan_id: string }).plan_id).toBe("weekly");
+        expect((body["metadata"] as { account_username: string }).account_username).toBe("player");
         createdOrder = String(body["external_reference"]);
         const headers = new Headers(init.headers);
         expect(headers.get("X-Idempotency-Key")).toBe(createdOrder);
@@ -284,7 +298,10 @@ describe("Crispy Pix server flow", () => {
       return jsonResponse({ message: "unexpected" }, 500);
     });
 
-    const result = await startPlanCheckout("weekly", "Buyer@Example.com");
+    const result = await startPlanCheckout("weekly", "Buyer@Example.com", {
+      username: "player",
+      product: "crispy",
+    });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(isValidPurchaseOrderId(result.orderId)).toBe(true);
@@ -308,6 +325,7 @@ describe("Crispy Pix server flow", () => {
         expect(String(body["description"])).toContain("Lifetime");
         expect((body["metadata"] as { plan_id: string }).plan_id).toBe("bs-lifetime");
         expect((body["metadata"] as { game_id: string }).game_id).toBe("bloodstrike");
+        expect((body["metadata"] as { account_username: string }).account_username).toBe("player");
         createdOrder = String(body["external_reference"]);
         return jsonResponse({
           id: 777,
@@ -323,7 +341,10 @@ describe("Crispy Pix server flow", () => {
       return jsonResponse({ message: "unexpected" }, 500);
     });
 
-    const result = await startPlanCheckout("bs-lifetime", "buyer@example.com");
+    const result = await startPlanCheckout("bs-lifetime", "buyer@example.com", {
+      username: "player",
+      product: "bloodstrike",
+    });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.planId).toBe("bs-lifetime");

@@ -36,24 +36,32 @@ Configure no ambiente de produção do Lovable (nunca use prefixo `VITE_` e nunc
 
 ## Fluxo
 
-1. Cliente logado abre **Minha conta → Planos**, escolhe o jogo (CS2, R6 ou BloodStrike),
+1. Os planos aparecem para qualquer visitante nas páginas públicas dos jogos, mas **o pagamento
+   exige uma conta Crispy logada**. Sem sessão, o botão **Comprar com Pix** abre o aviso para
+   **Criar conta** ou **Entrar**; o plano escolhido fica salvo e reabre selecionado na aba Planos
+   depois do login.
+2. Já logado (ou em **Minha conta → Planos**), o cliente escolhe o jogo (CS2, R6 ou BloodStrike),
    seleciona o plano, informa o e-mail e clica em **Comprar ...**.
-2. `createPlanCheckout` cria um pedido com UUID e chama `POST /v1/payments` com
-   `payment_method_id: "pix"`, `external_reference: <pedido>`, `metadata.plan_id`,
-   `metadata.game_id` e `X-Idempotency-Key: <pedido>`. Valor e duração vêm sempre de
+3. `createPlanCheckout` valida o token da conta (`resolveWebSessionLicense`) e recusa o checkout
+   sem sessão (`code: "auth_required"`). Com a conta válida, cria um pedido com UUID e chama
+   `POST /v1/payments` com `payment_method_id: "pix"`, `external_reference: <pedido>`,
+   `metadata.plan_id`, `metadata.game_id`, `metadata.account_username`,
+   `metadata.account_product` e `X-Idempotency-Key: <pedido>`. Valor e duração vêm sempre de
    `src/lib/plans.ts`.
-3. O site leva para `/compra/<pedido>`, exibe QR Code e Pix copia e cola e consulta o status a
+4. O site leva para `/compra/<pedido>`, exibe QR Code e Pix copia e cola e consulta o status a
    cada 3 segundos.
-4. O Mercado Pago chama `POST /api/public/payments/mercadopago`. O webhook valida a assinatura,
+5. O Mercado Pago chama `POST /api/public/payments/mercadopago`. O webhook valida a assinatura,
    busca o pagamento real em `GET /v1/payments/:id`, confere `status = approved`, valor do plano e
    `external_reference`, e grava a key em `license_keys`.
-5. A key é derivada de `HMAC-SHA256(segredo, "crispy-paid-key-v1:<pedido>")` e recebe o prefixo
+6. A key é derivada de `HMAC-SHA256(segredo, "crispy-paid-key-v1:<pedido>")` e recebe o prefixo
    do jogo do plano (`CRISPY`, `R6` ou `BS`). O `UNIQUE` de `license_keys.code` torna a entrega
    idempotente: webhooks repetidos ou polling simultâneo nunca geram duas keys para o mesmo
    pedido. Keys CS2 continuam idênticas às já emitidas.
-6. A página `/compra/<pedido>` mostra a key, copia, permite resgatar na conta logada quando o
+7. A página `/compra/<pedido>` mostra a key, copia, permite resgatar na conta logada quando o
    jogo do plano é o mesmo da conta; se for outro jogo, o botão leva a `/criar-conta?key=...` com
    a key preenchida (uma conta Crispy é vinculada a um jogo só).
+8. Ao criar conta com uma key **Lifetime** do BloodStrike (`duration_days = 3650`), a conta já
+   nasce com `expires_at = null` (licença vitalícia); o resgate em conta existente faz o mesmo.
 
 Sem `MERCADOPAGO_WEBHOOK_SECRET`, o webhook continua seguramente restrito à consulta do pagamento
 real na API do Mercado Pago, mas a assinatura é recomendada para bloquear requisições forjadas.

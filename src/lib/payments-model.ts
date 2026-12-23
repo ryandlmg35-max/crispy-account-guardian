@@ -133,7 +133,7 @@ export type PlanCheckoutResult =
       ticketUrl: string | null;
       expiresAt: string | null;
     }
-  | { ok: false; code?: "not_configured"; message: string };
+  | { ok: false; code?: "not_configured" | "auth_required"; message: string };
 
 export type PurchaseStatusResult =
   | {

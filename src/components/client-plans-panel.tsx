@@ -19,8 +19,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { clearClientToken, readClientToken } from "@/lib/client-storage";
 import { gameById, type GameId } from "@/lib/games";
 import { createPlanCheckout, getPlanCheckoutAvailability } from "@/lib/payments.functions";
+import { writePendingPlan } from "@/lib/pending-plan";
 import {
   findCrispyPlan,
   findPlanById,
@@ -37,6 +39,8 @@ type ClientPlansPanelProps = {
   canRedeem: boolean;
   onGoToRedeem: () => void;
   accountGameId?: GameId;
+  initialGameId?: GameId | undefined;
+  initialPlanId?: PlanId | undefined;
 };
 
 const GAME_ORDER: GameId[] = ["cs2", "r6", "bloodstrike"];
@@ -84,10 +88,21 @@ export function ClientPlansPanel({
   canRedeem,
   onGoToRedeem,
   accountGameId,
+  initialGameId,
+  initialPlanId,
 }: ClientPlansPanelProps) {
   const navigate = useNavigate();
-  const [selectedGame, setSelectedGame] = useState<GameId>(accountGameId ?? "cs2");
-  const [selectedIds, setSelectedIds] = useState<Record<GameId, PlanId>>(DEFAULT_PLAN_FOR_GAME);
+  const [selectedGame, setSelectedGame] = useState<GameId>(
+    initialGameId ?? accountGameId ?? "cs2",
+  );
+  const [selectedIds, setSelectedIds] = useState<Record<GameId, PlanId>>(() => {
+    const next: Record<GameId, PlanId> = { ...DEFAULT_PLAN_FOR_GAME };
+    if (initialPlanId) {
+      const pendingPlan = findPlanById(initialPlanId);
+      if (pendingPlan) next[pendingPlan.game] = pendingPlan.id;
+    }
+    return next;
+  });
   const [buyerEmail, setBuyerEmail] = useState("");
   const [checkoutError, setCheckoutError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -113,7 +128,15 @@ export function ClientPlansPanel({
     mutationFn: async () => {
       const email = buyerEmail.trim();
       if (!email) throw new Error("Informe um e-mail para gerar o pagamento Pix.");
-      return runCreateCheckout({ data: { planId: selected.id, email } });
+      const token = readClientToken();
+      if (!token) throw new Error("Entre na sua conta Crispy para comprar.");
+      const result = await runCreateCheckout({ data: { planId: selected.id, email, token } });
+      if (!result.ok && result.code === "auth_required") {
+        clearClientToken();
+        writePendingPlan({ id: selected.id, game: selected.game });
+        void navigate({ to: "/entrar", replace: true });
+      }
+      return result;
     },
     onSuccess: (result) => {
       if (!result.ok) {
