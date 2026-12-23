@@ -31,7 +31,7 @@ except ImportError:  # pragma: no cover - so existe no Windows
 
 import webview
 
-DEFAULT_SITE_URL = "https://crispy-account-guardian.lovable.app"
+DEFAULT_SITE_URL = "https://cispycheats.site"
 APP_TITLE = "CRISPY"
 APP_VERSION = "1.0"
 PROTOCOL = "crispy"
@@ -460,6 +460,41 @@ def write_json(path: str, data: dict) -> None:
         log("write_json failed (%s): %r" % (path, exc))
 
 
+def open_url_with_redirects(
+    request: urllib.request.Request, timeout: float, max_redirects: int = 5
+):
+    """Abre a URL seguindo 301/302/303/307/308 preservando metodo e corpo (o dominio antigo
+    redireciona os endpoints do painel com 307 para o dominio novo)."""
+    current = request
+    for _ in range(max_redirects + 1):
+        try:
+            return urllib.request.urlopen(current, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (301, 302, 303, 307, 308):
+                raise
+            location = exc.headers.get("Location") if exc.headers else None
+            try:
+                exc.close()
+            except Exception:
+                pass
+            if not location:
+                raise
+            next_url = urllib.parse.urljoin(current.full_url, location)
+            has_body = current.data is not None
+            headers = {
+                key: value
+                for key, value in current.header_items()
+                if key.lower() not in ("host", "content-length")
+            }
+            current = urllib.request.Request(
+                next_url,
+                data=current.data if has_body else None,
+                headers=headers,
+                method=(current.get_method() if has_body else "GET"),
+            )
+    raise RuntimeError("Muitos redirecionamentos ao acessar o servidor.")
+
+
 def post_json(url: str, payload: dict) -> dict:
     data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
@@ -469,7 +504,7 @@ def post_json(url: str, payload: dict) -> dict:
         headers={"Content-Type": "application/json", "Accept": "application/json"},
     )
     try:
-        with urllib.request.urlopen(request, timeout=25) as response:
+        with open_url_with_redirects(request, 25) as response:
             body = response.read().decode("utf-8", "replace")
             parsed = json.loads(body)
             return parsed if isinstance(parsed, dict) else {"ok": False, "message": "Resposta inválida."}
@@ -494,7 +529,7 @@ def download_file(url: str, destination: str, expected_sha: str | None, on_progr
     os.makedirs(os.path.dirname(destination), exist_ok=True)
     partial_path = destination + ".part"
     request = urllib.request.Request(url, headers={"User-Agent": f"CrispyLauncher/{APP_VERSION}"})
-    with urllib.request.urlopen(request, timeout=60) as response:
+    with open_url_with_redirects(request, 60) as response:
         total = int(response.headers.get("Content-Length") or 0)
         digest = hashlib.sha256()
         done = 0

@@ -636,7 +636,7 @@
     api = {
       boot: async () => ({
         ok: screen !== "login",
-        site: "https://crispy-account-guardian.lovable.app",
+        site: "https://cispycheats.site",
         version: "1.0",
         account: screen === "login" ? null : demoAccount,
       }),

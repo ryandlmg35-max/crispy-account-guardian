@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `CrispyLauncher.exe` - 23.263.380 bytes, SHA-256 `22deccb2f824caaba8443f326b3bb34675634a71c8983382f514b1c91e83e297` (ícone da logo Crispy)
+- `CrispyLauncher.exe` - 23.266.819 bytes, SHA-256 `d936ba3c20a3840140d315a2430029f4c623e233953c01ff9fbc6fa695ee5b54` (ícone da logo Crispy)
 - `Crispy.exe` — 13.708.800 bytes, SHA-256 `1252cd2d4cbe001321d745f6fa3afe56390de76d931bbf2015eaa628e6f38e54`
 - `CrispyR6Bypass.exe` — 14.105.574 bytes, SHA-256 `186c740c5e9fb8510cd3a8598ae1fb3dfac256be3ecbc47db8e1da8f2f6f004c`
 - `CrispyR6.exe` — painel R6 legado
@@ -76,7 +76,7 @@ O build do `CrispyLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webvi
 - Sessão: `%LOCALAPPDATA%\CrispyLauncher\session.json`
 - Log: `%LOCALAPPDATA%\CrispyLauncher\logs\launcher.log`
 - Downloads: `%LOCALAPPDATA%\CrispyLauncher\{cs2,r6,fortnite}`
-- **URL do site**: default `https://crispy-account-guardian.lovable.app`. Para testar local: `CrispyLauncher.exe --site http://localhost:3000 [--ticket <ticket>]` ou variável `CRISPY_SITE_URL`.
+- **URL do site**: default `https://cispycheats.site` (o dominio antigo `lovable.app` redireciona com 307 e o launcher segue o redirect). Para testar local: `CrispyLauncher.exe --site http://localhost:3000 [--ticket <ticket>]` ou variável `CRISPY_SITE_URL`.
 - **Remover protocolo**: `CrispyLauncher.exe --unregister`.
 - **Patch do cheat**: `sigCheck` é localizado por RVA fixo (`SIGCHECK_RVA`) e validado pelo prólogo (`SIGCHECK_PROLOGUE`). Se o `RCSR6.dll` mudar, o patch falha com segurança e o bypass encerra o processo (`rc=3`). Atualize as constantes em `r6_bypass_service.py` e recompile; suba `R6_BYPASS_SHA256` para forçar a troca nos clientes.
 

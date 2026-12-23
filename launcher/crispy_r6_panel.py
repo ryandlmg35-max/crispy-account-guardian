@@ -25,7 +25,7 @@ try:
 except ImportError:  # pragma: no cover - so existe no Windows
     winreg = None  # type: ignore
 
-DEFAULT_SITE_URL = "https://crispy-account-guardian.lovable.app"
+DEFAULT_SITE_URL = "https://cispycheats.site"
 PROTOCOL = "crispy"
 
 LOCAL_APP_DATA = os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))

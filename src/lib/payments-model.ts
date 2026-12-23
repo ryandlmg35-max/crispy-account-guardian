@@ -5,7 +5,7 @@ import { formatFreeKeyFromDigest } from "./free-key-model";
 import { findCrispyPlan, isPlanId, type CrispyPlan, type PlanId } from "./plans";
 
 export const MERCADOPAGO_WEBHOOK_PATH = "/api/public/payments/mercadopago";
-export const DEFAULT_PUBLIC_SITE_URL = "https://crispy-account-guardian.lovable.app";
+export const DEFAULT_PUBLIC_SITE_URL = "https://cispycheats.site";
 
 const encoder = new TextEncoder();
 const PAID_KEY_DOMAIN = "crispy-paid-key-v1";

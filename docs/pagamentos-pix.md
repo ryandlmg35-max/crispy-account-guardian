@@ -11,14 +11,14 @@ Configure no ambiente de produção do Lovable (nunca use prefixo `VITE_` e nunc
 | ---------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MERCADOPAGO_ACCESS_TOKEN`   | Sim         | Access Token de **produção** da aplicação no Mercado Pago. Ativa o botão **Comprar com Pix** nos planos.                                                                                                    |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Recomendada | Assinatura secreta exibida em **Webhooks** no painel do Mercado Pago. Valida o header `x-signature` das notificações.                                                                                       |
-| `PUBLIC_SITE_URL`            | Opcional    | URL pública usada no `notification_url` do Pix. Padrão: `https://crispy-account-guardian.lovable.app`.                                                                                                      |
+| `PUBLIC_SITE_URL`            | Opcional    | URL pública usada no `notification_url` do Pix. Padrão: `https://cispycheats.site`.                                                                                                      |
 | `PAID_KEY_SECRET`            | Opcional    | Segredo do HMAC que deriva a key do pedido. Se ausente, usa `FREE_KEY_SECRET` ou `SUPABASE_SERVICE_ROLE_KEY`. **Não troque depois de emitir keys pagas**, senão pedidos antigos passam a derivar outra key. |
 
 ## Configuração no Mercado Pago
 
 1. Crie ou abra a aplicação em **Suas integrações** e copie o **Access Token de produção**.
 2. Em **Webhooks**, cadastre a URL:
-   `https://crispy-account-guardian.lovable.app/api/public/payments/mercadopago`
+   `https://cispycheats.site/api/public/payments/mercadopago`
 3. Marque o evento **Pagamentos** (`payment`).
 4. Copie a **assinatura secreta** gerada e configure como `MERCADOPAGO_WEBHOOK_SECRET`.
 5. Aplique as variáveis no ambiente de produção do Lovable e faça **Publish / Update**.
