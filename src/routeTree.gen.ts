@@ -22,6 +22,7 @@ import { Route as JogoGameIdRouteImport } from './routes/jogo.$gameId'
 import { Route as ApiPublicDownloadRouteImport } from './routes/api/public/download'
 import { Route as ApiPublicLauncherDownloadRouteImport } from './routes/api/public/launcher-download'
 import { Route as ApiPublicLoginRouteImport } from './routes/api/public/login'
+import { Route as ApiPublicVersionsRouteImport } from './routes/api/public/versions'
 import { Route as ApiPublicAuthHeartbeatRouteImport } from './routes/api/public/auth/heartbeat'
 import { Route as ApiPublicAuthLoginRouteImport } from './routes/api/public/auth/login'
 import { Route as ApiPublicAuthPublicKeyRouteImport } from './routes/api/public/auth/public-key'
@@ -98,6 +99,11 @@ const ApiPublicLoginRoute = ApiPublicLoginRouteImport.update({
   path: '/api/public/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVersionsRoute = ApiPublicVersionsRouteImport.update({
+  id: '/api/public/versions',
+  path: '/api/public/versions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicAuthHeartbeatRoute = ApiPublicAuthHeartbeatRouteImport.update({
   id: '/api/public/auth/heartbeat',
   path: '/api/public/auth/heartbeat',
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/api/public/download': typeof ApiPublicDownloadRoute
   '/api/public/launcher-download': typeof ApiPublicLauncherDownloadRoute
   '/api/public/login': typeof ApiPublicLoginRoute
+  '/api/public/versions': typeof ApiPublicVersionsRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
@@ -188,6 +195,7 @@ export interface FileRoutesByTo {
   '/api/public/download': typeof ApiPublicDownloadRoute
   '/api/public/launcher-download': typeof ApiPublicLauncherDownloadRoute
   '/api/public/login': typeof ApiPublicLoginRoute
+  '/api/public/versions': typeof ApiPublicVersionsRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
@@ -214,6 +222,7 @@ export interface FileRoutesById {
   '/api/public/download': typeof ApiPublicDownloadRoute
   '/api/public/launcher-download': typeof ApiPublicLauncherDownloadRoute
   '/api/public/login': typeof ApiPublicLoginRoute
+  '/api/public/versions': typeof ApiPublicVersionsRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/api/public/download'
     | '/api/public/launcher-download'
     | '/api/public/login'
+    | '/api/public/versions'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/api/public/download'
     | '/api/public/launcher-download'
     | '/api/public/login'
+    | '/api/public/versions'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/api/public/download'
     | '/api/public/launcher-download'
     | '/api/public/login'
+    | '/api/public/versions'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
@@ -314,6 +326,7 @@ export interface RootRouteChildren {
   ApiPublicDownloadRoute: typeof ApiPublicDownloadRoute
   ApiPublicLauncherDownloadRoute: typeof ApiPublicLauncherDownloadRoute
   ApiPublicLoginRoute: typeof ApiPublicLoginRoute
+  ApiPublicVersionsRoute: typeof ApiPublicVersionsRoute
   ApiPublicAuthHeartbeatRoute: typeof ApiPublicAuthHeartbeatRoute
   ApiPublicAuthLoginRoute: typeof ApiPublicAuthLoginRoute
   ApiPublicAuthPublicKeyRoute: typeof ApiPublicAuthPublicKeyRoute
@@ -419,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/versions': {
+      id: '/api/public/versions'
+      path: '/api/public/versions'
+      fullPath: '/api/public/versions'
+      preLoaderRoute: typeof ApiPublicVersionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/auth/heartbeat': {
       id: '/api/public/auth/heartbeat'
       path: '/api/public/auth/heartbeat'
@@ -516,6 +536,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicDownloadRoute: ApiPublicDownloadRoute,
   ApiPublicLauncherDownloadRoute: ApiPublicLauncherDownloadRoute,
   ApiPublicLoginRoute: ApiPublicLoginRoute,
+  ApiPublicVersionsRoute: ApiPublicVersionsRoute,
   ApiPublicAuthHeartbeatRoute: ApiPublicAuthHeartbeatRoute,
   ApiPublicAuthLoginRoute: ApiPublicAuthLoginRoute,
   ApiPublicAuthPublicKeyRoute: ApiPublicAuthPublicKeyRoute,

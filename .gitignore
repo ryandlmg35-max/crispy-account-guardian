@@ -30,3 +30,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Discord bot (token nunca vai para o git)
+discord-bot/.env
+discord-bot/state.json
