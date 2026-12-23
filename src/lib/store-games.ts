@@ -15,6 +15,7 @@ export type StoreGame = {
   artPosition?: string;
   character?: string;
   gradient?: string;
+  description?: string;
   features?: string[];
 };
 
@@ -29,6 +30,8 @@ export const STORE_GAMES: StoreGame[] = [
     accent: "#4da3ff",
     art: "/games/hero-cs2.jpg",
     artPosition: "78% 32%",
+    description:
+      "Cheat externo e somente leitura para Counter-Strike 2: lê o jogo e desenha as informações na tela, sem injeção e sem driver.",
     features: [
       "Aimbot com RCS, smoothing, humanizer, multipoint e FOV por distância",
       "ESP e Chams com caixas, skeleton, vida, armas, flags e editor arrastável",
@@ -36,6 +39,27 @@ export const STORE_GAMES: StoreGame[] = [
       "Movimento e automação: Bunny Hop, Walk Bot e Auto Stop",
       "Lua API 5.4 com hot reload e perfis prontos (legit, semi rage)",
       "100% externo e somente leitura, sem injeção e sem driver",
+    ],
+  },
+  {
+    id: "bloodstrike",
+    gameId: "bloodstrike",
+    name: "BloodStrike",
+    short: "BS",
+    status: "available",
+    tagline: "Aimbot · ESP · Predição",
+    accent: "#ff4d3d",
+    art: "/games/hero-bloodstrike.jpg",
+    artPosition: "50% 32%",
+    description:
+      "Aimbot com predição de tiro e ESP completo de jogadores e itens. O BloodStrikePro abre como administrador, aguarda o BloodStrike.exe e injeta sozinho quando você abre o jogo.",
+    features: [
+      "Aimbot com FOV, suavização, predição de tiro e bind configurável",
+      "ESP de jogadores: caixas, bones, linha, vida, armadura, distância, nome e arma",
+      "ESP de itens e loot com distância máxima ajustável",
+      "Menu no jogo com Insert e suporte a controle",
+      "Injeção automática: abre como administrador, aguarda o BloodStrike.exe e injeta ao abrir o jogo",
+      "Stream proof e watermark configuráveis no menu",
     ],
   },
   {
@@ -48,6 +72,8 @@ export const STORE_GAMES: StoreGame[] = [
     accent: "#ff9f43",
     art: "/games/hero-r6.jpg",
     artPosition: "48% 26%",
+    description:
+      "Cheat externo e somente leitura para Rainbow Six Siege: lê o jogo e desenha as informações na tela, sem injeção e sem driver.",
     features: [
       "Aimbot configurável com FOV, suavização e hotkeys",
       "Macro de recoil por operador no menu CRISPY MACRO",

@@ -1,19 +1,10 @@
 import { useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Download,
-  Gift,
-  QrCode,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Gift, QrCode } from "lucide-react";
 
 import { LandingPlanDialog } from "@/components/landing-plan-dialog";
 import { StoreFooter, StoreHeader } from "@/components/store-chrome";
 import { Button } from "@/components/ui/button";
-import { LAUNCHER_DOWNLOAD } from "@/lib/games";
 import {
   CRISPY_PLANS,
   planPerDayLabel,
@@ -60,6 +51,25 @@ const R6_STEPS: Step[] = [
   },
 ];
 
+const BLOODSTRIKE_STEPS: Step[] = [
+  {
+    title: "Ative a key BloodStrike na sua conta",
+    text: "Crie a conta com a key BS-XXXX-XXXX-XXXX ou entre e resgate na área do cliente. O BloodStrike fica liberado no launcher.",
+  },
+  {
+    title: "Abra o CrispyLauncher.exe",
+    text: "Entre com a sua conta e selecione o BloodStrike na grade de jogos.",
+  },
+  {
+    title: "Clique em Injetar e aceite o administrador",
+    text: "O launcher baixa o BloodStrikePro e o abre como administrador. Uma janela mostra \"Aguardando BloodStrike.exe...\" — deixe-a aberta.",
+  },
+  {
+    title: "Abra o BloodStrike",
+    text: "Assim que o jogo abre, o cheat injeta sozinho. Insert abre/fecha o menu e ESC encerra o programa.",
+  },
+];
+
 function GameTop({ game }: { game: StoreGame }) {
   return (
     <section className="pt-8 sm:pt-10">
@@ -76,8 +86,8 @@ function GameTop({ game }: { game: StoreGame }) {
             </h1>
             <p className="mt-2 text-sm font-semibold text-primary sm:text-base">{game.tagline}</p>
             <p className="mt-4 max-w-lg text-base leading-7 text-muted-foreground">
-              Cheat externo e somente leitura para {game.name}: lê o jogo e desenha as informações
-              na tela, sem injeção e sem driver.
+              {game.description ??
+                `Cheat externo e somente leitura para ${game.name}: lê o jogo e desenha as informações na tela, sem injeção e sem driver.`}
             </p>
 
             <div className="mt-7 flex flex-wrap gap-3">
@@ -237,25 +247,32 @@ function Cs2Plans({ onSelectPlan }: { onSelectPlan: (plan: CrispyPlan) => void }
   );
 }
 
-function R6Access() {
+function KeyAccess({
+  keyExample,
+  gameName,
+  intro,
+}: {
+  keyExample: string;
+  gameName: string;
+  intro: string;
+}) {
   return (
     <section id="planos" className="scroll-mt-24 pt-12">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <p className="st-eyebrow">Acesso</p>
         <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
-          Libere o Crispy R6
+          Libere o Crispy {gameName}
         </h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          O Rainbow Six Siege é liberado por uma key R6 na sua conta Crispy.
-        </p>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{intro}</p>
 
         <div className="st-panel mt-6 max-w-2xl p-6">
           <ul className="space-y-3 text-sm leading-6 text-foreground/90">
             <li className="flex gap-3">
               <Check className="mt-1 size-4 shrink-0 text-primary" />
               <span>
-                Crie sua conta com a key no formato <span className="font-mono text-xs">R6-XXXX-XXXX-XXXX</span>{" "}
-                — o jogo já fica liberado no launcher.
+                Crie sua conta com a key no formato{" "}
+                <span className="font-mono text-xs">{keyExample}</span> — o jogo já fica liberado no
+                launcher.
               </span>
             </li>
             <li className="flex gap-3">
@@ -264,7 +281,10 @@ function R6Access() {
             </li>
             <li className="flex gap-3">
               <Check className="mt-1 size-4 shrink-0 text-primary" />
-              <span>Baixe o CrispyLauncher.exe, selecione o Rainbow Six Siege e clique em Injetar.</span>
+              <span>
+                Baixe o CrispyLauncher.exe na aba Download da área do cliente, selecione o{" "}
+                {gameName} e clique em Injetar.
+              </span>
             </li>
           </ul>
 
@@ -284,15 +304,7 @@ function R6Access() {
   );
 }
 
-function StepsSection({
-  steps,
-  title,
-  showDownload,
-}: {
-  steps: Step[];
-  title: string;
-  showDownload: boolean;
-}) {
+function StepsSection({ steps, title }: { steps: Step[]; title: string }) {
   return (
     <section className="py-16">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
@@ -313,23 +325,6 @@ function StepsSection({
             </article>
           ))}
         </div>
-
-        {showDownload ? (
-          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-            <ShieldCheck className="size-4 text-primary" />
-            <span>Launcher oficial:</span>
-            <a
-              href={LAUNCHER_DOWNLOAD.href}
-              download={LAUNCHER_DOWNLOAD.fileName}
-              className="inline-flex items-center gap-1.5 font-semibold text-primary underline decoration-primary/50 underline-offset-4 hover:text-primary/80"
-            >
-              <Download className="size-3.5" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
-            </a>
-            <span className="font-mono text-[11px]">
-              v{LAUNCHER_DOWNLOAD.version} · {LAUNCHER_DOWNLOAD.sizeLabel}
-            </span>
-          </div>
-        ) : null}
       </div>
     </section>
   );
@@ -369,7 +364,7 @@ function UnavailableGame({ game }: { game: StoreGame | null }) {
             </h1>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               {game
-                ? "Esse jogo ainda não tem cheat no Crispy. Os jogos disponíveis hoje são Counter-Strike 2 e Rainbow Six Siege."
+                ? "Esse jogo ainda não tem cheat no Crispy. Os jogos disponíveis hoje são Counter-Strike 2, Rainbow Six Siege e BloodStrike."
                 : "O endereço não corresponde a nenhum jogo da grade. Volte para a lista e escolha um jogo disponível."}
             </p>
 
@@ -404,6 +399,8 @@ export function GameDetailPage({ gameId }: { gameId: string }) {
   }
 
   const isCs2 = game.gameId === "cs2";
+  const isR6 = game.gameId === "r6";
+  const steps = isCs2 ? CS2_STEPS : isR6 ? R6_STEPS : BLOODSTRIKE_STEPS;
 
   return (
     <div className="st-page">
@@ -412,12 +409,22 @@ export function GameDetailPage({ gameId }: { gameId: string }) {
       <main>
         <GameTop game={game} />
         <FeaturesPanel game={game} />
-        {isCs2 ? <Cs2Plans onSelectPlan={setSelectedPlan} /> : <R6Access />}
-        <StepsSection
-          steps={isCs2 ? CS2_STEPS : R6_STEPS}
-          title={isCs2 ? "Do pagamento ao primeiro round" : "Da key ao primeiro round"}
-          showDownload={isCs2}
-        />
+        {isCs2 ? (
+          <Cs2Plans onSelectPlan={setSelectedPlan} />
+        ) : isR6 ? (
+          <KeyAccess
+            keyExample="R6-XXXX-XXXX-XXXX"
+            gameName="R6"
+            intro="O Rainbow Six Siege é liberado por uma key R6 na sua conta Crispy."
+          />
+        ) : (
+          <KeyAccess
+            keyExample="BS-XXXX-XXXX-XXXX"
+            gameName="BloodStrike"
+            intro="O BloodStrike é liberado por uma key BS na sua conta Crispy."
+          />
+        )}
+        <StepsSection steps={steps} title="Da key ao primeiro round" />
       </main>
 
       <StoreFooter />

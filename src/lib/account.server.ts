@@ -17,6 +17,7 @@ import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
 import { isFreeKeyLedgerCode } from "@/lib/free-key-model";
 import {
   authProductForProduct,
+  gameById,
   gameForProduct,
   gameFromKeyCode,
   normalizeGameKey,
@@ -284,10 +285,11 @@ export async function redeemAccountKeyByToken(
   if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
   const normalizedKey = normalizeGameKey(rawKey.trim());
   const keyGame = gameFromKeyCode(normalizedKey);
-  if (!/^(CRISPY|R6)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {
+  if (!/^(CRISPY|R6|BS)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {
     return {
       ok: false,
-      message: "Informe uma key válida no formato CRISPY-XXXX-XXXX-XXXX ou R6-XXXX-XXXX-XXXX.",
+      message:
+        "Informe uma key válida no formato CRISPY-XXXX-XXXX-XXXX, R6-XXXX-XXXX-XXXX ou BS-XXXX-XXXX-XXXX.",
     };
   }
   try {
@@ -320,7 +322,7 @@ export async function redeemAccountKeyByToken(
     }
     const licenseGame = gameForProduct(license.product);
     if (licenseGame && licenseGame.id !== keyGame) {
-      const keyGameDef = gameForProduct(keyGame === "r6" ? "r6" : "crispy");
+      const keyGameDef = gameById(keyGame);
       return {
         ok: false,
         message: `Esta key é de ${keyGameDef?.shortName ?? keyGame.toUpperCase()}. Sua conta é de ${licenseGame.shortName} e só aceita keys ${licenseGame.keyPrefix}.`,

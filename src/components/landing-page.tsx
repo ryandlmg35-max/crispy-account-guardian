@@ -16,12 +16,12 @@ const HOME_FAQ = [
   {
     question: "O que é o Crispy?",
     answer:
-      "É uma suíte de cheats externos para jogos competitivos no PC. O cheat lê o jogo e desenha as informações na tela, sem injetar código e sem driver.",
+      "É uma suíte de cheats para jogos competitivos no PC. CS2 e Rainbow Six Siege são externos e somente leitura, sem injetar código e sem driver. O BloodStrike usa um executável próprio que abre como administrador e injeta quando o jogo abre.",
   },
   {
     question: "Quais jogos têm cheat hoje?",
     answer:
-      "Counter-Strike 2 e Rainbow Six Siege já estão disponíveis. Os demais jogos da grade aparecem como em breve.",
+      "Counter-Strike 2, Rainbow Six Siege e BloodStrike já estão disponíveis. Os demais jogos da grade aparecem como em breve.",
   },
   {
     question: "Como compro o cheat?",

@@ -57,13 +57,13 @@ export const Route = createFileRoute("/conta")({
       {
         name: "description",
         content:
-          "Perfil, planos, download do Crispy.exe, notícias, resgate de key e congelamento da licença Crispy.",
+          "Perfil, planos, download do CrispyLauncher.exe, notícias, resgate de key e congelamento da licença Crispy.",
       },
       { property: "og:title", content: "Minha conta | Crispy" },
       {
         property: "og:description",
         content:
-          "Perfil, planos, download do Crispy.exe, notícias, resgate de key e congelamento da licença Crispy.",
+          "Perfil, planos, download do CrispyLauncher.exe, notícias, resgate de key e congelamento da licença Crispy.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -504,7 +504,8 @@ function AccountPage() {
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
               <div>
                 O navegador tentou abrir o <strong>{LAUNCHER_DOWNLOAD.fileName}</strong>. Se nada
-                abriu, baixe e execute o launcher uma vez para registrar o protocolo.
+                abriu, va até a aba <strong>Download</strong>, baixe o launcher e execute-o uma vez
+                para registrar o protocolo.
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
@@ -518,10 +519,17 @@ function AccountPage() {
               >
                 <Play /> Abrir de novo
               </Button>
-              <Button asChild size="sm" variant="outline" className="h-9 font-semibold">
-                <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
-                  <Download /> Baixar {LAUNCHER_DOWNLOAD.fileName}
-                </a>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-9 font-semibold"
+                onClick={() => {
+                  setPendingLaunchUrl(null);
+                  setActiveTab("download");
+                }}
+              >
+                Ir para Download
               </Button>
             </div>
           </div>
@@ -556,6 +564,7 @@ function AccountPage() {
               isAdmin={isAdmin}
               launchBusy={launchMutation.isPending}
               onLaunchR6={launchR6}
+              onOpenDownloads={() => setActiveTab("download")}
             />
           ) : null}
 
@@ -1101,15 +1110,14 @@ function DownloadsPanel({
   copiedHash,
   onCopyHash,
 }: {
-  unlockedGameId: "cs2" | "r6" | "all";
+  unlockedGameId: "cs2" | "r6" | "bloodstrike" | "all";
   launchBusy: boolean;
   onLaunchR6: () => void;
   copiedHash: boolean;
   onCopyHash: () => void;
 }) {
   const r6Unlocked = unlockedGameId === "all" || unlockedGameId === "r6";
-  const accountUnlocked =
-    unlockedGameId === "all" || unlockedGameId === "cs2" || unlockedGameId === "r6";
+  const accountUnlocked = true;
 
   return (
     <div className="space-y-4">
@@ -1127,9 +1135,10 @@ function DownloadsPanel({
                 {LAUNCHER_DOWNLOAD.fileName}
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Um menu só para CS2 e Rainbow Six Siege. Entre com a conta do site, o launcher
-                confere no servidor se sua key está ativa para cada jogo, libera o jogo e mostra o
-                botão Injetar com o tutorial de injeção.
+                Um menu só para Counter-Strike 2, Rainbow Six Siege e BloodStrike. Entre com a
+                conta do site, o launcher confere no servidor se sua key está ativa para cada jogo,
+                libera o jogo e mostra o botão Injetar com o tutorial de injeção. Os cheats de cada
+                jogo são baixados pelo próprio launcher.
               </p>
             </div>
           </div>
@@ -1216,7 +1225,7 @@ function DownloadsPanel({
               {
                 step: "03",
                 title: "Escolha o jogo e injete",
-                text: "Jogos liberados abrem o botão Injetar e o tutorial. No CS2 o launcher abre o Crispy; no R6 baixa o pacote e o bypass e pede permissão de administrador.",
+                text: "Jogos liberados abrem o botão Injetar e o tutorial. No CS2 o launcher abre o Crispy; no R6 baixa o pacote e o bypass; no BloodStrike baixa e abre o BloodStrikePro como administrador, que injeta sozinho quando o jogo abre.",
               },
             ].map((item) => (
               <div key={item.step} className="cl-tile">

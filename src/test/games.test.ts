@@ -26,32 +26,42 @@ describe("Game separation (CS2 vs R6)", () => {
   it("generates keys with a game-identifying prefix", () => {
     const cs2 = generateGameKeyCode("cs2");
     const r6 = generateGameKeyCode("r6");
+    const bloodstrike = generateGameKeyCode("bloodstrike");
     expect(cs2).toMatch(/^CRISPY-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(r6).toMatch(/^R6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(bloodstrike).toMatch(/^BS-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(gameFromKeyCode(cs2)).toBe("cs2");
     expect(gameFromKeyCode(r6)).toBe("r6");
+    expect(gameFromKeyCode(bloodstrike)).toBe("bloodstrike");
   });
 
   it("normalizes R6 and CRISPY keys from any casing/separator", () => {
     expect(normalizeGameKey("r6abcd2345wxyz")).toBe("R6-ABCD-2345-WXYZ");
     expect(normalizeGameKey("  r6-abcd-2345-wxyz ")).toBe("R6-ABCD-2345-WXYZ");
     expect(normalizeGameKey("crispyabcd2345wxyz")).toBe("CRISPY-ABCD-2345-WXYZ");
+    expect(normalizeGameKey("bsabcd2345wxyz")).toBe("BS-ABCD-2345-WXYZ");
     expect(gameFromKeyCode(normalizeGameKey("r6abcd2345wxyz"))).toBe("r6");
+    expect(gameFromKeyCode(normalizeGameKey("bsabcd2345wxyz"))).toBe("bloodstrike");
   });
 
   it("maps products and token claims per game", () => {
     expect(productForGame("cs2")).toBe("crispy");
     expect(productForGame("r6")).toBe("r6");
+    expect(productForGame("bloodstrike")).toBe("bloodstrike");
     expect(authProductForProduct("crispy")).toBe("crispy");
     expect(authProductForProduct("r6")).toBe("r6");
+    expect(authProductForProduct("bloodstrike")).toBe("bloodstrike");
     expect(gameForProduct("r6")?.shortName).toBe("R6");
     expect(gameForProduct("crispy")?.shortName).toBe("CS2");
+    expect(gameForProduct("bloodstrike")?.shortName).toBe("BS");
     expect(gameForProduct("desconhecido")).toBeNull();
     expect(gameById("r6").keyPrefix).toBe("R6");
+    expect(gameById("bloodstrike").keyPrefix).toBe("BS");
   });
 
   it("detects the game while the key is still being typed", () => {
     expect(detectGameFromKeyInput("r6-abcd")).toBe("r6");
+    expect(detectGameFromKeyInput("bs-abcd")).toBe("bloodstrike");
     expect(detectGameFromKeyInput("CRISPY-AB")).toBe("cs2");
     expect(detectGameFromKeyInput("xx")).toBeNull();
   });
@@ -71,6 +81,8 @@ describe("Game separation (CS2 vs R6)", () => {
   it("maps launcher cards to the product needed to unlock them", () => {
     expect(productForPanelGame("cs2")).toBe("crispy");
     expect(productForPanelGame("r6")).toBe("r6");
+    expect(productForPanelGame("bloodstrike")).toBe("bloodstrike");
+    expect(productForPanelGame("bs")).toBe("bloodstrike");
     expect(productForPanelGame("valorant")).toBeNull();
     expect(productForPanelGame("fortnite")).toBeNull();
     expect(productForPanelGame("rust")).toBeNull();
@@ -79,7 +91,7 @@ describe("Game separation (CS2 vs R6)", () => {
     expect(productForPanelGame("cod")).toBeNull();
   });
 
-  it("builds the panel manifest for both products", () => {
+  it("builds the panel manifest for all products", () => {
     const cs2 = buildPanelManifest("crispy", "https://exemplo.test/api/public/panel/manifest");
     expect(cs2.product).toBe("cs2");
     if (cs2.product === "cs2") {
@@ -91,6 +103,19 @@ describe("Game separation (CS2 vs R6)", () => {
     if (r6.product === "r6") {
       expect(r6.packageUrl).toContain("dropbox.com");
       expect(r6.bypassUrl).toBe("https://exemplo.test/downloads/CrispyR6Bypass.exe");
+    }
+    const bloodstrike = buildPanelManifest(
+      "bloodstrike",
+      "https://exemplo.test/api/public/panel/manifest",
+    );
+    expect(bloodstrike.product).toBe("bloodstrike");
+    if (bloodstrike.product === "bloodstrike") {
+      expect(bloodstrike.cheatUrl).toBe(
+        "https://exemplo.test/downloads/bloodstrike/BloodStrikePro_nokey.exe",
+      );
+      expect(bloodstrike.cheatSha256).toBe(
+        "b392ab75e92424852b7188e64b43ff00782ea60cd65bfd3d7915309013ed3e16",
+      );
     }
     const fortnite = buildPanelManifest(
       "fortnite",

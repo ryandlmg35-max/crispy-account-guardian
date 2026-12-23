@@ -51,7 +51,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 Requisitos: Python 3.12 no PATH, `pywebview`/`pythonnet` (incluídos no `build.ps1`). Saída em `public\downloads\`:
 
-- `CrispyLauncher.exe` — 23.038.001 bytes, SHA-256 `775d91aa18f4341f05fabc7919227325bbef8ee1d8009b18ad39f55f078a129d` (ícone da logo Crispy)
+- `CrispyLauncher.exe` - 23.263.380 bytes, SHA-256 `22deccb2f824caaba8443f326b3bb34675634a71c8983382f514b1c91e83e297` (ícone da logo Crispy)
 - `Crispy.exe` — 13.708.800 bytes, SHA-256 `1252cd2d4cbe001321d745f6fa3afe56390de76d931bbf2015eaa628e6f38e54`
 - `CrispyR6Bypass.exe` — 14.105.574 bytes, SHA-256 `186c740c5e9fb8510cd3a8598ae1fb3dfac256be3ecbc47db8e1da8f2f6f004c`
 - `CrispyR6.exe` — painel R6 legado
@@ -65,7 +65,7 @@ O build do `CrispyLauncher.exe` usa `--add-data "ui;ui"`, `--hidden-import webvi
 - `POST /api/public/panel/login` — `{ username, password }` → `{ ok, token, user, product, licenseExpiresAt, unlockedGame }`
 - `POST /api/public/panel/account` — `{ token }` → conta logada (revalidação de sessão)
 - `POST /api/public/panel/check` — `{ token, game }` → `{ ok, allowed, game, user, product, licenseExpiresAt, message? }`
-- `POST /api/public/panel/manifest` — `{ token, game? }` → manifesto do jogo (CS2: `cheatUrl`/`cheatSha256`/`cheatVersion`; R6: `packageUrl`/`packageSha256`/`packageVersion`/`bypassUrl`/`bypassSha256`; Fortnite: `driverUrl`/`driverSha256`/`kduUrl`/`kduSha256`/`kduDllUrl`/`kduDllSha256`/`dllUrl`/`dllSha256`/`offsetsUrl`/`offsetsSha256`/`loaderUrl`/`loaderSha256`/`hostUrl`/`hostSha256`/`packageVersion`)
+- `POST /api/public/panel/manifest` - `{ token, game? }` → manifesto do jogo (CS2: `cheatUrl`/`cheatSha256`/`cheatVersion`; BloodStrike: `cheatUrl`/`cheatSha256`/`cheatVersion`; R6: `packageUrl`/`packageSha256`/`packageVersion`/`bypassUrl`/`bypassSha256`; Fortnite: `driverUrl`/`driverSha256`/`kduUrl`/`kduSha256`/`kduDllUrl`/`kduDllSha256`/`dllUrl`/`dllSha256`/`offsetsUrl`/`offsetsSha256`/`loaderUrl`/`loaderSha256`/`hostUrl`/`hostSha256`/`packageVersion`)
 - `POST /api/public/panel/session` — `{ token, hwid }` → token ECDSA de sessão do Crispy vinculado ao HWID do PC (somente contas CS2); usado para abrir o `Crispy.exe` já autenticado, sem tela de login/key
 - `POST /api/public/launcher/authorize` — `{ ticket }` → ticket R6 de 5 minutos emitido pelo site
 

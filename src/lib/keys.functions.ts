@@ -20,7 +20,7 @@ const keyDashboardSchema = z.object({
 });
 
 const generateKeysSchema = z.object({
-  game: z.enum(["cs2", "r6"]).default("cs2"),
+  game: z.enum(["cs2", "r6", "bloodstrike"]).default("cs2"),
   durationDays: z.number().int().min(1).max(3650),
   expiresAt: z.string().datetime().nullable(),
   quantity: z.number().int().min(1).max(50),

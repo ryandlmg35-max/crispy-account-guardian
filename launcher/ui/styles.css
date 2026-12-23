@@ -706,6 +706,25 @@ button {
   line-height: 0.95;
 }
 
+.wm-bloodstrike {
+  gap: 1px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 33px;
+  letter-spacing: 0.02em;
+}
+
+.wm-bloodstrike b {
+  color: #ffffff;
+}
+
+.wm-bloodstrike i {
+  font-style: italic;
+  color: #ff5a45;
+  text-shadow: 0 0 18px rgba(255, 77, 61, 0.55);
+}
+
 .wm-pubg {
   flex-direction: column;
   align-items: center;

@@ -1,7 +1,8 @@
 # language: Python 3.12, file: launcher/crispy_launcher.py, target: Windows 10/11 x64
 # CRISPY: launcher unificado (janela WebView2 via pywebview). Faz login na conta do site,
-# verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Crispy.exe) ou R6 (bypass +
-# pacote RCSR6) e mostra o tutorial de injeção de cada jogo.
+# verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Crispy.exe), R6 (bypass +
+# pacote RCSR6), BloodStrike (BloodStrikePro_nokey.exe elevado) ou Fortnite e mostra o tutorial
+# de injeção de cada jogo.
 from __future__ import annotations
 
 import ctypes
@@ -34,7 +35,12 @@ DEFAULT_SITE_URL = "https://crispy-account-guardian.lovable.app"
 APP_TITLE = "CRISPY"
 APP_VERSION = "1.0"
 PROTOCOL = "crispy"
-GAME_PRODUCTS = {"cs2": "crispy", "r6": "r6", "fortnite": "fortnite"}
+GAME_PRODUCTS = {
+    "cs2": "crispy",
+    "r6": "r6",
+    "bloodstrike": "bloodstrike",
+    "fortnite": "fortnite",
+}
 
 LOCAL_APP_DATA = os.environ.get("LOCALAPPDATA", os.path.expanduser("~"))
 BASE_DIR = os.path.join(LOCAL_APP_DATA, "CrispyLauncher")
@@ -52,6 +58,9 @@ R6_PACKAGE_DIR = os.path.join(R6_DIR, "packages")
 R6_PACKAGE_ZIP = os.path.join(R6_PACKAGE_DIR, "rcsr6.zip")
 R6_GAME_DIR = os.path.join(R6_DIR, "game")
 R6_STATE_PATH = os.path.join(R6_DIR, "state.json")
+
+BLOODSTRIKE_DIR = os.path.join(BASE_DIR, "bloodstrike")
+BLOODSTRIKE_EXE = os.path.join(BLOODSTRIKE_DIR, "BloodStrikePro_nokey.exe")
 
 FORTNITE_DIR = os.path.join(BASE_DIR, "fortnite")
 FORTNITE_DRIVER = os.path.join(FORTNITE_DIR, "fortnite-driver.sys")
@@ -536,6 +545,19 @@ def run_bypass_elevated(
     log("bypass launched elevated (code=%s)" % code)
 
 
+def run_elevated_detached(exe: str, params: str, cwd: str) -> None:
+    """ShellExecuteW('runas') sem esperar o processo terminar (o cheat fica aguardando o jogo)."""
+    shell32 = ctypes.windll.shell32
+    shell32.ShellExecuteW.restype = ctypes.c_ssize_t
+    code = shell32.ShellExecuteW(None, "runas", exe, params, cwd, 1)
+    if not code or code <= 32:
+        raise RuntimeError(
+            "Permissão de administrador necessária para abrir o BloodStrikePro. "
+            "Aceite o UAC para continuar."
+        )
+    log("bloodstrike pro launched elevated (code=%s)" % code)
+
+
 class _UiHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):  # noqa: A002 - assinatura da stdlib
         return
@@ -770,6 +792,8 @@ class LauncherBridge:
                 self._inject_cs2(manifest)
             elif game == "r6":
                 self._inject_r6(manifest)
+            elif game == "bloodstrike":
+                self._inject_bloodstrike(manifest)
             else:
                 self._inject_fortnite(manifest)
         except Exception as error:  # noqa: BLE001 - reportado para a UI
@@ -847,6 +871,39 @@ class LauncherBridge:
         log("cs2 launched with launcher session token")
         self._emit_progress("Pronto!", 1.0)
         self._emit(type="done", message="Crispy injetado no CS2. Bom jogo!")
+
+    def _inject_bloodstrike(self, manifest: dict) -> None:
+        if manifest.get("product") != "bloodstrike":
+            raise RuntimeError("O servidor retornou um manifesto inválido para o BloodStrike.")
+        url = manifest.get("cheatUrl")
+        if not url:
+            raise RuntimeError("O servidor não retornou o download do BloodStrikePro.")
+        expected = (manifest.get("cheatSha256") or "").strip().lower() or None
+        os.makedirs(BLOODSTRIKE_DIR, exist_ok=True)
+        if not self._manifest_changed_check(expected, BLOODSTRIKE_EXE):
+            self._emit_progress("Baixando BloodStrikePro...", 0.1)
+            download_file(
+                url,
+                BLOODSTRIKE_EXE,
+                expected,
+                lambda done, total: self._emit_progress(
+                    "Baixando BloodStrikePro...",
+                    0.1 + 0.8 * ((done / total) if total else 0.0),
+                ),
+            )
+            log("bloodstrike pro downloaded")
+        else:
+            log("bloodstrike pro up to date")
+        self._emit_progress("Abrindo BloodStrikePro como administrador...", 0.95)
+        run_elevated_detached(BLOODSTRIKE_EXE, "", BLOODSTRIKE_DIR)
+        self._emit_progress("Aguardando o BloodStrike...", 1.0)
+        self._emit(
+            type="done",
+            message=(
+                "BloodStrikePro aberto como administrador. Ele está aguardando o jogo — "
+                "abra o BloodStrike e aguarde a injeção automática."
+            ),
+        )
 
     def _ensure_r6_bypass(self, manifest: dict) -> str:
         os.makedirs(R6_BIN_DIR, exist_ok=True)

@@ -31,7 +31,7 @@ export const licenseLoginSchema = z
     username: z.string().trim().min(1).max(64),
     password: z.string().min(1).max(256),
     hwid: z.string().trim().min(1).max(256),
-    product: z.enum(["crispy", "r6"]),
+    product: z.enum(["crispy", "r6", "bloodstrike"]),
     version: z.string().trim().min(1).max(32),
   })
   .strict();

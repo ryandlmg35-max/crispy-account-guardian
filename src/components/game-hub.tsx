@@ -1,8 +1,8 @@
-import { AlertTriangle, Check, Download, Gamepad2, LockKeyhole, Play } from "lucide-react";
+import { AlertTriangle, Check, Gamepad2, LockKeyhole, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { AccountOverview } from "@/lib/account-model";
-import { GAMES, LAUNCHER_DOWNLOAD, gameIdFromProduct, type GameDefinition } from "@/lib/games";
+import { GAMES, gameIdFromProduct, type GameDefinition } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
 type GameHubProps = {
@@ -10,6 +10,7 @@ type GameHubProps = {
   isAdmin: boolean;
   launchBusy: boolean;
   onLaunchR6: () => void;
+  onOpenDownloads: () => void;
 };
 
 const STATUS_NOTICE = {
@@ -18,8 +19,16 @@ const STATUS_NOTICE = {
   inactive: "Conta desativada — fale com o suporte para reativar.",
 } as const;
 
-export function GameHub({ account, isAdmin, launchBusy, onLaunchR6 }: GameHubProps) {
+export function GameHub({
+  account,
+  isAdmin,
+  launchBusy,
+  onLaunchR6,
+  onOpenDownloads,
+}: GameHubProps) {
   const accountGameId = gameIdFromProduct(account.product) ?? "cs2";
+  const accountGame = GAMES.find((game) => game.id === accountGameId);
+  const allGames = isAdmin || Boolean(account.allGames);
   const blockedReason = account.isFrozen
     ? STATUS_NOTICE.frozen
     : (!account.isActive || account.status === "inactive") && !isAdmin
@@ -29,10 +38,21 @@ export function GameHub({ account, isAdmin, launchBusy, onLaunchR6 }: GameHubPro
         : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2.5">
-        <Gamepad2 className="size-5 text-primary" />
-        <h2 className="text-xl font-extrabold tracking-[-0.03em]">Seus cheats</h2>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <Gamepad2 className="size-5 text-primary" />
+            <h2 className="text-xl font-extrabold tracking-[-0.03em]">Seus jogos</h2>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {allGames
+              ? "Sua conta tem acesso total a todos os jogos do launcher."
+              : accountGame
+                ? `Sua conta está liberada para ${accountGame.name}.`
+                : "Confira abaixo qual jogo está liberado para a sua conta."}
+          </p>
+        </div>
       </div>
 
       {blockedReason && !isAdmin ? (
@@ -47,14 +67,27 @@ export function GameHub({ account, isAdmin, launchBusy, onLaunchR6 }: GameHubPro
           <GameCard
             key={game.id}
             game={game}
-            unlocked={isAdmin || Boolean(account.allGames) || game.id === accountGameId}
+            unlocked={allGames || game.id === accountGameId}
             blocked={Boolean(blockedReason)}
             isAdmin={isAdmin}
             launchBusy={launchBusy}
             onLaunchR6={onLaunchR6}
+            onOpenDownloads={onOpenDownloads}
           />
         ))}
       </div>
+
+      <p className="text-xs leading-5 text-muted-foreground">
+        O launcher é o mesmo para todos os jogos: baixe o CrispyLauncher.exe uma única vez na aba{" "}
+        <button
+          type="button"
+          className="cursor-pointer font-semibold text-primary underline decoration-primary/50 underline-offset-2 hover:text-primary/80"
+          onClick={onOpenDownloads}
+        >
+          Download
+        </button>
+        , entre com a sua conta e escolha o jogo liberado.
+      </p>
     </div>
   );
 }
@@ -66,6 +99,7 @@ function GameCard({
   isAdmin,
   launchBusy,
   onLaunchR6,
+  onOpenDownloads,
 }: {
   game: GameDefinition;
   unlocked: boolean;
@@ -73,67 +107,104 @@ function GameCard({
   isAdmin: boolean;
   launchBusy: boolean;
   onLaunchR6: () => void;
+  onOpenDownloads: () => void;
 }) {
   const playable = unlocked && (!blocked || isAdmin);
   return (
     <article
-      className={cn("cl-card flex flex-col p-5 sm:p-6", !unlocked && "opacity-70")}
+      className={cn(
+        "cl-card group relative flex flex-col overflow-hidden",
+        unlocked ? "border-primary/25" : "opacity-80",
+      )}
       data-game={game.id}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-primary">
-            {game.kicker}
-          </p>
-          <h3 className="mt-1 text-xl font-extrabold tracking-[-0.03em]">{game.name}</h3>
+      <div className="relative h-40 w-full overflow-hidden sm:h-44">
+        <img
+          src={game.art}
+          alt={`${game.name} — Crispy`}
+          loading="lazy"
+          className={cn(
+            "h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]",
+            !unlocked && "grayscale-[0.45]",
+          )}
+          style={{ objectPosition: game.artPosition ?? "center" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#07162c] via-[#07162c]/35 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p
+              className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em]"
+              style={{ color: game.accent }}
+            >
+              {game.kicker}
+            </p>
+            <h3 className="mt-0.5 text-2xl font-extrabold leading-none tracking-[-0.03em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+              {game.name}
+            </h3>
+          </div>
+          {unlocked ? (
+            <span
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] shadow-[0_2px_12px_rgba(0,0,0,0.4)] backdrop-blur-sm"
+              style={{
+                borderColor: `${game.accent}66`,
+                backgroundColor: `${game.accent}26`,
+                color: "#ffffff",
+              }}
+            >
+              <Check className="size-3" /> Liberado na sua conta
+            </span>
+          ) : (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-white/80 backdrop-blur-sm">
+              <LockKeyhole className="size-3" /> Bloqueado
+            </span>
+          )}
         </div>
-        {unlocked ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-success/35 bg-success/10 px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-success">
-            <Check className="size-3" /> Desbloqueado
-          </span>
-        ) : (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">
-            <LockKeyhole className="size-3" /> Bloqueado
-          </span>
-        )}
       </div>
 
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">{game.tagline}</p>
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
+        <p className="text-sm leading-6 text-muted-foreground">{game.description}</p>
 
-      <ul className="mt-4 space-y-2">
-        {game.features.map((feature) => (
-          <li key={feature} className="flex gap-2.5 text-sm leading-5 text-foreground/85">
-            <span className="mt-2 size-1 shrink-0 rounded-full bg-primary" />
-            {feature}
-          </li>
-        ))}
-      </ul>
+        <ul className="mt-4 space-y-2">
+          {game.features.map((feature) => (
+            <li key={feature} className="flex gap-2.5 text-sm leading-5 text-foreground/85">
+              <span
+                className="mt-2 size-1 shrink-0 rounded-full"
+                style={{ backgroundColor: game.accent }}
+              />
+              {feature}
+            </li>
+          ))}
+        </ul>
 
-      <div className="mt-auto flex flex-col gap-2.5 pt-5 sm:flex-row sm:items-center">
-        {unlocked ? (
-          <>
-            {game.id === "r6" ? (
+        <div className="mt-auto flex flex-col gap-2.5 pt-5 sm:flex-row sm:items-center">
+          {unlocked ? (
+            <>
+              {game.id === "r6" ? (
+                <Button
+                  type="button"
+                  className="h-11 px-5 font-bold"
+                  disabled={!playable || launchBusy}
+                  onClick={onLaunchR6}
+                >
+                  <Play className="size-4" />
+                  {launchBusy ? "Abrindo..." : "Iniciar R6"}
+                </Button>
+              ) : null}
               <Button
                 type="button"
+                variant={game.id === "r6" ? "outline" : "default"}
                 className="h-11 px-5 font-bold"
-                disabled={!playable || launchBusy}
-                onClick={onLaunchR6}
+                onClick={onOpenDownloads}
               >
-                <Play className="size-4" />
-                {launchBusy ? "Abrindo..." : "Iniciar R6"}
+                <Play className="size-4" /> Abrir no launcher
               </Button>
-            ) : null}
-            <Button asChild variant={game.id === "r6" ? "outline" : "default"} className="h-11 px-5 font-bold">
-              <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
-                <Download className="size-4" /> Baixar {LAUNCHER_DOWNLOAD.fileName}
-              </a>
-            </Button>
-          </>
-        ) : (
-          <Button type="button" variant="outline" disabled className="h-11 px-5 font-semibold">
-            <LockKeyhole className="size-4" /> Bloqueado
-          </Button>
-        )}
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <LockKeyhole className="size-3.5" /> {game.lockedHint} — resgate na aba Resgatar key
+            </span>
+          )}
+        </div>
       </div>
     </article>
   );

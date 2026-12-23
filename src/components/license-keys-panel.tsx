@@ -152,8 +152,9 @@ export function LicenseKeysPanel() {
           <p className="mt-1 text-xs text-muted-foreground">
             O cliente cria a própria conta em <code className="font-mono">/criar-conta</code> usando
             uma key e gerencia a licença em <code className="font-mono">/conta</code>. O prefixo
-            define o jogo: <code className="font-mono">CRISPY-</code> para CS2 e{" "}
-            <code className="font-mono">R6-</code> para Rainbow Six.{" "}
+            define o jogo: <code className="font-mono">CRISPY-</code> para CS2,{" "}
+            <code className="font-mono">R6-</code> para Rainbow Six e{" "}
+            <code className="font-mono">BS-</code> para BloodStrike.{" "}
             {data ? `${data.stats.total} keys no total.` : ""}
           </p>
         </div>
@@ -192,7 +193,7 @@ export function LicenseKeysPanel() {
           <Input
             value={searchDraft}
             onChange={(event) => setSearchDraft(event.target.value)}
-            placeholder="Buscar key (CRISPY ou R6)"
+            placeholder="Buscar key (CRISPY, R6 ou BS)"
             className="h-10 w-full pl-9 sm:w-72"
             aria-label="Buscar key"
           />

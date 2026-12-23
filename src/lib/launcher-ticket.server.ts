@@ -12,6 +12,11 @@ const TICKET_TTL_SECONDS = 5 * 60;
 const DEFAULT_CS2_CHEAT_URL = "/downloads/Crispy.exe";
 const DEFAULT_CS2_CHEAT_SHA256 = "1252cd2d4cbe001321d745f6fa3afe56390de76d931bbf2015eaa628e6f38e54";
 const DEFAULT_CS2_CHEAT_VERSION = "1.0";
+// Cheat do BloodStrike (build nokey, sem login/key; abre como admin e aguarda o jogo).
+const DEFAULT_BLOODSTRIKE_CHEAT_URL = "/downloads/bloodstrike/BloodStrikePro_nokey.exe";
+const DEFAULT_BLOODSTRIKE_CHEAT_SHA256 =
+  "b392ab75e92424852b7188e64b43ff00782ea60cd65bfd3d7915309013ed3e16";
+const DEFAULT_BLOODSTRIKE_CHEAT_VERSION = "1.0";
 // Pacote R6 (~126 MB) hospedado no Dropbox; o link direto usa dl=1. Pode ser sobrescrito por
 // R6_PACKAGE_URL se o arquivo for movido para outro host.
 const DEFAULT_PACKAGE_URL =
@@ -71,6 +76,13 @@ export type Cs2PanelManifest = {
   cheatVersion: string;
 };
 
+export type BloodstrikePanelManifest = {
+  product: "bloodstrike";
+  cheatUrl: string;
+  cheatSha256: string | null;
+  cheatVersion: string;
+};
+
 export type R6PanelManifest = LauncherManifest & { product: "r6" };
 
 export type FortnitePanelManifest = {
@@ -92,7 +104,11 @@ export type FortnitePanelManifest = {
   packageVersion: string;
 };
 
-export type PanelManifest = Cs2PanelManifest | R6PanelManifest | FortnitePanelManifest;
+export type PanelManifest =
+  | Cs2PanelManifest
+  | R6PanelManifest
+  | BloodstrikePanelManifest
+  | FortnitePanelManifest;
 
 export type LauncherTicketResult =
   | {
@@ -344,7 +360,24 @@ export function buildFortniteManifest(requestUrl: string): FortnitePanelManifest
   };
 }
 
-/** Manifesto do jogo no painel unificado (`product` e o id do jogo: `cs2`, `r6` ou `fortnite`). */
+/** Manifesto do cheat do BloodStrike (executável nokey, aberto como administrador). */
+export function buildBloodstrikeManifest(requestUrl: string): BloodstrikePanelManifest {
+  const origin = new URL(requestUrl).origin;
+  return {
+    product: "bloodstrike",
+    cheatUrl: absoluteUrl(
+      process.env["BLOODSTRIKE_CHEAT_URL"] ?? DEFAULT_BLOODSTRIKE_CHEAT_URL,
+      origin,
+    ),
+    cheatSha256:
+      process.env["BLOODSTRIKE_CHEAT_SHA256"]?.trim().toLowerCase() ||
+      DEFAULT_BLOODSTRIKE_CHEAT_SHA256,
+    cheatVersion:
+      process.env["BLOODSTRIKE_CHEAT_VERSION"]?.trim() || DEFAULT_BLOODSTRIKE_CHEAT_VERSION,
+  };
+}
+
+/** Manifesto do jogo no painel unificado (`product` e o id do jogo: `cs2`, `r6`, `bloodstrike` ou `fortnite`). */
 export function buildPanelManifest(
   product: AuthProduct | "fortnite",
   requestUrl: string,
@@ -355,6 +388,9 @@ export function buildPanelManifest(
   }
   if (product === "r6") {
     return { product: "r6", ...buildLauncherManifest(requestUrl) };
+  }
+  if (product === "bloodstrike") {
+    return buildBloodstrikeManifest(requestUrl);
   }
   return {
     product: "cs2",

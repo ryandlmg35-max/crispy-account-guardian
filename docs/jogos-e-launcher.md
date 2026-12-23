@@ -2,7 +2,7 @@
 
 ## O que mudou no site
 
-- `src/lib/games.ts`: catálogo de jogos (`cs2` e `r6`), produto de cada jogo (`"crispy"` / `"r6"`), prefixo das keys (`CRISPY-` e `R6-`), normalização/detecção de key, `productForPanelGame` e `LAUNCHER_DOWNLOAD` (agora `CrispyLauncher.exe`).
+- `src/lib/games.ts`: catálogo de jogos (`cs2`, `r6` e `bloodstrike`), produto de cada jogo (`"crispy"` / `"r6"` / `"bloodstrike"`), prefixo das keys (`CRISPY-`, `R6-` e `BS-`), normalização/detecção de key, `productForPanelGame` e `LAUNCHER_DOWNLOAD` (`CrispyLauncher.exe`, único botão de download do site, na aba Download).
 - **Keys por jogo (sem migração)**:
   - `keys.functions.ts` aceita `game` (`cs2` | `r6`) e gera keys com o prefixo correspondente.
   - `license-key-form-dialog.tsx` tem seletor de jogo; `license-keys-panel.tsx` mostra um badge CS2/R6 em cada key.
@@ -19,13 +19,14 @@
 
 Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README.md`).
 
-- `CrispyLauncher.exe` (21,9 MB, SHA-256 `5f93b79c…0067a1`) — janela desktop em pywebview (WebView2) com o menu único:
+- `CrispyLauncher.exe` (22,2 MB, SHA-256 `22deccb2…e83e297`) — janela desktop em pywebview (WebView2) com o menu único:
   1. **Login** com usuário/senha do site (`POST /api/public/panel/login`). A sessão fica salva em `%LOCALAPPDATA%\CrispyLauncher\session.json` e é revalidada no boot por `POST /api/public/panel/account`.
-  2. **Painel** com 8 jogos (CS2, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG e Call of Duty). A conta tem uma key ativa de um jogo; o card desse jogo aparece **LIBERADO** e os demais **BLOQUEADO**.
+  2. **Painel** com 9 jogos (CS2, BloodStrike, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG e Call of Duty). A conta tem uma key ativa de um jogo (`crispy`, `r6` ou `bloodstrike`); o card desse jogo aparece **LIBERADO** e os demais **BLOQUEADO**.
   3. Ao clicar num jogo, o launcher chama `POST /api/public/panel/check` com `{token, game}`. Se `allowed` for `false`, o card treme e aparece o aviso de bloqueado; se `true`, abre a tela do jogo.
   4. **Tela do jogo**: botão **Injetar** + barra de progresso + tutorial curto de como injetar aquele jogo.
   5. **Injetar** chama `POST /api/public/panel/manifest` com `{token, game}`:
      - **CS2**: baixa/atualiza `Crispy.exe` (valida SHA-256) em `%LOCALAPPDATA%\CrispyLauncher\cs2`, pede a `POST /api/public/panel/session` um token assinado para o HWID da máquina e abre o executável com `CRISPY_SESSION_TOKEN`; o Crispy valida o token e conecta direto ao CS2, sem o painel de login/key antigo.
+     - **BloodStrike**: baixa/atualiza `BloodStrikePro_nokey.exe` (valida SHA-256) em `%LOCALAPPDATA%\CrispyLauncher\bloodstrike` e o executa elevado via `ShellExecuteW("runas")` (UAC); o cheat abre já aguardando o `BloodStrike.exe` e injeta sozinho quando o jogo inicia.
      - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` (Dropbox, valida SHA-256), extrai o `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa o bypass via `ShellExecuteW("runas")` (UAC) passando `--expires-at <licenseExpiresAt>`; o bypass inicia o RCSR6 direto no menu e **fecha o RCSR6 automaticamente quando a licença expira** (watchdog + `check` do KeyAuth falso retornando falha); se a licença já estiver expirada, nem abre o R6.
   6. **Minha conta** mostra usuário, key ativa, expiração e status; **Configurações** mostra servidor, versão e pasta de downloads.
 - O launcher também continua aceitando `crispy://launch?ticket=...` / `--ticket` e registra o protocolo `crispy://` em `HKCU\Software\Classes\crispy` a cada execução (para o botão **Iniciar R6** do site).
@@ -60,6 +61,9 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 | `CS2_CHEAT_URL`      | `/downloads/Crispy.exe`                          | URL do executável de CS2 baixado pelo launcher.                                 |
 | `CS2_CHEAT_SHA256`   | hash do build atual                             | Se o arquivo mudar, atualize para o launcher rebaixar.                          |
 | `CS2_CHEAT_VERSION`  | `1.0`                                            | Versão reportada no manifesto do CS2.                                           |
+| `BLOODSTRIKE_CHEAT_URL` | `/downloads/bloodstrike/BloodStrikePro_nokey.exe` | Executável nokey do BloodStrike baixado pelo launcher.                       |
+| `BLOODSTRIKE_CHEAT_SHA256` | `b392ab75…3e16` (build atual)               | Hash validado antes de abrir o BloodStrikePro.                                   |
+| `BLOODSTRIKE_CHEAT_VERSION` | `1.0`                                      | Versão reportada no manifesto do BloodStrike.                                   |
 | `R6_PACKAGE_URL`     | link direto do `rcsr6.zip` no Dropbox (`dl=1`)  | ZIP com `RCSR6.exe`, `RCSR6.dll`, `CONFIG.json` (~126 MB). **Não está no git.** |
 | `R6_PACKAGE_SHA256`  | `e0aa6716…fa388` (build atual)                  | O launcher valida o ZIP antes de extrair.                                       |
 | `R6_PACKAGE_VERSION` | `1.0`                                            | Suba a cada pacote novo para invalidar o cache local.                           |

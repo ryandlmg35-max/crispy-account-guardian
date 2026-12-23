@@ -308,7 +308,7 @@ export async function verifyAuthToken(token: string): Promise<AuthTokenPayload |
     typeof record["hwid"] === "string" &&
     record["hwid"].length >= 1 &&
     record["hwid"].length <= 256 &&
-    (record["prd"] === "crispy" || record["prd"] === "r6") &&
+    (record["prd"] === "crispy" || record["prd"] === "r6" || record["prd"] === "bloodstrike") &&
     typeof record["iat"] === "number" &&
     Number.isInteger(record["iat"]) &&
     typeof record["exp"] === "number" &&

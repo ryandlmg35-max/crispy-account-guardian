@@ -42,7 +42,7 @@ export const Route = createFileRoute("/criar-conta")({
   component: CreateAccountPage,
 });
 
-type CreatedAccount = { username: string; expiresAt: string; game: "cs2" | "r6" };
+type CreatedAccount = { username: string; expiresAt: string; game: "cs2" | "r6" | "bloodstrike" };
 
 function formatExpiration(value: string): string {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "long" }).format(new Date(value));
@@ -63,7 +63,7 @@ function CreateAccountPage() {
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const detectedGame = detectGameFromKeyInput(licenseKey);
   const detectedDef = detectedGame ? gameById(detectedGame) : null;
-  const r6Detected = detectedGame === "r6";
+  const specialDetected = detectedGame === "r6" || detectedGame === "bloodstrike";
   const turnstileSiteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "").trim();
   const register = useServerFn(registerWithLicenseKey);
   const claimFreeKey = useServerFn(claimFreeLicenseKey);
@@ -219,16 +219,19 @@ function CreateAccountPage() {
             Ative sua key para criar seu acesso em menos de um minuto.
           </p>
 
-          {r6Detected ? (
+          {specialDetected ? (
             <div className="mt-5 flex gap-3 rounded-xl border border-warning/35 bg-warning/10 p-4 text-sm">
               <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-warning/20 font-mono text-xs font-black text-warning">
-                R6
+                {detectedGame === "r6" ? "R6" : "BS"}
               </span>
               <div>
-                <div className="font-bold text-foreground">Key R6 detectada</div>
+                <div className="font-bold text-foreground">
+                  {detectedGame === "r6" ? "Key R6 detectada" : "Key BloodStrike detectada"}
+                </div>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  Esta key cria uma conta do Rainbow Six Siege com aimbot + macro. O teste grátis de
-                  1 dia vale apenas para o CS2.
+                  {detectedGame === "r6"
+                    ? "Esta key cria uma conta do Rainbow Six Siege com aimbot + macro. O teste grátis de 1 dia vale apenas para o CS2."
+                    : "Esta key cria uma conta do BloodStrike com aimbot + ESP. O teste grátis de 1 dia vale apenas para o CS2."}
                 </p>
               </div>
             </div>
@@ -333,7 +336,11 @@ function CreateAccountPage() {
                       color: detectedDef.accent,
                     }}
                   >
-                    {detectedDef.id === "r6" ? "R6 detectada" : "CS2 detectada"}
+                    {detectedDef.id === "r6"
+                      ? "R6 detectada"
+                      : detectedDef.id === "bloodstrike"
+                        ? "BloodStrike detectada"
+                        : "CS2 detectada"}
                   </span>
                 ) : null}
               </div>
@@ -341,7 +348,11 @@ function CreateAccountPage() {
                 id="activation-key"
                 value={licenseKey}
                 onChange={(event) => setLicenseKey(event.target.value)}
-                placeholder={r6Detected ? "R6-XXXX-XXXX-XXXX" : "CRISPY-XXXX-XXXX-XXXX"}
+                placeholder={
+                  detectedDef
+                    ? detectedDef.keyExample
+                    : "CRISPY-XXXX-XXXX-XXXX"
+                }
                 autoComplete="off"
                 spellCheck={false}
                 required
@@ -351,7 +362,9 @@ function CreateAccountPage() {
                 <p className="text-xs text-muted-foreground">
                   {detectedDef.id === "r6"
                     ? "Sua conta será criada para Rainbow Six Siege (aimbot + macro)."
-                    : "Sua conta será criada para Counter-Strike 2 (Crispy.exe externo)."}
+                    : detectedDef.id === "bloodstrike"
+                      ? "Sua conta será criada para BloodStrike (aimbot + ESP)."
+                      : "Sua conta será criada para Counter-Strike 2 (Crispy.exe externo)."}
                 </p>
               ) : null}
             </div>

@@ -24,7 +24,7 @@ const licenseFields = {
 
 const createSchema = z.object({
   ...licenseFields,
-  game: z.enum(["cs2", "r6"]).default("cs2"),
+  game: z.enum(["cs2", "r6", "bloodstrike"]).default("cs2"),
   password: z.string().min(6).max(256),
 });
 

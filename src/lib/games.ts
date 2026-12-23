@@ -1,13 +1,14 @@
 import { normalizeLicenseKey } from "./license-key-model";
 
-export type GameId = "cs2" | "r6";
+export type GameId = "cs2" | "r6" | "bloodstrike";
 
 /** Valor gravado em `license_users.product`. */
-export type AuthProduct = "crispy" | "r6";
+export type AuthProduct = "crispy" | "r6" | "bloodstrike";
 
 export const GAME_PRODUCTS: Record<GameId, AuthProduct> = {
   cs2: "crispy",
   r6: "r6",
+  bloodstrike: "bloodstrike",
 };
 
 export const LAUNCHER_PROTOCOL = "crispy";
@@ -16,9 +17,9 @@ export const LAUNCHER_DOWNLOAD = {
   fileName: "CrispyLauncher.exe",
   href: "/downloads/CrispyLauncher.exe",
   version: "1.0",
-  sizeLabel: "22,0 MB",
-  sha256: "775d91aa18f4341f05fabc7919227325bbef8ee1d8009b18ad39f55f078a129d",
-  updatedAt: "2026-12-22",
+  sizeLabel: "22,2 MB",
+  sha256: "22deccb2f824caaba8443f326b3bb34675634a71c8983382f514b1c91e83e297",
+  updatedAt: "2026-12-23",
 };
 
 export type GameDefinition = {
@@ -32,6 +33,8 @@ export type GameDefinition = {
   accent: string;
   accentSoft: string;
   cover: string;
+  art: string;
+  artPosition?: string;
   keyPrefix: string;
   keyExample: string;
   badge: string;
@@ -51,6 +54,8 @@ const CS2_GAME: GameDefinition = {
   accentSoft: "rgba(77, 163, 255, 0.22)",
   cover:
     "linear-gradient(135deg, rgba(19, 52, 96, 0.92) 0%, rgba(9, 20, 40, 0.96) 52%, rgba(6, 12, 26, 0.99) 100%)",
+  art: "/games/hero-cs2.jpg",
+  artPosition: "78% 32%",
   keyPrefix: "CRISPY",
   keyExample: "CRISPY-XXXX-XXXX-XXXX",
   badge: "Clássico",
@@ -70,6 +75,8 @@ const R6_GAME: GameDefinition = {
   accentSoft: "rgba(255, 159, 67, 0.22)",
   cover:
     "linear-gradient(135deg, rgba(92, 46, 12, 0.9) 0%, rgba(38, 20, 10, 0.96) 55%, rgba(14, 9, 6, 0.99) 100%)",
+  art: "/games/hero-r6.jpg",
+  artPosition: "48% 26%",
   keyPrefix: "R6",
   keyExample: "R6-XXXX-XXXX-XXXX",
   badge: "Novo",
@@ -77,15 +84,46 @@ const R6_GAME: GameDefinition = {
   lockedHint: "Key R6 necessária",
 };
 
-export const GAMES: GameDefinition[] = [CS2_GAME, R6_GAME];
+const BLOODSTRIKE_GAME: GameDefinition = {
+  id: "bloodstrike",
+  product: GAME_PRODUCTS.bloodstrike,
+  name: "BloodStrike",
+  shortName: "BS",
+  kicker: "Aimbot + ESP",
+  tagline: "Aimbot com predição e ESP completo para BloodStrike.",
+  description:
+    "Aimbot com FOV, suavização e predição de tiro, ESP de jogadores e itens e menu completo. O programa abre como administrador, aguarda o BloodStrike.exe e injeta sozinho quando o jogo abre.",
+  accent: "#ff4d3d",
+  accentSoft: "rgba(255, 77, 61, 0.22)",
+  cover:
+    "linear-gradient(135deg, rgba(96, 16, 20, 0.92) 0%, rgba(42, 12, 18, 0.96) 55%, rgba(14, 8, 10, 0.99) 100%)",
+  art: "/games/hero-bloodstrike.jpg",
+  artPosition: "50% 32%",
+  keyPrefix: "BS",
+  keyExample: "BS-XXXX-XXXX-XXXX",
+  badge: "Novo",
+  features: [
+    "Aimbot com FOV, suavização, predição de tiro e bind configurável",
+    "ESP de jogadores com caixas, bones, linha, vida, armadura, distância, nome e arma",
+    "ESP de itens e loot com distância máxima ajustável",
+    "Menu no jogo com Insert e suporte a controle",
+    "Injeção automática: abre como administrador e aguarda o BloodStrike.exe",
+  ],
+  lockedHint: "Key BloodStrike necessária",
+};
+
+export const GAMES: GameDefinition[] = [CS2_GAME, R6_GAME, BLOODSTRIKE_GAME];
 
 export function gameById(id: GameId): GameDefinition {
-  return id === "r6" ? R6_GAME : CS2_GAME;
+  if (id === "r6") return R6_GAME;
+  if (id === "bloodstrike") return BLOODSTRIKE_GAME;
+  return CS2_GAME;
 }
 
 export function gameIdFromProduct(product: string): GameId | null {
   const normalized = product.trim().toLowerCase();
   if (normalized === GAME_PRODUCTS.r6) return "r6";
+  if (normalized === GAME_PRODUCTS.bloodstrike || normalized === "bs") return "bloodstrike";
   if (normalized === GAME_PRODUCTS.cs2 || normalized === "cs2") return "cs2";
   return null;
 }
@@ -104,12 +142,16 @@ export function productForPanelGame(game: string): AuthProduct | null {
   const normalized = game.trim().toLowerCase();
   if (normalized === "r6") return GAME_PRODUCTS.r6;
   if (normalized === "cs2") return GAME_PRODUCTS.cs2;
+  if (normalized === "bloodstrike" || normalized === "bs") return GAME_PRODUCTS.bloodstrike;
   return null;
 }
 
 /** Normaliza o `product` gravado no banco para o identificador do token. */
 export function authProductForProduct(product: string): AuthProduct {
-  return product.trim().toLowerCase() === GAME_PRODUCTS.r6 ? "r6" : "crispy";
+  const normalized = product.trim().toLowerCase();
+  if (normalized === GAME_PRODUCTS.r6) return "r6";
+  if (normalized === GAME_PRODUCTS.bloodstrike || normalized === "bs") return "bloodstrike";
+  return "crispy";
 }
 
 const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -122,6 +164,11 @@ export function normalizeGameKey(raw: string): string {
     if (body.length !== KEY_BODY_LENGTH) return compact;
     return `R6-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
   }
+  if (compact.startsWith("BS")) {
+    const body = compact.slice(2);
+    if (body.length !== KEY_BODY_LENGTH) return compact;
+    return `BS-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
+  }
   return normalizeLicenseKey(raw);
 }
 
@@ -132,13 +179,15 @@ export function generateGameKeyCode(game: GameId): string {
   for (let index = 0; index < bytes.length; index += 1) {
     body += KEY_ALPHABET.charAt((bytes[index] ?? 0) & 31);
   }
-  const prefix = game === "r6" ? "R6" : "CRISPY";
+  const prefix = game === "r6" ? "R6" : game === "bloodstrike" ? "BS" : "CRISPY";
   return `${prefix}-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
 }
 
 export function gameFromKeyCode(code: string): GameId {
   const compact = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return compact.startsWith("R6") ? "r6" : "cs2";
+  if (compact.startsWith("R6")) return "r6";
+  if (compact.startsWith("BS")) return "bloodstrike";
+  return "cs2";
 }
 
 export function isR6Key(code: string): boolean {
@@ -150,6 +199,7 @@ export function detectGameFromKeyInput(raw: string): GameId | null {
   const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (compact.length < 6) return null;
   if (compact.startsWith("R6")) return "r6";
+  if (compact.startsWith("BS")) return "bloodstrike";
   if (compact.startsWith("CRISPY")) return "cs2";
   return null;
 }

@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { availableStoreGame, findStoreGame, STORE_GAMES } from "@/lib/store-games";
 
 describe("store games", () => {
-  it("lists eight games with two available", () => {
-    expect(STORE_GAMES).toHaveLength(8);
+  it("lists nine games with three available", () => {
+    expect(STORE_GAMES).toHaveLength(9);
     const available = STORE_GAMES.filter((game) => game.status === "available");
-    expect(available.map((game) => game.id)).toEqual(["cs2", "r6"]);
+    expect(available.map((game) => game.id)).toEqual(["cs2", "bloodstrike", "r6"]);
     for (const game of available) {
       expect(game.gameId).toBe(game.id);
       expect(game.features?.length ?? 0).toBeGreaterThan(0);

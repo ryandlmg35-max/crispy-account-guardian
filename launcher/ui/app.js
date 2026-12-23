@@ -14,6 +14,19 @@
       ],
     },
     {
+      id: "bloodstrike",
+      name: "BloodStrike",
+      art: "assets/hero-bloodstrike.jpg",
+      position: "50% 32%",
+      wordmark: `<span class="wm wm-bloodstrike"><b>BLOOD</b><i>STRIKE</i></span>`,
+      tutorial: [
+        "Clique em Injetar. O launcher baixa o BloodStrikePro pelo site e confere o hash do arquivo.",
+        "Aceite o pedido de administrador (UAC): o BloodStrikePro abre sozinho e fica aguardando o jogo (\"Aguardando BloodStrike.exe...\"). Deixe a janela aberta.",
+        "Abra o BloodStrike. Assim que o jogo inicia, o cheat injeta sozinho.",
+        "No jogo, Insert abre/fecha o menu e ESC encerra o programa.",
+      ],
+    },
+    {
       id: "valorant",
       name: "Valorant",
       art: "assets/card-valorant-bg.png",
@@ -132,6 +145,7 @@
 
   function planLabel(product) {
     if (product === "r6") return "Key R6";
+    if (product === "bloodstrike") return "Key BloodStrike";
     if (product === "crispy") return "Key CS2";
     return "Conta ativa";
   }
@@ -251,8 +265,8 @@
 
   function populateAccount() {
     if (!account) return;
-    const unlockedIsR6 = account.unlockedGame === "r6";
-    const allAccess = account.unlockedGame === "all";
+    const unlocked = account.unlockedGame;
+    const allAccess = unlocked === "all";
     $("user-name").textContent = account.user;
     $("user-plan").textContent = allAccess ? "Acesso total" : planLabel(account.product);
     $("user-avatar").textContent = (account.user || "C").slice(0, 2).toUpperCase();
@@ -260,9 +274,11 @@
     $("acc-user").textContent = account.user;
     $("acc-key-type").textContent = allAccess
       ? "Todas as keys"
-      : unlockedIsR6
+      : unlocked === "r6"
         ? "Key R6"
-        : "Key CS2";
+        : unlocked === "bloodstrike"
+          ? "Key BloodStrike"
+          : "Key CS2";
     $("acc-expiry").textContent = formatDate(account.licenseExpiresAt);
     $("acc-status").textContent = "Ativa";
   }

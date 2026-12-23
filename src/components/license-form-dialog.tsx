@@ -132,7 +132,8 @@ export function LicenseFormDialog({
                   })}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  A conta só libera o jogo escolhido — CS2 e R6 não compartilham acesso.
+                  A conta só libera o jogo escolhido — CS2, R6 e BloodStrike não compartilham
+                  acesso.
                 </p>
               </div>
             ) : null}
