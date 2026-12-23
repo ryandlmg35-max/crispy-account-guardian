@@ -573,10 +573,6 @@
     showLogin();
   });
 
-  $("set-folder").addEventListener("click", () => {
-    callApi("open_downloads_folder").catch(() => {});
-  });
-
   $("set-site-btn").addEventListener("click", () => {
     callApi("open_site", "/").catch(() => {});
   });
@@ -669,7 +665,6 @@
         return { ok: true };
       },
       open_site: async () => ({ ok: true }),
-      open_downloads_folder: async () => ({ ok: true }),
       window_minimize: async () => ({ ok: true }),
       window_maximize: async () => ({ ok: true }),
       window_close: async () => ({ ok: true }),

@@ -1238,15 +1238,6 @@ class LauncherBridge:
         webbrowser.open(self.site + path)
         return {"ok": True}
 
-    def open_downloads_folder(self) -> dict:
-        try:
-            os.makedirs(BASE_DIR, exist_ok=True)
-            os.startfile(BASE_DIR)  # type: ignore[attr-defined]
-        except Exception as exc:
-            log("open_downloads_folder failed: %r" % exc)
-            return {"ok": False}
-        return {"ok": True}
-
     def window_minimize(self) -> dict:
         try:
             if self._window is not None:
