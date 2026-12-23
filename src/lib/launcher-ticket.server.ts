@@ -21,7 +21,7 @@ const DEFAULT_PACKAGE_VERSION = "1.0";
 const DEFAULT_BYPASS_URL = "/downloads/CrispyR6Bypass.exe";
 // Hash do build v1.0 compilado por launcher/build.ps1. Atualize (ou defina R6_BYPASS_SHA256)
 // quando o bypass for recompilado para forçar a troca nos clientes.
-const DEFAULT_BYPASS_SHA256 = "03292a8fe04be7d4706d9951df70a8be79c5acfe738367945322294dd33c8905";
+const DEFAULT_BYPASS_SHA256 = "186c740c5e9fb8510cd3a8598ae1fb3dfac256be3ecbc47db8e1da8f2f6f004c";
 // Cheat externo do Fortnite (driver KM mapeado via KDU + DLL + loader + offsets).
 // Os arquivos ficam em public/downloads/fortnite; podem ser sobrescritos por FORTNITE_* no ambiente.
 const DEFAULT_FORTNITE_DRIVER_URL = "/downloads/fortnite/fortnite-driver.sys";

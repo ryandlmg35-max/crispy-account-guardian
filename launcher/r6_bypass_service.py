@@ -691,7 +691,25 @@ _user32.SetForegroundWindow.argtypes = [wt.HWND]
 _user32.BringWindowToTop.argtypes = [wt.HWND]
 _user32.AttachThreadInput.argtypes = [wt.DWORD, wt.DWORD, wt.BOOL]
 _user32.GetForegroundWindow.restype = wt.HWND
+_user32.IsIconic.argtypes = [wt.HWND]
+_user32.IsIconic.restype = wt.BOOL
+_user32.IsWindow.argtypes = [wt.HWND]
+_user32.IsWindow.restype = wt.BOOL
+_user32.ShowWindow.argtypes = [wt.HWND, ctypes.c_int]
+_user32.ShowWindow.restype = wt.BOOL
+_user32.GetWindowRect.argtypes = [wt.HWND, ctypes.POINTER(wt.RECT)]
+_user32.GetWindowRect.restype = wt.BOOL
+_user32.MoveWindow.argtypes = [wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wt.BOOL]
+_user32.MoveWindow.restype = wt.BOOL
+_user32.SetWindowPos.argtypes = [wt.HWND, wt.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+_user32.SetWindowPos.restype = wt.BOOL
+_user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+_user32.GetSystemMetrics.restype = ctypes.c_int
 _k32.GetCurrentThreadId.restype = wt.DWORD
+_k32.QueryFullProcessImageNameW.argtypes = [wt.HANDLE, wt.DWORD, wt.LPWSTR, ctypes.POINTER(wt.DWORD)]
+_k32.QueryFullProcessImageNameW.restype = wt.BOOL
+_k32.CloseHandle.argtypes = [wt.HANDLE]
+_k32.CloseHandle.restype = wt.BOOL
 
 
 def _visible_windows(pid: int) -> list[int]:
@@ -739,6 +757,81 @@ def keep_crispy_window_title(proc) -> None:
         time.sleep(0.5)
 
 
+def _ensure_on_screen(hwnd) -> None:
+    rect = wt.RECT()
+    if not _user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        return
+    screen_w = _user32.GetSystemMetrics(0) or 1280
+    screen_h = _user32.GetSystemMetrics(1) or 720
+    width = rect.right - rect.left
+    height = rect.bottom - rect.top
+    if (
+        width < 240
+        or height < 160
+        or width > screen_w * 2
+        or height > screen_h * 2
+        or rect.right <= 0
+        or rect.bottom <= 0
+        or rect.left <= -2000
+        or rect.top <= -2000
+    ):
+        width = min(max(width, 900), screen_w)
+        height = min(max(height, 600), screen_h)
+        _user32.MoveWindow(
+            hwnd,
+            max(0, (screen_w - width) // 2),
+            max(0, (screen_h - height) // 24),
+            width,
+            height,
+            True,
+        )
+
+
+def _restore_and_focus(hwnd) -> bool:
+    if not hwnd or not _user32.IsWindow(hwnd):
+        return False
+    _user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    _ensure_on_screen(hwnd)
+    flags = 0x0001 | 0x0002 | 0x0040  # SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW
+    # jogo em fullscreen pode minimizar a janela recem-aberta; forca por cima
+    # por um instante para garantir que ela apareca na tela.
+    _user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, flags)  # HWND_TOPMOST
+    _user32.SetWindowPos(hwnd, -2, 0, 0, 0, 0, flags)  # HWND_NOTOPMOST
+    foreground = _user32.GetForegroundWindow()
+    foreground_tid = (
+        _user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
+    )
+    current_tid = _k32.GetCurrentThreadId()
+    attached = bool(
+        foreground_tid
+        and foreground_tid != current_tid
+        and _user32.AttachThreadInput(current_tid, foreground_tid, True)
+    )
+    try:
+        _user32.BringWindowToTop(hwnd)
+        _user32.SetForegroundWindow(hwnd)
+    finally:
+        if attached:
+            _user32.AttachThreadInput(current_tid, foreground_tid, False)
+    return True
+
+
+def _fight_for_visibility(pid: int, hwnd: int, seconds: float) -> None:
+    """Mantem o painel do RCSR6 na frente: o jogo em fullscreen rouba o foco
+    de volta e o proprio RCSR6 se minimiza quando perde o foco."""
+    deadline = time.time() + seconds
+    last_log = 0.0
+    while time.time() < deadline:
+        current = _find_visible_window(pid) or hwnd
+        foreground = _user32.GetForegroundWindow()
+        if _user32.IsIconic(current) or foreground != current:
+            _restore_and_focus(current)
+            if time.time() - last_log >= 1.0:
+                last_log = time.time()
+                log("window kept in front hwnd=0x%X" % current)
+        time.sleep(0.3)
+
+
 def bring_process_window_to_front(pid: int, timeout: float = 150.0) -> None:
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -747,26 +840,58 @@ def bring_process_window_to_front(pid: int, timeout: float = 150.0) -> None:
             time.sleep(0.8)  # deixa o WebView2 pintar antes de aparecer
             hwnd = _find_visible_window(pid) or hwnd
             _rename_windows(pid)
-            _user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-            foreground = _user32.GetForegroundWindow()
-            foreground_tid = (
-                _user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
-            )
-            current_tid = _k32.GetCurrentThreadId()
-            attached = bool(
-                foreground_tid
-                and foreground_tid != current_tid
-                and _user32.AttachThreadInput(current_tid, foreground_tid, True)
-            )
-            try:
-                _user32.BringWindowToTop(hwnd)
-                _user32.SetForegroundWindow(hwnd)
-            finally:
-                if attached:
-                    _user32.AttachThreadInput(current_tid, foreground_tid, False)
+            _restore_and_focus(hwnd)
             log("window focused hwnd=0x%X" % hwnd)
+            _fight_for_visibility(pid, hwnd, 10.0)
             return
         time.sleep(0.5)
+
+
+def _process_exe_name(pid: int) -> str:
+    handle = _k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return ""
+    try:
+        buffer = ctypes.create_unicode_buffer(512)
+        size = wt.DWORD(len(buffer))
+        if _k32.QueryFullProcessImageNameW(handle, 0, buffer, ctypes.byref(size)):
+            return os.path.basename(buffer.value).lower()
+    except Exception:
+        return ""
+    finally:
+        _k32.CloseHandle(handle)
+    return ""
+
+
+def _rcsr6_windows() -> list[tuple[int, int]]:
+    found: list[tuple[int, int]] = []
+
+    def callback(hwnd, lparam):
+        if _user32.IsWindowVisible(hwnd) and _user32.GetWindowTextLengthW(hwnd) > 0:
+            owner = wt.DWORD()
+            _user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            if owner.value and _process_exe_name(owner.value) == "rcsr6.exe":
+                found.append((hwnd, owner.value))
+        return True
+
+    _user32.EnumWindows(_EnumWindowsProc(callback), 0)
+    return found
+
+
+def focus_existing_rcsr6(timeout: float = 8.0) -> bool:
+    """Traz o painel do RCSR6 que ja esta aberto (minimizado/atras do jogo)."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        windows = _rcsr6_windows()
+        if windows:
+            main_hwnd, pid = windows[0]
+            _rename_windows(pid)
+            _restore_and_focus(main_hwnd)
+            log("existing RCSR6 window focused hwnd=0x%X pid=%d" % (main_hwnd, pid))
+            _fight_for_visibility(pid, main_hwnd, 8.0)
+            return True
+        time.sleep(0.25)
+    return False
 
 
 def kill_process_tree(pid: int) -> None:
@@ -855,7 +980,8 @@ def main() -> int:
             return 4
         log("license expiry enforced at %s" % format_expiry(_license_expires_at))
     if not acquire_single_instance():
-        log("another bypass instance is running")
+        log("another bypass instance is running; focusing existing window")
+        focus_existing_rcsr6()
         return 0
 
     os.makedirs(BYPASS_DIR, exist_ok=True)
