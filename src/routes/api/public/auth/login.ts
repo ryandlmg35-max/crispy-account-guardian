@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { issueAuthToken } from "@/lib/auth-token.server";
+import { pickClientIp } from "@/lib/free-key-model";
 import {
   hasValidPublicApiKey,
   licenseLoginSchema,
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/api/public/auth/login")({
           return publicJson({ success: false, message: "Dados de login inválidos." }, 400);
         }
 
-        const outcome = await performLicenseLogin(parsed.data);
+        const outcome = await performLicenseLogin(parsed.data, pickClientIp(request.headers));
         if (!outcome.ok) {
           return publicJson({ success: false, message: outcome.message }, outcome.status);
         }
@@ -40,6 +41,8 @@ export const Route = createFileRoute("/api/public/auth/login")({
             licenseId: outcome.licenseId,
             username: outcome.username,
             hwid: outcome.hwid,
+            passwordHash: outcome.passwordHash,
+            product: outcome.product,
           });
           return publicJson({ success: true, message: "Login validado.", token, expiresAt });
         } catch {

@@ -39,10 +39,33 @@ export const licenseLoginSchema = z
 export type LicenseLoginInput = z.infer<typeof licenseLoginSchema>;
 
 export type LicenseLoginOutcome =
-  | { ok: true; licenseId: string; username: string; hwid: string }
+  | {
+      ok: true;
+      licenseId: string;
+      username: string;
+      hwid: string;
+      product: LicenseLoginInput["product"];
+      passwordHash: string;
+    }
   | { ok: false; message: string; status: number };
 
-export async function performLicenseLogin(input: LicenseLoginInput): Promise<LicenseLoginOutcome> {
+export async function performLicenseLogin(
+  input: LicenseLoginInput,
+  clientIp?: string,
+): Promise<LicenseLoginOutcome> {
+  const { consumeRateLimit } = await import("@/lib/rate-limit.server");
+  const ipKey = clientIp && clientIp !== "unknown" ? clientIp : "";
+  const [byIp, byUser] = await Promise.all([
+    ipKey ? consumeRateLimit("auth-ip", ipKey, 20, 600) : Promise.resolve(true),
+    consumeRateLimit("auth-user", input.username.toLowerCase(), 10, 600),
+  ]);
+  if (!byIp || !byUser) {
+    return {
+      ok: false,
+      message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.",
+      status: 429,
+    };
+  }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { verifyPassword } = await import("@/lib/password.server");
   const admin = supabaseAdmin;
@@ -110,5 +133,12 @@ export async function performLicenseLogin(input: LicenseLoginInput): Promise<Lic
     };
   }
 
-  return { ok: true, licenseId: license.id, username: license.username, hwid: input.hwid };
+  return {
+    ok: true,
+    licenseId: license.id,
+    username: license.username,
+    hwid: input.hwid,
+    product: input.product,
+    passwordHash: license.password_hash,
+  };
 }

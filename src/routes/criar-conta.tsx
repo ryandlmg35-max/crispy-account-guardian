@@ -182,7 +182,7 @@ function CreateAccountPage() {
     if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username.trim())) {
       return setError("Usuário inválido. Use letras, números, ponto, hífen ou sublinhado.");
     }
-    if (password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres.");
+    if (password.length < 8) return setError("A senha deve ter pelo menos 8 caracteres.");
     if (password !== confirmPassword) return setError("As senhas não são iguais.");
     createAccount.mutate();
   };

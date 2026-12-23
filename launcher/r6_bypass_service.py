@@ -412,7 +412,7 @@ class _State:
 
 
 _state = _State()
-# Expiracao real da licenca (epoch UTC). None = sem expiracao conhecida (nao fecha por tempo).
+# Expiracao real da licenca (epoch UTC). None = sem expiracao informada -> fail-closed.
 _license_expires_at: float | None = None
 
 
@@ -452,7 +452,7 @@ def format_expiry(timestamp: float) -> str:
 
 def _license_expired(now: int | None = None) -> bool:
     if _license_expires_at is None:
-        return False
+        return True
     return (time.time() if now is None else now) >= _license_expires_at
 
 
@@ -488,7 +488,14 @@ def build_response(typ: str, qs: dict) -> dict:
         if typ == "license":
             key = (qs.get("key") or ["KEY"])[0]
             user = (qs.get("username") or [key])[0]
-            expiry = int(_license_expires_at) if _license_expires_at is not None else now + 365 * 86400
+            if _license_expires_at is None:
+                return {
+                    "success": False,
+                    "message": "Licenca sem expiracao informada. Abra o R6 pelo launcher Crispy.",
+                    "nonce": nonce,
+                    "ownerid": OWNERID,
+                }
+            expiry = int(_license_expires_at)
             timeleft = max(0, expiry - now)
             return {
                 "success": True,
@@ -974,11 +981,13 @@ def main() -> int:
     if not is_admin():
         log("not elevated")
         return 2
-    if _license_expires_at is not None:
-        if _license_expired():
-            log("license already expired - not launching RCSR6")
-            return 4
-        log("license expiry enforced at %s" % format_expiry(_license_expires_at))
+    if _license_expires_at is None:
+        log("missing --expires-at - refusing to launch RCSR6")
+        return 4
+    if _license_expired():
+        log("license already expired - not launching RCSR6")
+        return 4
+    log("license expiry enforced at %s" % format_expiry(_license_expires_at))
     if not acquire_single_instance():
         log("another bypass instance is running; focusing existing window")
         focus_existing_rcsr6()

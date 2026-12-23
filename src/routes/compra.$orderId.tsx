@@ -97,8 +97,8 @@ function PurchasePage() {
   });
 
   const statusQuery = useQuery({
-    queryKey: ["plan-purchase", orderId],
-    queryFn: () => runStatus({ data: { orderId } }),
+    queryKey: ["plan-purchase", orderId, token],
+    queryFn: () => runStatus({ data: token ? { orderId, token } : { orderId } }),
     enabled: validOrder,
     retry: false,
     refetchInterval: (query) => {

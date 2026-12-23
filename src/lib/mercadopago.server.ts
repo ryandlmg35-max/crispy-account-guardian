@@ -53,6 +53,7 @@ type MpRawPayment = {
   status?: string | null;
   external_reference?: string | null;
   transaction_amount?: string | number | null;
+  currency_id?: string | null;
   date_created?: string | null;
   date_of_expiration?: string | null;
   metadata?: unknown;
@@ -70,6 +71,8 @@ type NormalizedPayment = {
   status: string;
   externalReference: string | null;
   amountCents: number;
+  currencyId: string;
+  accountUsername: string | null;
   planId: PlanId | null;
   qrCode: string | null;
   qrCodeBase64: string | null;
@@ -82,6 +85,14 @@ function metadataPlanId(metadata: unknown): PlanId | null {
   if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
   const value = (metadata as Record<string, unknown>)["plan_id"];
   return isPlanId(value) ? value : null;
+}
+
+function metadataAccountUsername(metadata: unknown): string | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const value = (metadata as Record<string, unknown>)["account_username"];
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, 64) : null;
 }
 
 function normalizePayment(raw: MpRawPayment): NormalizedPayment | null {
@@ -98,6 +109,8 @@ function normalizePayment(raw: MpRawPayment): NormalizedPayment | null {
         ? raw.external_reference.trim()
         : null,
     amountCents: Number.isFinite(amount) ? Math.round(amount * 100) : 0,
+    currencyId: typeof raw.currency_id === "string" ? raw.currency_id.trim().toUpperCase() : "",
+    accountUsername: metadataAccountUsername(raw.metadata),
     planId: metadataPlanId(raw.metadata),
     qrCode: typeof txn?.qr_code === "string" && txn.qr_code ? txn.qr_code : null,
     qrCodeBase64:
@@ -325,7 +338,10 @@ function statusFailureMessage(status: PurchaseDisplayStatus): string {
   }
 }
 
-export async function syncPlanPurchaseStatus(rawOrderId: string): Promise<PurchaseStatusResult> {
+export async function syncPlanPurchaseStatus(
+  rawOrderId: string,
+  sessionToken?: string,
+): Promise<PurchaseStatusResult> {
   const orderId = rawOrderId.trim().toLowerCase();
   if (!isValidPurchaseOrderId(orderId)) {
     return { ok: false, message: "Pedido inválido." };
@@ -369,6 +385,26 @@ export async function syncPlanPurchaseStatus(rawOrderId: string): Promise<Purcha
         status: "rejected",
         message: "O pagamento não corresponde ao plano escolhido. Fale com o suporte.",
       };
+    }
+    // Pedidos novos carregam a conta compradora no metadata do Mercado Pago. A key só é
+    // revelada para a sessão dessa conta; pedidos antigos (sem metadata) seguem como antes.
+    if (payment.accountUsername) {
+      let ownerUsername = "";
+      if (sessionToken) {
+        try {
+          const { resolveWebSessionLicense } = await import("./account.server");
+          const session = await resolveWebSessionLicense(sessionToken);
+          if (session.ok) ownerUsername = session.license.username.trim().toLowerCase();
+        } catch {
+          ownerUsername = "";
+        }
+      }
+      if (!ownerUsername || ownerUsername !== payment.accountUsername.trim().toLowerCase()) {
+        return {
+          ok: false,
+          message: "Entre na conta que fez a compra para ver a key deste pedido.",
+        };
+      }
     }
     const issued = await issuePaidLicenseKey(orderId, plan);
     if (!issued.ok) {

@@ -94,6 +94,8 @@ export type PanelSessionResult =
 type PanelLicenseRow = {
   id: string;
   username: string;
+  password_hash: string;
+  hwid: string | null;
   product: string;
   is_active: boolean;
   expires_at: string | null;
@@ -105,7 +107,7 @@ async function resolvePanelToken(
   | { ok: true; license: PanelLicenseRow; product: AuthProduct }
   | { ok: false; message: string; status: number }
 > {
-  const { verifyAuthToken } = await import("@/lib/auth-token.server");
+  const { verifyAuthToken, passwordTag } = await import("@/lib/auth-token.server");
   const payload = await verifyAuthToken(token);
   if (!payload || payload.hwid !== PANEL_CLIENT_HWID) {
     return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
@@ -115,13 +117,13 @@ async function resolvePanelToken(
     const { isLicenseFrozen } = await import("@/lib/account.server");
     const { data: license, error } = await supabaseAdmin
       .from("license_users")
-      .select("id, username, product, is_active, expires_at")
+      .select("id, username, password_hash, hwid, product, is_active, expires_at")
       .eq("id", payload.sub)
       .maybeSingle();
     if (error) {
       return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
     }
-    if (!license) {
+    if (!license || payload.phv !== passwordTag(license.password_hash)) {
       return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
     }
     const product = authProductForProduct(license.product);
@@ -157,7 +159,21 @@ async function resolvePanelToken(
 
 export async function performPanelLogin(
   input: z.infer<typeof panelLoginSchema>,
+  clientIp?: string,
 ): Promise<PanelLoginResult> {
+  const { consumeRateLimit } = await import("@/lib/rate-limit.server");
+  const ipKey = clientIp && clientIp !== "unknown" ? clientIp : "";
+  const [byIp, byUser] = await Promise.all([
+    ipKey ? consumeRateLimit("panel-ip", ipKey, 20, 600) : Promise.resolve(true),
+    consumeRateLimit("panel-user", input.username.toLowerCase(), 10, 600),
+  ]);
+  if (!byIp || !byUser) {
+    return {
+      ok: false,
+      message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.",
+      status: 429,
+    };
+  }
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifyPassword } = await import("@/lib/password.server");
@@ -202,6 +218,7 @@ export async function performPanelLogin(
       licenseId: license.id,
       username: license.username,
       hwid: PANEL_CLIENT_HWID,
+      passwordHash: license.password_hash,
       product,
     });
     return {
@@ -336,10 +353,21 @@ export async function issuePanelCs2Session(
       status: 403,
     };
   }
+  // HWID write-once: o primeiro login do launcher vincula a máquina; trocar de PC exige
+  // reset no painel admin. Sessões da web e do launcher não compartilham HWID.
+  const existingHwid = account.license.hwid;
+  if (existingHwid && existingHwid !== hwid) {
+    return {
+      ok: false,
+      message:
+        "Este HWID não está vinculado à sua conta. Peça o reset do HWID no painel admin ou no suporte.",
+      status: 403,
+    };
+  }
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { issueAuthToken } = await import("@/lib/auth-token.server");
-    const { error } = await supabaseAdmin
+    let updateQuery = supabaseAdmin
       .from("license_users")
       .update({
         hwid,
@@ -347,13 +375,23 @@ export async function issuePanelCs2Session(
         last_version: "crispy-launcher",
       })
       .eq("id", account.license.id);
+    if (!existingHwid) updateQuery = updateQuery.is("hwid", null);
+    const { data: updated, error } = await updateQuery.select("hwid").maybeSingle();
     if (error) {
       return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
+    }
+    if (!updated || updated.hwid !== hwid) {
+      return {
+        ok: false,
+        message: "HWID não autorizado. Solicite a liberação deste computador.",
+        status: 403,
+      };
     }
     const { token: sessionToken, expiresAt } = await issueAuthToken({
       licenseId: account.license.id,
       username: account.license.username,
       hwid,
+      passwordHash: account.license.password_hash,
       product: "crispy",
     });
     return { ok: true, token: sessionToken, expiresAt };

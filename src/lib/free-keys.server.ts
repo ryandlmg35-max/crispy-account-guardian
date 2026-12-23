@@ -84,7 +84,8 @@ export function turnstileConfigured(): boolean {
 
 async function verifyTurnstileToken(token: string, ip?: string): Promise<boolean> {
   const secret = process.env["TURNSTILE_SECRET_KEY"]?.trim();
-  if (!secret) return true;
+  // Fail-closed: sem segredo configurado o resgate grátis não passa.
+  if (!secret) return false;
   const trimmedToken = token.trim();
   if (!trimmedToken) return false;
   try {
@@ -152,6 +153,21 @@ export async function claimFreeLicenseKeyForEmail(
         ok: false,
         message:
           "Não foi possível confirmar a verificação antiabuso. Recarregue a página e tente novamente.",
+      };
+    }
+  }
+
+  {
+    const { consumeRateLimit } = await import("./rate-limit.server");
+    const ipKey = input.ip && input.ip !== "unknown" ? input.ip : "";
+    const [byIp, byEmail] = await Promise.all([
+      ipKey ? consumeRateLimit("free-ip", ipKey, 10, 600) : Promise.resolve(true),
+      consumeRateLimit("free-email", input.email.toLowerCase(), 10, 600),
+    ]);
+    if (!byIp || !byEmail) {
+      return {
+        ok: false,
+        message: "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
       };
     }
   }

@@ -13,8 +13,9 @@ import {
   type AccountOverviewResult,
   type ClientLoginResult,
 } from "@/lib/account-model";
-import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
+import { issueAuthToken, passwordTag, verifyAuthToken } from "@/lib/auth-token.server";
 import { isFreeKeyLedgerCode } from "@/lib/free-key-model";
+import { consumeRateLimit } from "@/lib/rate-limit.server";
 import {
   authProductForProduct,
   gameById,
@@ -102,10 +103,20 @@ export async function isLicenseFrozen(licenseId: string): Promise<boolean> {
 export async function performClientLogin(
   usernameInput: string,
   password: string,
+  clientIp?: string,
 ): Promise<ClientLoginResult> {
   const username = usernameInput.trim();
   if (!username || !password) {
     return { ok: false, message: "Informe usuário e senha." };
+  }
+  if (clientIp && clientIp !== "unknown") {
+    const [byIp, byUser] = await Promise.all([
+      consumeRateLimit("login-ip", clientIp, 20, 600),
+      consumeRateLimit("login-user", username.toLowerCase(), 10, 600),
+    ]);
+    if (!byIp || !byUser) {
+      return { ok: false, message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente." };
+    }
   }
   try {
     const { row: license, error } = await loadLicenseByUsername(username);
@@ -120,6 +131,7 @@ export async function performClientLogin(
       licenseId: license.id,
       username: license.username,
       hwid: WEB_SESSION_HWID,
+      passwordHash: license.password_hash,
       product: authProductForProduct(license.product),
       ttlSeconds: WEB_SESSION_TTL_SECONDS,
     });
@@ -151,6 +163,10 @@ async function verifyWebSession(
     const { row: license, error } = await loadLicenseById(payload.sub);
     if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
     if (!license) return { ok: false, message: "Sessão inválida. Entre novamente." };
+    // Troca/reset de senha muda o hash e invalida imediatamente os tokens antigos.
+    if (payload.phv !== passwordTag(license.password_hash)) {
+      return { ok: false, message: "Sessão inválida. Entre novamente." };
+    }
     // O token carrega o produto; uma conta nunca troca de jogo no meio da sessão.
     if (authProductForProduct(license.product) !== payload.prd) {
       return { ok: false, message: "Sessão inválida. Entre novamente." };
@@ -251,8 +267,8 @@ export async function changeAccountPasswordByToken(
 ): Promise<AccountActionResult> {
   const verified = await verifyWebSession(token);
   if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
-  if (newPassword.length < 6 || newPassword.length > 256) {
-    return { ok: false, message: "A nova senha deve ter entre 6 e 256 caracteres." };
+  if (newPassword.length < 8 || newPassword.length > 256) {
+    return { ok: false, message: "A nova senha deve ter entre 8 e 256 caracteres." };
   }
   if (currentPassword === newPassword) {
     return { ok: false, message: "A nova senha precisa ser diferente da senha atual." };
@@ -272,7 +288,20 @@ export async function changeAccountPasswordByToken(
       .eq("id", license.id);
     if (updateError)
       return { ok: false, message: "Não foi possível alterar a senha. Tente novamente." };
-    return { ok: true, message: "Senha alterada com sucesso." };
+    const { token: nextToken, expiresAt: nextExpiresAt } = await issueAuthToken({
+      licenseId: license.id,
+      username: license.username,
+      hwid: WEB_SESSION_HWID,
+      passwordHash,
+      product: authProductForProduct(license.product),
+      ttlSeconds: WEB_SESSION_TTL_SECONDS,
+    });
+    return {
+      ok: true,
+      message: "Senha alterada com sucesso.",
+      token: nextToken,
+      expiresAt: nextExpiresAt,
+    };
   } catch {
     return { ok: false, message: "Não foi possível alterar a senha. Tente novamente." };
   }
@@ -284,6 +313,10 @@ export async function redeemAccountKeyByToken(
 ): Promise<AccountActionResult> {
   const verified = await verifyWebSession(token);
   if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
+  const allowed = await consumeRateLimit("redeem", verified.session.licenseId, 15, 600);
+  if (!allowed) {
+    return { ok: false, message: "Muitas tentativas de resgate. Aguarde alguns minutos e tente novamente." };
+  }
   const normalizedKey = normalizeGameKey(rawKey.trim());
   const keyGame = gameFromKeyCode(normalizedKey);
   if (!/^(CRISPY|R6|BS)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {

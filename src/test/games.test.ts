@@ -72,6 +72,7 @@ describe("Game separation (CS2 vs R6)", () => {
       licenseId: "7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d",
       username: "cliente_r6",
       hwid: "HWID-R6",
+      passwordHash: "pbkdf2$210000$c2FsdA==$aGFzaA==",
       product: "r6",
     });
     const payload = await verifyAuthToken(token);

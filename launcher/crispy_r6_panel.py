@@ -347,8 +347,17 @@ def ensure_package(manifest: dict, on_progress) -> str:
     return os.path.dirname(exe_path)
 
 
-def run_bypass_elevated(bypass_exe: str, game_dir: str) -> None:
+# Licença lifetime (sem data de expiração) ainda envia uma data sentinela: o bypass novo
+# exige --expires-at e recusa iniciar sem ele.
+BYPASS_LIFETIME_EXPIRY = "9999-12-31T23:59:59Z"
+
+
+def run_bypass_elevated(bypass_exe: str, game_dir: str, license_expires: str | None = None) -> None:
     params = f'--game-dir "{game_dir}"'
+    expires = (
+        str(license_expires).strip().replace('"', "") if license_expires else BYPASS_LIFETIME_EXPIRY
+    )
+    params += f' --expires-at "{expires}"'
     shell32 = ctypes.windll.shell32
     shell32.ShellExecuteW.restype = ctypes.c_ssize_t
     code = shell32.ShellExecuteW(None, "runas", bypass_exe, params, game_dir, 0)
@@ -359,7 +368,7 @@ def run_bypass_elevated(bypass_exe: str, game_dir: str) -> None:
     log("bypass launched elevated (code=%s)" % code)
 
 
-def prepare_launch(manifest: dict, on_progress) -> None:
+def prepare_launch(manifest: dict, on_progress, license_expires: str | None = None) -> None:
     product = manifest.get("product")
     log("preparing launch product=%s" % product)
     if product != "r6":
@@ -369,7 +378,7 @@ def prepare_launch(manifest: dict, on_progress) -> None:
     bypass_exe = ensure_bypass(manifest, on_progress)
     game_dir = ensure_package(manifest, on_progress)
     on_progress("Iniciando bypass e R6...", 0.0, 1.0)
-    run_bypass_elevated(bypass_exe, game_dir)
+    run_bypass_elevated(bypass_exe, game_dir, license_expires)
     on_progress("Pronto! O R6 está abrindo.", 1.0, 1.0)
 
 
@@ -380,7 +389,7 @@ def run_ticket_launch(site: str, ticket: str, on_progress) -> None:
         raise RuntimeError(result.get("message") or "Licença inválida ou ticket expirado.")
     manifest = result.get("manifest") or {}
     log("authorized user=%s" % result.get("user"))
-    prepare_launch(manifest, on_progress)
+    prepare_launch(manifest, on_progress, result.get("expiresAt"))
 
 
 class ProgressWindow:
@@ -878,7 +887,11 @@ class PanelApp:
             result = fetch_panel_manifest(self.site, token)
             if not result.get("ok"):
                 raise RuntimeError(result.get("message") or "Sessão inválida. Entre novamente.")
-            prepare_launch(result.get("manifest") or {}, progress)
+            prepare_launch(
+                result.get("manifest") or {},
+                progress,
+                result.get("expiresAt") or self.license_expires,
+            )
 
         def done() -> None:
             self.launching = False

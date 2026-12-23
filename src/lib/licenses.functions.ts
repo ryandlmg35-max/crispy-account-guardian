@@ -25,13 +25,13 @@ const licenseFields = {
 const createSchema = z.object({
   ...licenseFields,
   game: z.enum(["cs2", "r6", "bloodstrike"]).default("cs2"),
-  password: z.string().min(6).max(256),
+  password: z.string().min(8).max(256),
 });
 
 const updateSchema = z.object({
   id: z.string().uuid(),
   ...licenseFields,
-  password: z.string().min(6).max(256).optional(),
+  password: z.string().min(8).max(256).optional(),
 });
 
 const idSchema = z.object({ id: z.string().uuid() });

@@ -46,7 +46,9 @@ Configure no ambiente de produção do Lovable (nunca use prefixo `VITE_` e nunc
    sem sessão (`code: "auth_required"`). Com a conta válida, cria um pedido com UUID e chama
    `POST /v1/payments` com `payment_method_id: "pix"`, `external_reference: <pedido>`,
    `metadata.plan_id`, `metadata.game_id`, `metadata.account_username`,
-   `metadata.account_product` e `X-Idempotency-Key: <pedido>`. Valor e duração vêm sempre de
+   `metadata.account_product` e `X-Idempotency-Key: <pedido>`. Pedidos novos só revelam a key
+   para a sessão da conta compradora (`account_username` no metadata); a moeda do pagamento é
+   validada como `BRL`. Valor e duração vêm sempre de
    `src/lib/plans.ts`.
 4. O site leva para `/compra/<pedido>`, exibe QR Code e Pix copia e cola e consulta o status a
    cada 3 segundos.

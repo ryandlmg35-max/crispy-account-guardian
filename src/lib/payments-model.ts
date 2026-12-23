@@ -32,7 +32,10 @@ export type PaymentValidationInput = {
   status: string;
   amountCents: number;
   planId: PlanId | null;
+  currencyId?: string | null;
 };
+
+export const ACCEPTED_PAYMENT_CURRENCY = "BRL";
 
 export function isApprovedPaymentForPlan(
   payment: PaymentValidationInput,
@@ -41,7 +44,8 @@ export function isApprovedPaymentForPlan(
   return (
     mapMercadoPagoPaymentStatus(payment.status) === "approved" &&
     payment.planId === plan.id &&
-    payment.amountCents === plan.priceCents
+    payment.amountCents === plan.priceCents &&
+    (payment.currencyId ?? "").trim().toUpperCase() === ACCEPTED_PAYMENT_CURRENCY
   );
 }
 

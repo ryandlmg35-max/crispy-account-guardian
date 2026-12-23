@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { pickClientIp } from "@/lib/free-key-model";
 import { panelLoginSchema, performPanelLogin } from "@/lib/panel-auth.server";
 import { publicCorsHeaders, publicJson } from "@/lib/public-auth.server";
 
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/api/public/panel/login")({
         if (!parsed.success) {
           return publicJson({ ok: false, message: "Informe usuário e senha." }, 400);
         }
-        const outcome = await performPanelLogin(parsed.data);
+        const outcome = await performPanelLogin(parsed.data, pickClientIp(request.headers));
         return publicJson(outcome, outcome.ok ? 200 : outcome.status);
       },
     },

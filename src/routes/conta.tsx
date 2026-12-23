@@ -44,7 +44,7 @@ import {
   unfreezeAccount,
 } from "@/lib/account.functions";
 import type { AccountOverview, AccountStatus } from "@/lib/account-model";
-import { clearClientToken, readClientToken } from "@/lib/client-storage";
+import { clearClientToken, readClientToken, writeClientToken } from "@/lib/client-storage";
 import { requestR6LaunchTicket } from "@/lib/games.functions";
 import { LAUNCHER_DOWNLOAD, gameById, gameIdFromProduct } from "@/lib/games";
 import { NEWS_ENTRIES, formatNewsDate } from "@/lib/news";
@@ -273,6 +273,10 @@ function AccountPage() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
+      if (result.token) {
+        writeClientToken(result.token);
+        setToken(result.token);
+      }
       toast.success(result.message);
     },
     onError: (error) =>
@@ -380,8 +384,8 @@ function AccountPage() {
     event.preventDefault();
     setPasswordError("");
     if (!currentPassword) return setPasswordError("Informe sua senha atual.");
-    if (newPassword.length < 6)
-      return setPasswordError("A nova senha deve ter pelo menos 6 caracteres.");
+    if (newPassword.length < 8)
+      return setPasswordError("A nova senha deve ter pelo menos 8 caracteres.");
     if (newPassword !== confirmNewPassword)
       return setPasswordError("As senhas novas não são iguais.");
     passwordMutation.mutate({ currentPassword, newPassword });

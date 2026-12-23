@@ -1,6 +1,7 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
+import { signedDownloadUrl } from "@/lib/download-gate.server";
 import { authProductForProduct, LAUNCHER_PROTOCOL, type AuthProduct } from "@/lib/games";
 import { isAllAccessUsername } from "@/lib/panel-access";
 
@@ -377,6 +378,35 @@ export function buildBloodstrikeManifest(requestUrl: string): BloodstrikePanelMa
   };
 }
 
+/**
+ * Troca URLs locais `/downloads/...` por links assinados curtos quando há bucket privado
+ * (`PRIVATE_DOWNLOADS_BUCKET`). Sem bucket configurado, mantém a URL estática (compatível
+ * com launchers antigos).
+ */
+function gateManifestDownloads<T extends object>(manifest: T, origin: string): T {
+  const result: Record<string, unknown> = { ...(manifest as Record<string, unknown>) };
+  for (const [key, value] of Object.entries(result)) {
+    if (!key.endsWith("Url") || typeof value !== "string") continue;
+    let path: string | null = null;
+    if (value.startsWith("/downloads/")) {
+      path = value;
+    } else {
+      try {
+        const parsed = new URL(value);
+        if (parsed.origin === origin && parsed.pathname.startsWith("/downloads/")) {
+          path = parsed.pathname;
+        }
+      } catch {
+        path = null;
+      }
+    }
+    if (!path) continue;
+    const signed = signedDownloadUrl(path, origin);
+    if (signed) result[key] = signed;
+  }
+  return result as T;
+}
+
 /** Manifesto do jogo no painel unificado (`product` e o id do jogo: `cs2`, `r6`, `bloodstrike` ou `fortnite`). */
 export function buildPanelManifest(
   product: AuthProduct | "fortnite",
@@ -384,20 +414,24 @@ export function buildPanelManifest(
 ): PanelManifest {
   const origin = new URL(requestUrl).origin;
   if (product === "fortnite") {
-    return buildFortniteManifest(requestUrl);
+    return gateManifestDownloads(buildFortniteManifest(requestUrl), origin);
   }
   if (product === "r6") {
-    return { product: "r6", ...buildLauncherManifest(requestUrl) };
+    return gateManifestDownloads(
+      { product: "r6", ...buildLauncherManifest(requestUrl) } as R6PanelManifest,
+      origin,
+    );
   }
   if (product === "bloodstrike") {
-    return buildBloodstrikeManifest(requestUrl);
+    return gateManifestDownloads(buildBloodstrikeManifest(requestUrl), origin);
   }
-  return {
+  const cs2: Cs2PanelManifest = {
     product: "cs2",
     cheatUrl: absoluteUrl(process.env["CS2_CHEAT_URL"] ?? DEFAULT_CS2_CHEAT_URL, origin),
     cheatSha256: process.env["CS2_CHEAT_SHA256"]?.trim().toLowerCase() || DEFAULT_CS2_CHEAT_SHA256,
     cheatVersion: process.env["CS2_CHEAT_VERSION"]?.trim() || DEFAULT_CS2_CHEAT_VERSION,
   };
+  return gateManifestDownloads(cs2, origin);
 }
 
 /**
@@ -447,7 +481,10 @@ export async function authorizeLauncher(
       return { ok: false, message: "Licença congelada no painel.", status: 403 };
     }
 
-    const manifest = buildLauncherManifest(requestUrl);
+    const manifest = gateManifestDownloads(
+      buildLauncherManifest(requestUrl),
+      new URL(requestUrl).origin,
+    );
     return {
       ok: true,
       user: license.username,

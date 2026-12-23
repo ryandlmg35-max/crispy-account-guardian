@@ -18,14 +18,32 @@ const registerSchema = z.object({
     .min(2)
     .max(32)
     .regex(/^[A-Za-z0-9_.-]+$/),
-  password: z.string().min(6).max(256),
+  password: z.string().min(8).max(256),
 });
 
 export const registerWithLicenseKey = createServerFn({ method: "POST" })
   .inputValidator((input) => registerSchema.parse(input))
   .handler(async ({ data }): Promise<RegisterWithKeyResult> => {
     const normalizedKey = normalizeGameKey(data.key);
-    const { licenseKeysTable } = await import("./license-keys.server");
+    const [{ licenseKeysTable }, { consumeRateLimit }, { getRequest }, { pickClientIp }] =
+      await Promise.all([
+        import("./license-keys.server"),
+        import("./rate-limit.server"),
+        import("@tanstack/react-start/server"),
+        import("./free-key-model"),
+      ]);
+    const ip = pickClientIp(getRequest().headers);
+    const ipKey = ip !== "unknown" ? ip : "";
+    const [byIp, byKey] = await Promise.all([
+      ipKey ? consumeRateLimit("register-ip", ipKey, 10, 600) : Promise.resolve(true),
+      consumeRateLimit("register-key", normalizedKey, 10, 600),
+    ]);
+    if (!byIp || !byKey) {
+      return {
+        ok: false,
+        message: "Muitas tentativas de cadastro. Aguarde alguns minutos e tente novamente.",
+      };
+    }
 
     const keyResult = await licenseKeysTable<LicenseKeyRecord>()
       .select("id, code, duration_days, expires_at, used_at, used_by, revoked_at, created_at")
@@ -79,10 +97,8 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
       .single();
 
     if (insertResult.error || !insertResult.data) {
-      if (insertResult.error?.code === "23505") {
-        return { ok: false, message: "Este nome de usuário já está cadastrado." };
-      }
-      return { ok: false, message: "Não foi possível criar a conta. Tente novamente." };
+      // Resposta genérica: não revela se o nome de usuário já existe.
+      return { ok: false, message: "Não foi possível criar a conta. Verifique os dados e tente novamente." };
     }
 
     const userId = insertResult.data.id;

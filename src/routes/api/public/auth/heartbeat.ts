@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { issueAuthToken, verifyAuthToken } from "@/lib/auth-token.server";
+import { issueAuthToken, passwordTag, verifyAuthToken } from "@/lib/auth-token.server";
 import { WEB_SESSION_HWID } from "@/lib/account-model";
 import { getLicenseAccessError } from "@/lib/crispy-login";
 import { authProductForProduct } from "@/lib/games";
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { data: license, error } = await supabaseAdmin
             .from("license_users")
-            .select("id, username, product, hwid, is_active, expires_at")
+            .select("id, username, password_hash, product, hwid, is_active, expires_at")
             .eq("id", payload.sub)
             .maybeSingle();
 
@@ -68,6 +68,7 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
           }
           if (
             !license ||
+            payload.phv !== passwordTag(license.password_hash) ||
             (authProductForProduct(license.product) !== input.product &&
               !isAllAccessUsername(license.username))
           ) {
@@ -111,6 +112,7 @@ export const Route = createFileRoute("/api/public/auth/heartbeat")({
             licenseId: license.id,
             username: license.username,
             hwid: input.hwid,
+            passwordHash: license.password_hash,
             product: input.product,
           });
           return publicJson({ success: true, message: "Sessão válida.", token, expiresAt });

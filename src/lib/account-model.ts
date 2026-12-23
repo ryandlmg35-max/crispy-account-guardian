@@ -33,7 +33,7 @@ export type AccountOverviewResult =
   { ok: true; account: AccountOverview } | { ok: false; message: string; sessionExpired?: boolean };
 
 export type AccountActionResult =
-  | { ok: true; message: string; newExpiresAt?: string | null }
+  | { ok: true; message: string; newExpiresAt?: string | null; token?: string; expiresAt?: number }
   | { ok: false; message: string; sessionExpired?: boolean };
 
 export function freezeLedgerCode(licenseId: string, sequence: number): string {

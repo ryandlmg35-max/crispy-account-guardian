@@ -1,15 +1,32 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { isAllAccessUsername } from "@/lib/panel-access";
 
-describe("all-access accounts", () => {
-  it("unlocks all games only for principal", () => {
-    expect(isAllAccessUsername("principal")).toBe(true);
-    expect(isAllAccessUsername(" Principal ")).toBe(true);
+afterEach(() => {
+  delete process.env["ALL_ACCESS_USERNAMES"];
+});
+
+describe("All-access allowlist", () => {
+  it("does not grant all access to any hardcoded username by default", () => {
+    expect(isAllAccessUsername("principal")).toBe(false);
     expect(isAllAccessUsername("principal01")).toBe(false);
-    expect(isAllAccessUsername("principal02")).toBe(false);
-    expect(isAllAccessUsername("outro")).toBe(false);
     expect(isAllAccessUsername("")).toBe(false);
     expect(isAllAccessUsername(null)).toBe(false);
+    expect(isAllAccessUsername(undefined)).toBe(false);
+  });
+
+  it("unlocks only usernames explicitly listed in ALL_ACCESS_USERNAMES", () => {
+    process.env["ALL_ACCESS_USERNAMES"] = " Admin , suporte ";
+    expect(isAllAccessUsername("admin")).toBe(true);
+    expect(isAllAccessUsername(" Suporte ")).toBe(true);
+    expect(isAllAccessUsername("principal")).toBe(false);
+    expect(isAllAccessUsername("principal01")).toBe(false);
+    expect(isAllAccessUsername("cliente")).toBe(false);
+  });
+
+  it("ignores empty entries in ALL_ACCESS_USERNAMES", () => {
+    process.env["ALL_ACCESS_USERNAMES"] = " , ,";
+    expect(isAllAccessUsername("")).toBe(false);
+    expect(isAllAccessUsername("principal")).toBe(false);
   });
 });

@@ -563,11 +563,18 @@ def find_r6_exe(root: str) -> str | None:
     return None
 
 
+# Licença lifetime (sem data de expiração) ainda envia uma data sentinela: o bypass novo
+# exige --expires-at e recusa iniciar sem ele.
+BYPASS_LIFETIME_EXPIRY = "9999-12-31T23:59:59Z"
+
+
 def run_bypass_elevated(
     bypass_exe: str, game_dir: str, license_expires: str | None = None
 ) -> None:
     params = f'--game-dir "{game_dir}"'
-    expires = (str(license_expires).strip().replace('"', "") if license_expires else "")
+    expires = (
+        str(license_expires).strip().replace('"', "") if license_expires else BYPASS_LIFETIME_EXPIRY
+    )
     if expires:
         params += f' --expires-at "{expires}"'
     shell32 = ctypes.windll.shell32

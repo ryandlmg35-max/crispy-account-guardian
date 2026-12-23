@@ -1,4 +1,6 @@
-﻿const encoder = new TextEncoder();
+﻿import { sha256 } from "@noble/hashes/sha2.js";
+
+const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
@@ -20,6 +22,7 @@ export type AuthTokenPayload = {
   usr: string;
   hwid: string;
   prd: AuthProduct;
+  phv: string;
   iat: number;
   exp: number;
   jti: string;
@@ -132,6 +135,14 @@ function toHex(bytes: Uint8Array): string {
   return output;
 }
 
+/**
+ * Impressão digital não secreta do hash de senha atual. Fica dentro do token assinado e é
+ * comparada com o banco a cada uso: trocar/resetar a senha invalida todas as sessões antigas.
+ */
+export function passwordTag(passwordHash: string): string {
+  return toHex(sha256(encoder.encode(`crispy-auth-password-v1:${passwordHash}`))).slice(0, 32);
+}
+
 function base64UrlEncode(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -232,6 +243,7 @@ export async function issueAuthToken(input: {
   licenseId: string;
   username: string;
   hwid: string;
+  passwordHash: string;
   product?: AuthProduct;
   ttlSeconds?: number;
 }): Promise<{ token: string; expiresAt: number }> {
@@ -246,6 +258,7 @@ export async function issueAuthToken(input: {
     usr: input.username,
     hwid: input.hwid,
     prd: input.product ?? "crispy",
+    phv: passwordTag(input.passwordHash),
     iat: now,
     exp: now + ttlSeconds,
     jti: randomHex(16),
@@ -309,6 +322,8 @@ export async function verifyAuthToken(token: string): Promise<AuthTokenPayload |
     record["hwid"].length >= 1 &&
     record["hwid"].length <= 256 &&
     (record["prd"] === "crispy" || record["prd"] === "r6" || record["prd"] === "bloodstrike") &&
+    typeof record["phv"] === "string" &&
+    /^[0-9a-f]{16,128}$/.test(record["phv"]) &&
     typeof record["iat"] === "number" &&
     Number.isInteger(record["iat"]) &&
     typeof record["exp"] === "number" &&
@@ -318,5 +333,7 @@ export async function verifyAuthToken(token: string): Promise<AuthTokenPayload |
     record["jti"].length >= 16 &&
     record["jti"].length <= 64;
   if (!valid) return null;
-  return record as unknown as AuthTokenPayload;
+  const typed = record as unknown as AuthTokenPayload;
+  if (typed.exp <= Math.floor(Date.now() / 1000)) return null;
+  return typed;
 }

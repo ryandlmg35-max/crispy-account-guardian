@@ -92,6 +92,7 @@ function approvedPayment(orderId: string, amount = 34.9) {
     status: "approved",
     external_reference: orderId,
     transaction_amount: amount,
+    currency_id: "BRL",
     metadata: { plan_id: "weekly", order_id: orderId },
     date_created: "2026-12-21T18:00:00.000-03:00",
   };
@@ -167,31 +168,48 @@ describe("Crispy Pix checkout", () => {
     const weekly = findCrispyPlan("weekly");
     expect(
       isApprovedPaymentForPlan(
-        { status: "approved", amountCents: weekly.priceCents, planId: "weekly" },
+        { status: "approved", amountCents: weekly.priceCents, planId: "weekly", currencyId: "BRL" },
         weekly,
       ),
     ).toBe(true);
     expect(
       isApprovedPaymentForPlan(
-        { status: "pending", amountCents: weekly.priceCents, planId: "weekly" },
+        { status: "pending", amountCents: weekly.priceCents, planId: "weekly", currencyId: "BRL" },
         weekly,
       ),
     ).toBe(false);
     expect(
       isApprovedPaymentForPlan(
-        { status: "approved", amountCents: weekly.priceCents - 100, planId: "weekly" },
+        {
+          status: "approved",
+          amountCents: weekly.priceCents - 100,
+          planId: "weekly",
+          currencyId: "BRL",
+        },
         weekly,
       ),
     ).toBe(false);
     expect(
       isApprovedPaymentForPlan(
-        { status: "approved", amountCents: weekly.priceCents, planId: "daily" },
+        { status: "approved", amountCents: weekly.priceCents, planId: "daily", currencyId: "BRL" },
         weekly,
       ),
     ).toBe(false);
     expect(
       isApprovedPaymentForPlan(
-        { status: "approved", amountCents: weekly.priceCents, planId: null },
+        { status: "approved", amountCents: weekly.priceCents, planId: null, currencyId: "BRL" },
+        weekly,
+      ),
+    ).toBe(false);
+    expect(
+      isApprovedPaymentForPlan(
+        { status: "approved", amountCents: weekly.priceCents, planId: "weekly", currencyId: "USD" },
+        weekly,
+      ),
+    ).toBe(false);
+    expect(
+      isApprovedPaymentForPlan(
+        { status: "approved", amountCents: weekly.priceCents, planId: "weekly" },
         weekly,
       ),
     ).toBe(false);
@@ -365,6 +383,7 @@ describe("Crispy Pix server flow", () => {
               status: "approved",
               external_reference: ORDER_ID,
               transaction_amount: 40,
+              currency_id: "BRL",
               metadata: { plan_id: "r6-30d", order_id: ORDER_ID },
               date_created: "2026-12-23T10:00:00.000-03:00",
             },
@@ -392,13 +411,13 @@ describe("Crispy Pix server flow", () => {
     if (!lifetime) return;
     expect(
       isApprovedPaymentForPlan(
-        { status: "approved", amountCents: 5000, planId: "bs-lifetime" },
+        { status: "approved", amountCents: 5000, planId: "bs-lifetime", currencyId: "BRL" },
         lifetime,
       ),
     ).toBe(true);
     expect(
       isApprovedPaymentForPlan(
-        { status: "approved", amountCents: 2500, planId: "bs-lifetime" },
+        { status: "approved", amountCents: 2500, planId: "bs-lifetime", currencyId: "BRL" },
         lifetime,
       ),
     ).toBe(false);

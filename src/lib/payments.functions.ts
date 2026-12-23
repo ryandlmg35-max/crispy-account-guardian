@@ -11,6 +11,7 @@ const checkoutSchema = z.object({
 
 const orderSchema = z.object({
   orderId: z.string().trim().min(1).max(64),
+  token: z.string().min(16).max(4096).optional(),
 });
 
 export const getPlanCheckoutAvailability = createServerFn({ method: "POST" })
@@ -43,5 +44,5 @@ export const getPlanPurchaseStatus = createServerFn({ method: "POST" })
   .inputValidator((input) => orderSchema.parse(input))
   .handler(async ({ data }): Promise<PurchaseStatusResult> => {
     const { syncPlanPurchaseStatus } = await import("./mercadopago.server");
-    return syncPlanPurchaseStatus(data.orderId);
+    return syncPlanPurchaseStatus(data.orderId, data.token);
   });

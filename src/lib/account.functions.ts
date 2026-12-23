@@ -19,7 +19,7 @@ const accountTokenSchema = z.object({
 const changePasswordSchema = z.object({
   token: z.string().min(16).max(4096),
   currentPassword: z.string().min(1).max(256),
-  newPassword: z.string().min(6).max(256),
+  newPassword: z.string().min(8).max(256),
 });
 
 const redeemKeySchema = z.object({
@@ -30,8 +30,12 @@ const redeemKeySchema = z.object({
 export const clientLogin = createServerFn({ method: "POST" })
   .inputValidator((input) => clientLoginSchema.parse(input))
   .handler(async ({ data }): Promise<ClientLoginResult> => {
-    const { performClientLogin } = await import("@/lib/account.server");
-    return performClientLogin(data.username, data.password);
+    const [{ getRequest }, { pickClientIp }, { performClientLogin }] = await Promise.all([
+      import("@tanstack/react-start/server"),
+      import("@/lib/free-key-model"),
+      import("@/lib/account.server"),
+    ]);
+    return performClientLogin(data.username, data.password, pickClientIp(getRequest().headers));
   });
 
 export const getAccountOverview = createServerFn({ method: "POST" })

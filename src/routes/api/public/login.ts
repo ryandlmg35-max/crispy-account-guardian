@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { pickClientIp } from "@/lib/free-key-model";
 import {
   hasValidPublicApiKey,
   licenseLoginSchema,
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/api/public/login")({
           return publicJson({ success: false, message: "Dados de login inválidos." }, 400);
         }
 
-        const outcome = await performLicenseLogin(parsed.data);
+        const outcome = await performLicenseLogin(parsed.data, pickClientIp(request.headers));
         if (!outcome.ok) {
           return publicJson({ success: false, message: outcome.message }, outcome.status);
         }
