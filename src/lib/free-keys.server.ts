@@ -84,8 +84,8 @@ export function turnstileConfigured(): boolean {
 
 async function verifyTurnstileToken(token: string, ip?: string): Promise<boolean> {
   const secret = process.env["TURNSTILE_SECRET_KEY"]?.trim();
-  // Fail-closed: sem segredo configurado o resgate grátis não passa.
-  if (!secret) return false;
+  // Turnstile opcional: só bloqueia quando a chave secreta está configurada.
+  if (!secret) return true;
   const trimmedToken = token.trim();
   if (!trimmedToken) return false;
   try {

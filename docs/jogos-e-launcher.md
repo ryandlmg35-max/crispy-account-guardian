@@ -62,7 +62,7 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 | -------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `ALL_ACCESS_USERNAMES` | vazio (ninguém)                                  | Usernames com acesso total a todos os jogos, separados por vírgula.              |
 | `LAUNCHER_SECRET`    | fallback service role                           | Recomendado definir um valor próprio e estável em produção.                     |
-| `TURNSTILE_SECRET_KEY` | obrigatório para key grátis                    | Sem ele o resgate grátis falha fechado (não libera key).                         |
+| `TURNSTILE_SECRET_KEY` | opcional                                        | Quando definido, o resgate grátis exige o token do Turnstile. Sem ele, segue só com rate limit. |
 | `PRIVATE_DOWNLOADS_BUCKET` | vazio (mantém URLs estáticas)               | Bucket privado do Supabase Storage com os arquivos de `downloads/`. Quando definido, o manifesto entrega URLs assinadas de 5 min via `/api/public/download`. |
 | `DOWNLOAD_SIGNING_SECRET` | fallback `LAUNCHER_SECRET`/service role      | Segredo do HMAC dos links de download assinados.                                 |
 | `CS2_CHEAT_URL`      | `/downloads/Crispy.exe`                          | URL do executável de CS2 baixado pelo launcher.                                 |
@@ -80,7 +80,7 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 ## Para funcionar em produção
 
 1. O pacote `rcsr6.zip` já está publicado no Dropbox (link padrão em `src/lib/launcher-ticket.server.ts`, com `dl=1`, e SHA-256 embutido). Se trocar de host, defina `R6_PACKAGE_URL`/`R6_PACKAGE_SHA256`/`R6_PACKAGE_VERSION` no ambiente do Lovable. O ZIP pode ter os arquivos na raiz ou dentro de uma subpasta `macro/`.
-2. Definir `LAUNCHER_SECRET`, `FREE_KEY_SECRET`, `PAID_KEY_SECRET`, `TURNSTILE_SECRET_KEY`, `VITE_TURNSTILE_SITE_KEY` e, se quiser acesso total, `ALL_ACCESS_USERNAMES`.
+2. Opcional (recomendado para endurecer): `LAUNCHER_SECRET`, `FREE_KEY_SECRET`, `PAID_KEY_SECRET`, `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY` e `ALL_ACCESS_USERNAMES`. Sem eles o site usa os fallbacks/limites já existentes.
 3. Para proteger os binários: criar um bucket privado no Supabase Storage (ex.: `crispy-private`), subir os arquivos de `public/downloads/` mantendo os caminhos relativos e definir `PRIVATE_DOWNLOADS_BUCKET` + `DOWNLOAD_SIGNING_SECRET`. Enquanto o bucket não existir, o manifesto continua apontando para `/downloads/...` (compatibilidade com launchers antigos).
 4. Fazer **Publish / Update** no Lovable depois do push.
 4. Testar: gerar uma key no admin → criar conta em `/criar-conta` com essa key → em `/conta`, baixar o **CrispyLauncher.exe** → abrir, entrar com usuário/senha do site → o jogo da conta aparece liberado e os outros bloqueados → clicar no jogo liberado → **Injetar** → CS2 baixa o `Crispy.exe` e conecta direto ao jogo com a key da conta, sem pedir login novamente; R6 baixa pacote + bypass, pede UAC e abre o RCSR6.
