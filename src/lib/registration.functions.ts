@@ -44,6 +44,9 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
         message: "Muitas tentativas de cadastro. Aguarde alguns minutos e tente novamente.",
       };
     }
+    if (data.username.trim().toLowerCase() === "principal") {
+      return { ok: false, message: "Não foi possível criar a conta. Verifique os dados e tente novamente." };
+    }
 
     const keyResult = await licenseKeysTable<LicenseKeyRecord>()
       .select("id, code, duration_days, expires_at, used_at, used_by, revoked_at, created_at")

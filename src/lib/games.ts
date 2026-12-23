@@ -15,7 +15,7 @@ export const LAUNCHER_PROTOCOL = "crispy";
 
 export const LAUNCHER_DOWNLOAD = {
   fileName: "CrispyLauncher.exe",
-  href: "/downloads/CrispyLauncher.exe",
+  href: "/api/public/launcher-download",
   version: "1.0",
   sizeLabel: "22,2 MB",
   sha256: "d936ba3c20a3840140d315a2430029f4c623e233953c01ff9fbc6fa695ee5b54",

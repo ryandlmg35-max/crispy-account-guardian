@@ -23,7 +23,7 @@ import {
   gameFromKeyCode,
   normalizeGameKey,
 } from "@/lib/games";
-import { isAllAccessUsername } from "@/lib/panel-access";
+import { isAllAccessUsername, isRetiredLegacyUsername } from "@/lib/panel-access";
 import { LIFETIME_DURATION_DAYS } from "@/lib/plans";
 import { licenseKeysTable, type LicenseKeyRow } from "@/lib/license-keys.server";
 import { hashPassword, verifyPassword } from "@/lib/password.server";
@@ -118,6 +118,9 @@ export async function performClientLogin(
       return { ok: false, message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente." };
     }
   }
+  if (isRetiredLegacyUsername(username)) {
+    return { ok: false, message: "Usuário ou senha inválidos." };
+  }
   try {
     const { row: license, error } = await loadLicenseByUsername(username);
     if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
@@ -162,7 +165,9 @@ async function verifyWebSession(
   try {
     const { row: license, error } = await loadLicenseById(payload.sub);
     if (error) return { ok: false, message: "Serviço temporariamente indisponível." };
-    if (!license) return { ok: false, message: "Sessão inválida. Entre novamente." };
+    if (!license || isRetiredLegacyUsername(license.username)) {
+      return { ok: false, message: "Sessão inválida. Entre novamente." };
+    }
     // Troca/reset de senha muda o hash e invalida imediatamente os tokens antigos.
     if (payload.phv !== passwordTag(license.password_hash)) {
       return { ok: false, message: "Sessão inválida. Entre novamente." };

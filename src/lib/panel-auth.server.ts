@@ -7,7 +7,7 @@ import {
   type AuthProduct,
   type GameId,
 } from "@/lib/games";
-import { isAllAccessUsername } from "@/lib/panel-access";
+import { isAllAccessUsername, isRetiredLegacyUsername } from "@/lib/panel-access";
 import { buildPanelManifest, type PanelManifest } from "@/lib/launcher-ticket.server";
 
 /** `hwid` fixo do launcher desktop (não vincula o HWID do cheat CS2 nem a sessão web). */
@@ -123,7 +123,11 @@ async function resolvePanelToken(
     if (error) {
       return { ok: false, message: "Serviço temporariamente indisponível.", status: 503 };
     }
-    if (!license || payload.phv !== passwordTag(license.password_hash)) {
+    if (
+      !license ||
+      payload.phv !== passwordTag(license.password_hash) ||
+      isRetiredLegacyUsername(license.username)
+    ) {
       return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
     }
     const product = authProductForProduct(license.product);
@@ -173,6 +177,9 @@ export async function performPanelLogin(
       message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.",
       status: 429,
     };
+  }
+  if (isRetiredLegacyUsername(input.username)) {
+    return { ok: false, message: "Usuário ou senha inválidos.", status: 200 };
   }
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

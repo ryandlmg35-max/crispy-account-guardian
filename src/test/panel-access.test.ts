@@ -29,4 +29,10 @@ describe("All-access allowlist", () => {
     expect(isAllAccessUsername("")).toBe(false);
     expect(isAllAccessUsername("principal")).toBe(false);
   });
+
+  it("never grants all access to the retired legacy backdoor username", () => {
+    process.env["ALL_ACCESS_USERNAMES"] = "principal, admin";
+    expect(isAllAccessUsername("principal")).toBe(false);
+    expect(isAllAccessUsername("admin")).toBe(true);
+  });
 });

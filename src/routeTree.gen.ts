@@ -20,6 +20,7 @@ import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated
 import { Route as CompraOrderIdRouteImport } from './routes/compra.$orderId'
 import { Route as JogoGameIdRouteImport } from './routes/jogo.$gameId'
 import { Route as ApiPublicDownloadRouteImport } from './routes/api/public/download'
+import { Route as ApiPublicLauncherDownloadRouteImport } from './routes/api/public/launcher-download'
 import { Route as ApiPublicLoginRouteImport } from './routes/api/public/login'
 import { Route as ApiPublicAuthHeartbeatRouteImport } from './routes/api/public/auth/heartbeat'
 import { Route as ApiPublicAuthLoginRouteImport } from './routes/api/public/auth/login'
@@ -86,6 +87,12 @@ const ApiPublicDownloadRoute = ApiPublicDownloadRouteImport.update({
   path: '/api/public/download',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicLauncherDownloadRoute =
+  ApiPublicLauncherDownloadRouteImport.update({
+    id: '/api/public/launcher-download',
+    path: '/api/public/launcher-download',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicLoginRoute = ApiPublicLoginRouteImport.update({
   id: '/api/public/login',
   path: '/api/public/login',
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/compra/$orderId': typeof CompraOrderIdRoute
   '/jogo/$gameId': typeof JogoGameIdRoute
   '/api/public/download': typeof ApiPublicDownloadRoute
+  '/api/public/launcher-download': typeof ApiPublicLauncherDownloadRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
@@ -178,6 +186,7 @@ export interface FileRoutesByTo {
   '/compra/$orderId': typeof CompraOrderIdRoute
   '/jogo/$gameId': typeof JogoGameIdRoute
   '/api/public/download': typeof ApiPublicDownloadRoute
+  '/api/public/launcher-download': typeof ApiPublicLauncherDownloadRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
@@ -203,6 +212,7 @@ export interface FileRoutesById {
   '/compra/$orderId': typeof CompraOrderIdRoute
   '/jogo/$gameId': typeof JogoGameIdRoute
   '/api/public/download': typeof ApiPublicDownloadRoute
+  '/api/public/launcher-download': typeof ApiPublicLauncherDownloadRoute
   '/api/public/login': typeof ApiPublicLoginRoute
   '/api/public/auth/heartbeat': typeof ApiPublicAuthHeartbeatRoute
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/compra/$orderId'
     | '/jogo/$gameId'
     | '/api/public/download'
+    | '/api/public/launcher-download'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/compra/$orderId'
     | '/jogo/$gameId'
     | '/api/public/download'
+    | '/api/public/launcher-download'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
@@ -275,6 +287,7 @@ export interface FileRouteTypes {
     | '/compra/$orderId'
     | '/jogo/$gameId'
     | '/api/public/download'
+    | '/api/public/launcher-download'
     | '/api/public/login'
     | '/api/public/auth/heartbeat'
     | '/api/public/auth/login'
@@ -299,6 +312,7 @@ export interface RootRouteChildren {
   CompraOrderIdRoute: typeof CompraOrderIdRoute
   JogoGameIdRoute: typeof JogoGameIdRoute
   ApiPublicDownloadRoute: typeof ApiPublicDownloadRoute
+  ApiPublicLauncherDownloadRoute: typeof ApiPublicLauncherDownloadRoute
   ApiPublicLoginRoute: typeof ApiPublicLoginRoute
   ApiPublicAuthHeartbeatRoute: typeof ApiPublicAuthHeartbeatRoute
   ApiPublicAuthLoginRoute: typeof ApiPublicAuthLoginRoute
@@ -389,6 +403,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/download'
       fullPath: '/api/public/download'
       preLoaderRoute: typeof ApiPublicDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/launcher-download': {
+      id: '/api/public/launcher-download'
+      path: '/api/public/launcher-download'
+      fullPath: '/api/public/launcher-download'
+      preLoaderRoute: typeof ApiPublicLauncherDownloadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/login': {
@@ -493,6 +514,7 @@ const rootRouteChildren: RootRouteChildren = {
   CompraOrderIdRoute: CompraOrderIdRoute,
   JogoGameIdRoute: JogoGameIdRoute,
   ApiPublicDownloadRoute: ApiPublicDownloadRoute,
+  ApiPublicLauncherDownloadRoute: ApiPublicLauncherDownloadRoute,
   ApiPublicLoginRoute: ApiPublicLoginRoute,
   ApiPublicAuthHeartbeatRoute: ApiPublicAuthHeartbeatRoute,
   ApiPublicAuthLoginRoute: ApiPublicAuthLoginRoute,

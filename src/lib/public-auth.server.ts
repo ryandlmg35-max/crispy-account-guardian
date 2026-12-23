@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { getLicenseAccessError } from "@/lib/crispy-login";
+import { isRetiredLegacyUsername } from "@/lib/panel-access";
 
 export const publicCorsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,6 +66,9 @@ export async function performLicenseLogin(
       message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.",
       status: 429,
     };
+  }
+  if (isRetiredLegacyUsername(input.username)) {
+    return { ok: false, message: "Usuário ou senha inválidos.", status: 200 };
   }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { verifyPassword } = await import("@/lib/password.server");
