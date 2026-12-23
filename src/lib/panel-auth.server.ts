@@ -9,7 +9,7 @@ import {
   type GameId,
 } from "@/lib/games";
 import { isAllAccessUsername, isRetiredLegacyUsername } from "@/lib/panel-access";
-import { buildPanelManifest, type PanelManifest } from "@/lib/launcher-ticket.server";
+import { buildPanelManifestLive, type PanelManifest } from "@/lib/launcher-ticket.server";
 
 const NO_KEY_MESSAGE =
   "Sua conta ainda não tem key ativa. Resgate uma key grátis ou paga no site para liberar o launcher.";
@@ -342,7 +342,7 @@ export async function resolvePanelManifest(
       };
     }
   }
-  const manifest = buildPanelManifest(manifestProduct, requestUrl);
+  const manifest = await buildPanelManifestLive(manifestProduct, requestUrl);
   return {
     ok: true,
     user: account.license.username,

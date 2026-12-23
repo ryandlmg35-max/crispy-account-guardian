@@ -1,6 +1,7 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
+import type { CheatReleaseEntry, CheatReleases } from "@/lib/cheat-releases-model";
 import { signedDownloadUrl } from "@/lib/download-gate.server";
 import { authProductForProduct, LAUNCHER_PROTOCOL, type AuthProduct } from "@/lib/games";
 import { isAllAccessUsername } from "@/lib/panel-access";
@@ -301,77 +302,192 @@ export async function createR6LaunchTicket(token: string): Promise<LauncherTicke
   }
 }
 
+function releaseValue(
+  release: CheatReleaseEntry | undefined,
+  key: keyof CheatReleaseEntry,
+): string | undefined {
+  const value = release?.[key];
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+/**
+ * Build publicado pelo painel admin (arquivo no bucket privado) tem prioridade sobre as
+ * variáveis de ambiente e os padrões do código. Assim um cheat novo chega no launcher sem
+ * precisar republicar o site.
+ */
+function resolveField(
+  release: CheatReleaseEntry | undefined,
+  key: keyof CheatReleaseEntry,
+  envName: string,
+  fallback: string,
+  lower = false,
+): string {
+  const raw = releaseValue(release, key) ?? process.env[envName]?.trim() ?? fallback;
+  return lower ? raw.toLowerCase() : raw;
+}
+
 /** Monta o manifesto do pacote R6 + bypass a partir do ambiente e do host da requisição. */
-export function buildLauncherManifest(requestUrl: string): LauncherManifest {
+export function buildLauncherManifest(
+  requestUrl: string,
+  release?: CheatReleaseEntry,
+): LauncherManifest {
   const origin = new URL(requestUrl).origin;
   return {
-    packageUrl: absoluteUrl(process.env["R6_PACKAGE_URL"] ?? DEFAULT_PACKAGE_URL, origin),
-    packageSha256: process.env["R6_PACKAGE_SHA256"]?.trim().toLowerCase() || DEFAULT_PACKAGE_SHA256,
-    packageVersion: process.env["R6_PACKAGE_VERSION"]?.trim() || DEFAULT_PACKAGE_VERSION,
-    bypassUrl: absoluteUrl(process.env["R6_BYPASS_URL"] ?? DEFAULT_BYPASS_URL, origin),
-    bypassSha256: process.env["R6_BYPASS_SHA256"]?.trim().toLowerCase() || DEFAULT_BYPASS_SHA256,
+    packageUrl: absoluteUrl(
+      resolveField(release, "packageUrl", "R6_PACKAGE_URL", DEFAULT_PACKAGE_URL),
+      origin,
+    ),
+    packageSha256: resolveField(
+      release,
+      "packageSha256",
+      "R6_PACKAGE_SHA256",
+      DEFAULT_PACKAGE_SHA256,
+      true,
+    ),
+    packageVersion: resolveField(
+      release,
+      "packageVersion",
+      "R6_PACKAGE_VERSION",
+      DEFAULT_PACKAGE_VERSION,
+    ),
+    bypassUrl: absoluteUrl(
+      resolveField(release, "bypassUrl", "R6_BYPASS_URL", DEFAULT_BYPASS_URL),
+      origin,
+    ),
+    bypassSha256: resolveField(
+      release,
+      "bypassSha256",
+      "R6_BYPASS_SHA256",
+      DEFAULT_BYPASS_SHA256,
+      true,
+    ),
   };
 }
 
 /** Manifesto do cheat externo do Fortnite (driver KM + KDU + DLL + loader + offsets). */
-export function buildFortniteManifest(requestUrl: string): FortnitePanelManifest {
+export function buildFortniteManifest(
+  requestUrl: string,
+  release?: CheatReleaseEntry,
+): FortnitePanelManifest {
   const origin = new URL(requestUrl).origin;
   return {
     product: "fortnite",
     driverUrl: absoluteUrl(
-      process.env["FORTNITE_DRIVER_URL"] ?? DEFAULT_FORTNITE_DRIVER_URL,
+      resolveField(release, "driverUrl", "FORTNITE_DRIVER_URL", DEFAULT_FORTNITE_DRIVER_URL),
       origin,
     ),
-    driverSha256:
-      process.env["FORTNITE_DRIVER_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_DRIVER_SHA256,
-    kduUrl: absoluteUrl(process.env["FORTNITE_KDU_URL"] ?? DEFAULT_FORTNITE_KDU_URL, origin),
-    kduSha256:
-      process.env["FORTNITE_KDU_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_KDU_SHA256,
+    driverSha256: resolveField(
+      release,
+      "driverSha256",
+      "FORTNITE_DRIVER_SHA256",
+      DEFAULT_FORTNITE_DRIVER_SHA256,
+      true,
+    ),
+    kduUrl: absoluteUrl(
+      resolveField(release, "kduUrl", "FORTNITE_KDU_URL", DEFAULT_FORTNITE_KDU_URL),
+      origin,
+    ),
+    kduSha256: resolveField(
+      release,
+      "kduSha256",
+      "FORTNITE_KDU_SHA256",
+      DEFAULT_FORTNITE_KDU_SHA256,
+      true,
+    ),
     kduDllUrl: absoluteUrl(
-      process.env["FORTNITE_KDU_DLL_URL"] ?? DEFAULT_FORTNITE_KDU_DLL_URL,
+      resolveField(release, "kduDllUrl", "FORTNITE_KDU_DLL_URL", DEFAULT_FORTNITE_KDU_DLL_URL),
       origin,
     ),
-    kduDllSha256:
-      process.env["FORTNITE_KDU_DLL_SHA256"]?.trim().toLowerCase() ||
+    kduDllSha256: resolveField(
+      release,
+      "kduDllSha256",
+      "FORTNITE_KDU_DLL_SHA256",
       DEFAULT_FORTNITE_KDU_DLL_SHA256,
-    dllUrl: absoluteUrl(process.env["FORTNITE_DLL_URL"] ?? DEFAULT_FORTNITE_DLL_URL, origin),
-    dllSha256:
-      process.env["FORTNITE_DLL_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_DLL_SHA256,
+      true,
+    ),
+    dllUrl: absoluteUrl(
+      resolveField(release, "dllUrl", "FORTNITE_DLL_URL", DEFAULT_FORTNITE_DLL_URL),
+      origin,
+    ),
+    dllSha256: resolveField(
+      release,
+      "dllSha256",
+      "FORTNITE_DLL_SHA256",
+      DEFAULT_FORTNITE_DLL_SHA256,
+      true,
+    ),
     offsetsUrl: absoluteUrl(
-      process.env["FORTNITE_OFFSETS_URL"] ?? DEFAULT_FORTNITE_OFFSETS_URL,
+      resolveField(release, "offsetsUrl", "FORTNITE_OFFSETS_URL", DEFAULT_FORTNITE_OFFSETS_URL),
       origin,
     ),
-    offsetsSha256:
-      process.env["FORTNITE_OFFSETS_SHA256"]?.trim().toLowerCase() ||
+    offsetsSha256: resolveField(
+      release,
+      "offsetsSha256",
+      "FORTNITE_OFFSETS_SHA256",
       DEFAULT_FORTNITE_OFFSETS_SHA256,
+      true,
+    ),
     loaderUrl: absoluteUrl(
-      process.env["FORTNITE_LOADER_URL"] ?? DEFAULT_FORTNITE_LOADER_URL,
+      resolveField(release, "loaderUrl", "FORTNITE_LOADER_URL", DEFAULT_FORTNITE_LOADER_URL),
       origin,
     ),
-    loaderSha256:
-      process.env["FORTNITE_LOADER_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_LOADER_SHA256,
-    hostUrl: absoluteUrl(process.env["FORTNITE_HOST_URL"] ?? DEFAULT_FORTNITE_HOST_URL, origin),
-    hostSha256:
-      process.env["FORTNITE_HOST_SHA256"]?.trim().toLowerCase() || DEFAULT_FORTNITE_HOST_SHA256,
-    packageVersion:
-      process.env["FORTNITE_PACKAGE_VERSION"]?.trim() || DEFAULT_FORTNITE_PACKAGE_VERSION,
+    loaderSha256: resolveField(
+      release,
+      "loaderSha256",
+      "FORTNITE_LOADER_SHA256",
+      DEFAULT_FORTNITE_LOADER_SHA256,
+      true,
+    ),
+    hostUrl: absoluteUrl(
+      resolveField(release, "hostUrl", "FORTNITE_HOST_URL", DEFAULT_FORTNITE_HOST_URL),
+      origin,
+    ),
+    hostSha256: resolveField(
+      release,
+      "hostSha256",
+      "FORTNITE_HOST_SHA256",
+      DEFAULT_FORTNITE_HOST_SHA256,
+      true,
+    ),
+    packageVersion: resolveField(
+      release,
+      "packageVersion",
+      "FORTNITE_PACKAGE_VERSION",
+      DEFAULT_FORTNITE_PACKAGE_VERSION,
+    ),
   };
 }
 
 /** Manifesto do cheat do BloodStrike (executável nokey, aberto como administrador). */
-export function buildBloodstrikeManifest(requestUrl: string): BloodstrikePanelManifest {
+export function buildBloodstrikeManifest(
+  requestUrl: string,
+  release?: CheatReleaseEntry,
+): BloodstrikePanelManifest {
   const origin = new URL(requestUrl).origin;
   return {
     product: "bloodstrike",
     cheatUrl: absoluteUrl(
-      process.env["BLOODSTRIKE_CHEAT_URL"] ?? DEFAULT_BLOODSTRIKE_CHEAT_URL,
+      resolveField(
+        release,
+        "cheatUrl",
+        "BLOODSTRIKE_CHEAT_URL",
+        DEFAULT_BLOODSTRIKE_CHEAT_URL,
+      ),
       origin,
     ),
-    cheatSha256:
-      process.env["BLOODSTRIKE_CHEAT_SHA256"]?.trim().toLowerCase() ||
+    cheatSha256: resolveField(
+      release,
+      "cheatSha256",
+      "BLOODSTRIKE_CHEAT_SHA256",
       DEFAULT_BLOODSTRIKE_CHEAT_SHA256,
-    cheatVersion:
-      process.env["BLOODSTRIKE_CHEAT_VERSION"]?.trim() || DEFAULT_BLOODSTRIKE_CHEAT_VERSION,
+      true,
+    ),
+    cheatVersion: resolveField(
+      release,
+      "cheatVersion",
+      "BLOODSTRIKE_CHEAT_VERSION",
+      DEFAULT_BLOODSTRIKE_CHEAT_VERSION,
+    ),
   };
 }
 
@@ -404,31 +520,66 @@ function gateManifestDownloads<T extends object>(manifest: T, origin: string): T
   return result as T;
 }
 
+/** Manifesto cru (sem URLs assinadas), já com os overrides publicados pelo painel. */
+export function buildRawPanelManifest(
+  product: AuthProduct | "fortnite",
+  requestUrl: string,
+  releases?: CheatReleases,
+): PanelManifest {
+  const origin = new URL(requestUrl).origin;
+  if (product === "fortnite") {
+    return buildFortniteManifest(requestUrl, releases?.fortnite);
+  }
+  if (product === "r6") {
+    return { product: "r6", ...buildLauncherManifest(requestUrl, releases?.r6) } as R6PanelManifest;
+  }
+  if (product === "bloodstrike") {
+    return buildBloodstrikeManifest(requestUrl, releases?.bloodstrike);
+  }
+  const cs2: Cs2PanelManifest = {
+    product: "cs2",
+    cheatUrl: absoluteUrl(
+      resolveField(releases?.cs2, "cheatUrl", "CS2_CHEAT_URL", DEFAULT_CS2_CHEAT_URL),
+      origin,
+    ),
+    cheatSha256: resolveField(
+      releases?.cs2,
+      "cheatSha256",
+      "CS2_CHEAT_SHA256",
+      DEFAULT_CS2_CHEAT_SHA256,
+      true,
+    ),
+    cheatVersion: resolveField(
+      releases?.cs2,
+      "cheatVersion",
+      "CS2_CHEAT_VERSION",
+      DEFAULT_CS2_CHEAT_VERSION,
+    ),
+  };
+  return cs2;
+}
+
 /** Manifesto do jogo no painel unificado (`product` e o id do jogo: `cs2`, `r6`, `bloodstrike` ou `fortnite`). */
 export function buildPanelManifest(
   product: AuthProduct | "fortnite",
   requestUrl: string,
+  releases?: CheatReleases,
 ): PanelManifest {
   const origin = new URL(requestUrl).origin;
-  if (product === "fortnite") {
-    return gateManifestDownloads(buildFortniteManifest(requestUrl), origin);
-  }
-  if (product === "r6") {
-    return gateManifestDownloads(
-      { product: "r6", ...buildLauncherManifest(requestUrl) } as R6PanelManifest,
-      origin,
-    );
-  }
-  if (product === "bloodstrike") {
-    return gateManifestDownloads(buildBloodstrikeManifest(requestUrl), origin);
-  }
-  const cs2: Cs2PanelManifest = {
-    product: "cs2",
-    cheatUrl: absoluteUrl(process.env["CS2_CHEAT_URL"] ?? DEFAULT_CS2_CHEAT_URL, origin),
-    cheatSha256: process.env["CS2_CHEAT_SHA256"]?.trim().toLowerCase() || DEFAULT_CS2_CHEAT_SHA256,
-    cheatVersion: process.env["CS2_CHEAT_VERSION"]?.trim() || DEFAULT_CS2_CHEAT_VERSION,
-  };
-  return gateManifestDownloads(cs2, origin);
+  return gateManifestDownloads(buildRawPanelManifest(product, requestUrl, releases), origin);
+}
+
+/**
+ * Manifesto usado em produção: lê os builds publicados pelo painel no bucket privado e
+ * aplica sobre os padrões do código. É o que faz o launcher baixar a versão nova sozinho.
+ */
+export async function buildPanelManifestLive(
+  product: AuthProduct | "fortnite",
+  requestUrl: string,
+): Promise<PanelManifest> {
+  const { getCheatReleases } = await import("@/lib/cheat-releases.server");
+  const releases = await getCheatReleases();
+  return buildPanelManifest(product, requestUrl, releases);
 }
 
 /**
@@ -478,8 +629,10 @@ export async function authorizeLauncher(
       return { ok: false, message: "Licença congelada no painel.", status: 403 };
     }
 
+    const { getCheatReleases } = await import("@/lib/cheat-releases.server");
+    const releases = await getCheatReleases();
     const manifest = gateManifestDownloads(
-      buildLauncherManifest(requestUrl),
+      buildLauncherManifest(requestUrl, releases.r6),
       new URL(requestUrl).origin,
     );
     return {

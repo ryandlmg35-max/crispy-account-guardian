@@ -36,6 +36,7 @@ import {
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { CheatReleasesPanel } from "@/components/cheat-releases-panel";
 import { CrispyLogo } from "@/components/crispy-logo";
 import { IntegrationPanel } from "@/components/integration-panel";
 import { LicenseFormDialog } from "@/components/license-form-dialog";
@@ -570,6 +571,7 @@ function DashboardPage() {
             )}
           </section>
 
+          <CheatReleasesPanel />
           <LicenseKeysPanel />
           <IntegrationPanel />
           <footer className="flex items-center justify-between gap-4 pb-2 font-mono text-[9px] uppercase tracking-[0.14em] text-muted-foreground">

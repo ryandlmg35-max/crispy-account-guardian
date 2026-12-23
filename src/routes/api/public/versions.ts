@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { LAUNCHER_DOWNLOAD } from "@/lib/games";
-import {
-  buildBloodstrikeManifest,
-  buildFortniteManifest,
-  buildLauncherManifest,
-  buildPanelManifest,
+import type {
+  BloodstrikePanelManifest,
+  Cs2PanelManifest,
+  FortnitePanelManifest,
+  R6PanelManifest,
 } from "@/lib/launcher-ticket.server";
+import { buildPanelManifestLive } from "@/lib/launcher-ticket.server";
+import { LAUNCHER_DOWNLOAD } from "@/lib/games";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -15,7 +16,7 @@ const corsHeaders = {
 };
 
 /**
- * Versões e hashes atuais dos cheats/launcher em produção (sem URLs assinadas).
+ * Versões e hashes atuais dos cheats em produção (já com builds publicados pelo painel).
  * O bot do Discord faz polling aqui para anunciar automaticamente quando um cheat atualiza.
  */
 export const Route = createFileRoute("/api/public/versions")({
@@ -23,11 +24,16 @@ export const Route = createFileRoute("/api/public/versions")({
     handlers: {
       OPTIONS: () => new Response(null, { status: 204, headers: corsHeaders }),
       GET: async ({ request }) => {
-        const cs2 = buildPanelManifest("crispy", request.url);
-        const r6 = buildLauncherManifest(request.url);
-        const bs = buildBloodstrikeManifest(request.url);
-        const fn = buildFortniteManifest(request.url);
-        const cs2Manifest = cs2.product === "cs2" ? cs2 : null;
+        const [cs2Raw, r6Raw, bsRaw, fnRaw] = await Promise.all([
+          buildPanelManifestLive("crispy", request.url),
+          buildPanelManifestLive("r6", request.url),
+          buildPanelManifestLive("bloodstrike", request.url),
+          buildPanelManifestLive("fortnite", request.url),
+        ]);
+        const cs2 = cs2Raw as Cs2PanelManifest;
+        const r6 = r6Raw as R6PanelManifest;
+        const bs = bsRaw as BloodstrikePanelManifest;
+        const fn = fnRaw as FortnitePanelManifest;
         return Response.json(
           {
             ok: true,
@@ -39,8 +45,8 @@ export const Route = createFileRoute("/api/public/versions")({
             },
             games: {
               cs2: {
-                version: cs2Manifest?.cheatVersion ?? null,
-                sha256: cs2Manifest?.cheatSha256 ?? null,
+                version: cs2.cheatVersion,
+                sha256: cs2.cheatSha256,
               },
               r6: {
                 version: r6.packageVersion,

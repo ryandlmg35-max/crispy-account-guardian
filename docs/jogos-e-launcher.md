@@ -51,6 +51,14 @@ Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README
 
 Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false` com a mensagem; `401`/`403` encerram a sessão do launcher e voltam para o login.
 
+### Publicar atualização de cheat pelo painel (sem republicar o site)
+
+- O `/painel` admin tem a seção **Atualizações de cheats** (`src/components/cheat-releases-panel.tsx`): escolhe o jogo, a versão nova e o(s) arquivo(s). O navegador calcula o SHA-256, envia o arquivo direto para o bucket privado (`updates/<jogo>/<versao>/<sha10>-<arquivo>`) com URL assinada de upload e depois chama `publishCheatReleaseFromPanel`.
+- O servidor grava o manifesto em `cheat-releases.json` no mesmo bucket (`src/lib/cheat-releases.server.ts`). `buildPanelManifestLive` lê esse JSON (cache de 10 s) e aplica os campos sobre as variáveis de ambiente/padrões do código: **painel > env > padrão**.
+- `/api/public/panel/manifest`, `/api/public/launcher/authorize` e `/api/public/versions` usam o manifesto live. O launcher já valida `cheatSha256`/`packageSha256`/`bypassSha256` e baixa sozinho no próximo **Injetar**; o bot do Discord vê a versão/hash mudar em `/api/public/versions` e anuncia no `↕️update`.
+- R6 e Fortnite aceitam atualização parcial (só o arquivo que mudou; os demais campos continuam os da entrada anterior ou os padrões). CS2 e BloodStrike exigem o executável principal. O botão **Restaurar padrão** remove o override daquele jogo.
+- Uploads novos vão para `updates/...` dentro do bucket `PRIVATE_DOWNLOADS_BUCKET` (não dependem de `public/downloads/` nem de rebuild do site).
+
 ## Launcher R6 legado e bypass
 
 - `CrispyR6.exe` (11,5 MB) — painel antigo do R6, mantido em `public/downloads/` por compatibilidade; tema azul/preto e janela `Crispy`.
