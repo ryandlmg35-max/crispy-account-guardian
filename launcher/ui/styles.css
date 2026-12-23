@@ -1640,3 +1640,37 @@ button {
   border-color: rgba(255, 107, 107, 0.45);
   color: #ffd7dc;
 }
+
+/* Atualização obrigatória */
+.update-card {
+  width: 460px;
+}
+
+.update-versions {
+  margin: 18px 0 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(124, 168, 255, 0.15);
+  background: rgba(7, 12, 22, 0.72);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #9fb8e4;
+}
+
+.update-versions:empty {
+  display: none;
+}
+
+.update-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.update-site-btn {
+  width: 100%;
+  height: 44px;
+  justify-content: center;
+}

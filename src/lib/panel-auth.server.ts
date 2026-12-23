@@ -21,12 +21,14 @@ export const panelLoginSchema = z
   .object({
     username: z.string().trim().min(1).max(64),
     password: z.string().min(1).max(256),
+    launcherVersion: z.string().trim().min(1).max(32).optional(),
   })
   .strict();
 
 export const panelTokenSchema = z
   .object({
     token: z.string().min(16).max(4096),
+    launcherVersion: z.string().trim().min(1).max(32).optional(),
   })
   .strict();
 

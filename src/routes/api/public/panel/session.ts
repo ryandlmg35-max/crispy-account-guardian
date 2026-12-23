@@ -18,6 +18,12 @@ export const Route = createFileRoute("/api/public/panel/session")({
         if (!parsed.success) {
           return publicJson({ ok: false, message: "Sessão inválida. Entre novamente." }, 401);
         }
+        const { isLauncherVersionSupported, launcherOutdatedPayload } =
+          await import("@/lib/launcher-version");
+        if (!isLauncherVersionSupported(parsed.data.launcherVersion)) {
+          const outdated = launcherOutdatedPayload(parsed.data.launcherVersion);
+          return publicJson(outdated, outdated.status);
+        }
         const outcome = await issuePanelCs2Session(parsed.data.token, parsed.data.hwid);
         return publicJson(outcome, outcome.ok ? 200 : outcome.status);
       },

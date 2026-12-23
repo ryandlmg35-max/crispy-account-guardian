@@ -84,6 +84,56 @@
           </div>
         </section>
 
+        <!-- ===== Atualização obrigatória ===== -->
+        <section class="login-screen" id="update-screen" aria-label="Atualização obrigatória" hidden>
+          <div class="login-art" aria-hidden="true">
+            <img src="assets/hero-cs2.jpg" alt="" />
+            <div class="login-art-fade"></div>
+          </div>
+          <div class="login-topbar">
+            <div class="login-topbar-drag pywebview-drag-region"></div>
+            <div class="login-brand">
+              <img class="brand-mark" src="assets/crispy-logo.png" alt="" draggable="false" />
+              <span class="login-brand-name">CRISPY <i>LAUNCHER</i></span>
+            </div>
+            <div class="win-actions">
+              <button class="win-btn" type="button" data-win="minimize" aria-label="Minimizar">
+                <span class="win-min"></span>
+              </button>
+              <button class="win-btn" type="button" data-win="maximize" aria-label="Maximizar">
+                <span class="win-max"></span>
+              </button>
+              <button class="win-btn win-close" type="button" data-win="close" aria-label="Fechar">
+                <svg viewBox="0 0 12 12"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>
+              </button>
+            </div>
+          </div>
+          <div class="login-wrap">
+            <div class="login-card update-card">
+              <p class="eyebrow"><span class="eyebrow-line"></span>ATUALIZAÇÃO OBRIGATÓRIA</p>
+              <h1 class="login-title">Baixe o launcher novo</h1>
+              <p class="login-sub" id="update-message">
+                Seu CrispyLauncher está desatualizado. Baixe a versão nova para continuar usando
+                os cheats.
+              </p>
+              <p class="update-versions" id="update-versions"></p>
+              <div class="update-actions">
+                <button class="btn-primary login-submit" type="button" id="update-download">
+                  <span>Baixar launcher atualizado</span>
+                </button>
+                <button class="btn-ghost update-site-btn" type="button" id="update-site">
+                  Abrir o site
+                </button>
+              </div>
+              <p class="login-error" id="update-feedback" role="status"></p>
+            </div>
+          </div>
+          <div class="login-status">
+            <span class="status-dot"></span>
+            <span>Versão antiga bloqueada</span>
+          </div>
+        </section>
+
         <!-- ===== App ===== -->
         <div class="app-shell" id="app-shell" hidden>
           <aside class="sidebar">

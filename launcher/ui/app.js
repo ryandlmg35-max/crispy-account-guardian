@@ -104,6 +104,12 @@
 
   const launcher = $("launcher");
   const loginScreen = $("login-screen");
+  const updateScreen = $("update-screen");
+  const updateMessage = $("update-message");
+  const updateVersions = $("update-versions");
+  const updateDownload = $("update-download");
+  const updateSite = $("update-site");
+  const updateFeedback = $("update-feedback");
   const appShell = $("app-shell");
   const grid = $("games-grid");
   const loginForm = $("login-form");
@@ -252,11 +258,36 @@
     launcher.dataset.view = view;
   }
 
+  function showUpdate(info) {
+    const data = info && typeof info === "object" ? info : {};
+    account = null;
+    currentGame = null;
+    injecting = false;
+    appShell.hidden = true;
+    loginScreen.hidden = true;
+    updateScreen.hidden = false;
+    updateMessage.textContent =
+      data.message ||
+      "Seu CrispyLauncher está desatualizado. Baixe a versão nova para continuar usando os cheats.";
+    const currentVersion = data.launcherVersion || data.yourVersion || "";
+    const latestVersion = data.currentVersion || data.minVersion || "";
+    updateVersions.textContent = [
+      currentVersion ? `Sua versão: ${currentVersion}` : "",
+      latestVersion ? `Nova versão: ${latestVersion}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    updateFeedback.textContent = "";
+    updateDownload.disabled = false;
+    updateDownload.querySelector("span").textContent = "Baixar launcher atualizado";
+  }
+
   function showLogin(message) {
     account = null;
     currentGame = null;
     injecting = false;
     appShell.hidden = true;
+    updateScreen.hidden = true;
     loginScreen.hidden = false;
     loginError.textContent = message || "";
     loginSubmit.disabled = false;
@@ -292,6 +323,7 @@
 
   function showApp() {
     loginScreen.hidden = true;
+    updateScreen.hidden = true;
     appShell.hidden = false;
     populateAccount();
     selectedGame = account.unlockedGame === "all" ? "cs2" : account.unlockedGame || "cs2";
@@ -337,6 +369,10 @@
     if (!account) return { allowed: false, sessionExpired: true };
     try {
       const result = await callApi("check_game", gameId);
+      if (result && result.launcherOutdated) {
+        showUpdate(result);
+        return { allowed: false, launcherOutdated: true };
+      }
       if (result && result.ok === false) {
         if (result.sessionExpired) {
           showLogin(result.message || "Sessão expirada. Entre novamente.");
@@ -384,7 +420,7 @@
     checkingGame = null;
     card.classList.remove("is-checking");
 
-    if (check.sessionExpired) return;
+    if (check.sessionExpired || check.launcherOutdated) return;
     if (!check.allowed) {
       populateAccount();
       renderCards();
@@ -465,6 +501,10 @@
           showLogin(event.message || "Sessão expirada. Entre novamente.");
           return;
         }
+        if (event.launcherOutdated) {
+          showUpdate(event.update || { message: event.message });
+          return;
+        }
         finishInject({ error: event.message || "Falha ao injetar." });
       }
     },
@@ -482,6 +522,10 @@
       const result = await callApi("inject", currentGame);
       if (!result || !result.ok) {
         injecting = false;
+        if (result && result.launcherOutdated) {
+          showUpdate(result);
+          return;
+        }
         if (result && result.sessionExpired) {
           showLogin(result.message || "Sessão expirada. Entre novamente.");
           return;
@@ -508,6 +552,27 @@
     callApi("open_site", "/criar-conta").catch(() => {});
   });
 
+  updateDownload.addEventListener("click", async () => {
+    updateDownload.disabled = true;
+    updateDownload.querySelector("span").textContent = "Abrindo download...";
+    updateFeedback.textContent = "";
+    try {
+      const result = await callApi("download_update");
+      updateFeedback.textContent =
+        (result && result.message) ||
+        "Se o download não abrir, clique em Abrir o site e baixe pela sua conta.";
+    } catch {
+      updateFeedback.textContent = "Abra o site para baixar o launcher atualizado.";
+    } finally {
+      updateDownload.disabled = false;
+      updateDownload.querySelector("span").textContent = "Baixar launcher atualizado";
+    }
+  });
+
+  updateSite.addEventListener("click", () => {
+    callApi("open_site", "/").catch(() => {});
+  });
+
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const username = loginUser.value.trim();
@@ -521,6 +586,10 @@
     loginSubmit.querySelector("span").textContent = "Entrando...";
     try {
       const result = await callApi("login", username, password);
+      if (result && result.launcherOutdated) {
+        showUpdate(result);
+        return;
+      }
       if (!result || !result.ok) {
         if (result && result.sessionExpired) {
           loginError.textContent = result.message || "Sessão expirada. Entre novamente.";
@@ -614,6 +683,10 @@
     try {
       const result = await callApi("boot");
       applyBootInfo(result);
+      if (result && result.launcherOutdated) {
+        showUpdate(result);
+        return;
+      }
       if (result && result.ok && result.account) {
         account = result.account;
         showApp();
@@ -640,7 +713,7 @@
       boot: async () => ({
         ok: screen !== "login",
         site: "https://cispycheats.site",
-        version: "1.0",
+        version: "1.1",
         account: screen === "login" ? null : demoAccount,
       }),
       login: async () => ({ ok: true, account: demoAccount }),
@@ -672,6 +745,10 @@
         return { ok: true };
       },
       open_site: async () => ({ ok: true }),
+      download_update: async () => ({
+        ok: true,
+        message: "Download do launcher atualizado iniciado no navegador.",
+      }),
       window_minimize: async () => ({ ok: true }),
       window_maximize: async () => ({ ok: true }),
       window_close: async () => ({ ok: true }),

@@ -33,7 +33,7 @@ import webview
 
 DEFAULT_SITE_URL = "https://cispycheats.site"
 APP_TITLE = "CRISPY"
-APP_VERSION = "1.0"
+APP_VERSION = "1.1"
 PROTOCOL = "crispy"
 GAME_PRODUCTS = {
     "cs2": "crispy",
@@ -529,6 +529,21 @@ def post_json(url: str, payload: dict) -> dict:
         return {"ok": False, "status": 0, "message": "Não foi possível falar com o servidor do Crispy."}
 
 
+def get_json(url: str, timeout: int = 15) -> dict:
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": f"CrispyLauncher/{APP_VERSION}"},
+    )
+    try:
+        with open_url_with_redirects(request, 10, timeout=timeout) as response:
+            body = response.read().decode("utf-8", "replace")
+            parsed = json.loads(body)
+            return parsed if isinstance(parsed, dict) else {"ok": False, "message": "Resposta inválida."}
+    except Exception as exc:
+        log("get_json error (%s): %r" % (url, exc))
+        return {"ok": False, "status": 0, "message": "Não foi possível falar com o servidor do Crispy."}
+
+
 def download_file(url: str, destination: str, expected_sha: str | None, on_progress) -> None:
     os.makedirs(os.path.dirname(destination), exist_ok=True)
     partial_path = destination + ".part"
@@ -634,6 +649,30 @@ class LauncherBridge:
 
     # ---------- sessao ----------
 
+    def _outdated_payload(self, result: dict | None = None) -> dict:
+        result = result or {}
+        return {
+            "ok": False,
+            "launcherOutdated": True,
+            "launcherVersion": APP_VERSION,
+            "message": result.get("message")
+            or "Seu CrispyLauncher está desatualizado. Baixe a versão nova para continuar usando os cheats.",
+            "minVersion": result.get("minVersion"),
+            "currentVersion": result.get("currentVersion") or result.get("version"),
+            "downloadUrl": result.get("downloadUrl") or "/api/public/launcher-download",
+            "siteUrl": result.get("siteUrl") or "/",
+        }
+
+    def _check_launcher_version(self) -> dict | None:
+        result = get_json(
+            f"{self.site}/api/public/launcher/version?version={urllib.parse.quote(APP_VERSION)}"
+        )
+        if result.get("ok") and result.get("updateRequired"):
+            return self._outdated_payload(result)
+        if result.get("launcherOutdated"):
+            return self._outdated_payload(result)
+        return None
+
     def _account_payload(self) -> dict:
         return {
             "user": self.user,
@@ -683,7 +722,10 @@ class LauncherBridge:
         self._save_session()
 
     def _authorize_ticket(self, ticket: str) -> dict | None:
-        result = post_json(f"{self.site}/api/public/launcher/authorize", {"ticket": ticket})
+        result = post_json(
+            f"{self.site}/api/public/launcher/authorize",
+            {"ticket": ticket, "launcherVersion": APP_VERSION},
+        )
         if not result.get("ok"):
             return result
         manifest = result.get("manifest") or {}
@@ -700,10 +742,16 @@ class LauncherBridge:
 
     def boot(self) -> dict:
         info = {"site": self.site, "version": APP_VERSION}
+        outdated = self._check_launcher_version()
+        if outdated:
+            log("boot blocked: launcher outdated version=%s" % APP_VERSION)
+            return {**info, **outdated}
         if self.pending_ticket:
             ticket = self.pending_ticket
             self.pending_ticket = None
             result = self._authorize_ticket(ticket)
+            if result and result.get("launcherOutdated"):
+                return {**info, **self._outdated_payload(result)}
             if result and result.get("ok"):
                 return {**info, "ok": True, "account": self._account_payload()}
             message = (result or {}).get("message") or "Ticket inválido ou expirado."
@@ -712,7 +760,12 @@ class LauncherBridge:
         saved = read_json(SESSION_PATH)
         token = saved.get("token")
         if isinstance(token, str) and token:
-            result = post_json(f"{self.site}/api/public/panel/account", {"token": token})
+            result = post_json(
+                f"{self.site}/api/public/panel/account",
+                {"token": token, "launcherVersion": APP_VERSION},
+            )
+            if result.get("launcherOutdated"):
+                return {**info, **self._outdated_payload(result)}
             if result.get("ok"):
                 self.token = token
                 self.user = result.get("user")
@@ -738,8 +791,10 @@ class LauncherBridge:
         self._clear_session()
         result = post_json(
             f"{self.site}/api/public/panel/login",
-            {"username": username, "password": password},
+            {"username": username, "password": password, "launcherVersion": APP_VERSION},
         )
+        if result.get("launcherOutdated"):
+            return self._outdated_payload(result)
         if not result.get("ok"):
             return {"ok": False, "message": result.get("message") or "Usuário ou senha inválidos."}
         self._set_token_account(result)
@@ -753,8 +808,11 @@ class LauncherBridge:
         game = (game or "").strip().lower()
         if self.token:
             result = post_json(
-                f"{self.site}/api/public/panel/check", {"token": self.token, "game": game}
+                f"{self.site}/api/public/panel/check",
+                {"token": self.token, "game": game, "launcherVersion": APP_VERSION},
             )
+            if result.get("launcherOutdated"):
+                return self._outdated_payload(result)
             if result.get("ok"):
                 if "licenseExpiresAt" in result:
                     self.license_expires = result.get("licenseExpiresAt")
@@ -818,8 +876,16 @@ class LauncherBridge:
         if game == "r6" and self.ticket_manifest is not None:
             return self.ticket_manifest
         result = post_json(
-            f"{self.site}/api/public/panel/manifest", {"token": self.token, "game": game}
+            f"{self.site}/api/public/panel/manifest",
+            {"token": self.token, "game": game, "launcherVersion": APP_VERSION},
         )
+        if result.get("launcherOutdated"):
+            error = RuntimeError(
+                result.get("message") or "Seu CrispyLauncher está desatualizado."
+            )
+            error.launcher_outdated = True  # type: ignore[attr-defined]
+            error.outdated = self._outdated_payload(result)  # type: ignore[attr-defined]
+            raise error
         if not result.get("ok"):
             message = result.get("message") or "Não foi possível validar sua key."
             error = RuntimeError(message)
@@ -849,13 +915,18 @@ class LauncherBridge:
         except Exception as error:  # noqa: BLE001 - reportado para a UI
             log("inject failed game=%s: %r" % (game, error))
             session_expired = bool(getattr(error, "session_expired", False))
+            launcher_outdated = bool(getattr(error, "launcher_outdated", False))
             if session_expired:
                 self._clear_session()
-            self._emit(
-                type="error",
-                message=str(error),
-                sessionExpired=session_expired,
-            )
+            payload = {
+                "type": "error",
+                "message": str(error),
+                "sessionExpired": session_expired,
+            }
+            if launcher_outdated:
+                payload["launcherOutdated"] = True
+                payload["update"] = getattr(error, "outdated", None)
+            self._emit(**payload)
         finally:
             with self._lock:
                 self.injecting = False
@@ -877,8 +948,15 @@ class LauncherBridge:
             raise error
         result = post_json(
             f"{self.site}/api/public/panel/session",
-            {"token": self.token, "hwid": machine_id()},
+            {"token": self.token, "hwid": machine_id(), "launcherVersion": APP_VERSION},
         )
+        if result.get("launcherOutdated"):
+            error = RuntimeError(
+                result.get("message") or "Seu CrispyLauncher está desatualizado."
+            )
+            error.launcher_outdated = True  # type: ignore[attr-defined]
+            error.outdated = self._outdated_payload(result)  # type: ignore[attr-defined]
+            raise error
         if not result.get("ok"):
             message = result.get("message") or "Não foi possível autorizar a injeção do CS2."
             error = RuntimeError(message)
@@ -1278,6 +1356,26 @@ class LauncherBridge:
             path = "/" + str(path)
         webbrowser.open(self.site + path)
         return {"ok": True}
+
+    def download_update(self) -> dict:
+        payload: dict = {"launcherVersion": APP_VERSION}
+        if self.token:
+            payload["token"] = self.token
+        result = post_json(f"{self.site}/api/public/launcher/update", payload)
+        url = result.get("url")
+        if result.get("ok") and isinstance(url, str) and url.startswith("http"):
+            webbrowser.open(url)
+            return {
+                "ok": True,
+                "message": "Download do launcher atualizado iniciado no navegador.",
+            }
+        webbrowser.open(self.site + "/")
+        return {
+            "ok": False,
+            "siteOpened": True,
+            "message": result.get("message")
+            or "Abra o site, entre na sua conta e baixe o launcher atualizado.",
+        }
 
     def window_minimize(self) -> dict:
         try:

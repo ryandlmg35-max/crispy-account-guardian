@@ -27,6 +27,8 @@ import { Route as ApiPublicAuthHeartbeatRouteImport } from './routes/api/public/
 import { Route as ApiPublicAuthLoginRouteImport } from './routes/api/public/auth/login'
 import { Route as ApiPublicAuthPublicKeyRouteImport } from './routes/api/public/auth/public-key'
 import { Route as ApiPublicLauncherAuthorizeRouteImport } from './routes/api/public/launcher/authorize'
+import { Route as ApiPublicLauncherUpdateRouteImport } from './routes/api/public/launcher/update'
+import { Route as ApiPublicLauncherVersionRouteImport } from './routes/api/public/launcher/version'
 import { Route as ApiPublicPanelAccountRouteImport } from './routes/api/public/panel/account'
 import { Route as ApiPublicPanelCheckRouteImport } from './routes/api/public/panel/check'
 import { Route as ApiPublicPanelLoginRouteImport } from './routes/api/public/panel/login'
@@ -125,6 +127,17 @@ const ApiPublicLauncherAuthorizeRoute =
     path: '/api/public/launcher/authorize',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicLauncherUpdateRoute = ApiPublicLauncherUpdateRouteImport.update({
+  id: '/api/public/launcher/update',
+  path: '/api/public/launcher/update',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicLauncherVersionRoute =
+  ApiPublicLauncherVersionRouteImport.update({
+    id: '/api/public/launcher/version',
+    path: '/api/public/launcher/version',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicPanelAccountRoute = ApiPublicPanelAccountRouteImport.update({
   id: '/api/public/panel/account',
   path: '/api/public/panel/account',
@@ -175,6 +188,8 @@ export interface FileRoutesByFullPath {
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
   '/api/public/launcher/authorize': typeof ApiPublicLauncherAuthorizeRoute
+  '/api/public/launcher/update': typeof ApiPublicLauncherUpdateRoute
+  '/api/public/launcher/version': typeof ApiPublicLauncherVersionRoute
   '/api/public/panel/account': typeof ApiPublicPanelAccountRoute
   '/api/public/panel/check': typeof ApiPublicPanelCheckRoute
   '/api/public/panel/login': typeof ApiPublicPanelLoginRoute
@@ -200,6 +215,8 @@ export interface FileRoutesByTo {
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
   '/api/public/launcher/authorize': typeof ApiPublicLauncherAuthorizeRoute
+  '/api/public/launcher/update': typeof ApiPublicLauncherUpdateRoute
+  '/api/public/launcher/version': typeof ApiPublicLauncherVersionRoute
   '/api/public/panel/account': typeof ApiPublicPanelAccountRoute
   '/api/public/panel/check': typeof ApiPublicPanelCheckRoute
   '/api/public/panel/login': typeof ApiPublicPanelLoginRoute
@@ -227,6 +244,8 @@ export interface FileRoutesById {
   '/api/public/auth/login': typeof ApiPublicAuthLoginRoute
   '/api/public/auth/public-key': typeof ApiPublicAuthPublicKeyRoute
   '/api/public/launcher/authorize': typeof ApiPublicLauncherAuthorizeRoute
+  '/api/public/launcher/update': typeof ApiPublicLauncherUpdateRoute
+  '/api/public/launcher/version': typeof ApiPublicLauncherVersionRoute
   '/api/public/panel/account': typeof ApiPublicPanelAccountRoute
   '/api/public/panel/check': typeof ApiPublicPanelCheckRoute
   '/api/public/panel/login': typeof ApiPublicPanelLoginRoute
@@ -254,6 +273,8 @@ export interface FileRouteTypes {
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
     | '/api/public/launcher/authorize'
+    | '/api/public/launcher/update'
+    | '/api/public/launcher/version'
     | '/api/public/panel/account'
     | '/api/public/panel/check'
     | '/api/public/panel/login'
@@ -279,6 +300,8 @@ export interface FileRouteTypes {
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
     | '/api/public/launcher/authorize'
+    | '/api/public/launcher/update'
+    | '/api/public/launcher/version'
     | '/api/public/panel/account'
     | '/api/public/panel/check'
     | '/api/public/panel/login'
@@ -305,6 +328,8 @@ export interface FileRouteTypes {
     | '/api/public/auth/login'
     | '/api/public/auth/public-key'
     | '/api/public/launcher/authorize'
+    | '/api/public/launcher/update'
+    | '/api/public/launcher/version'
     | '/api/public/panel/account'
     | '/api/public/panel/check'
     | '/api/public/panel/login'
@@ -331,6 +356,8 @@ export interface RootRouteChildren {
   ApiPublicAuthLoginRoute: typeof ApiPublicAuthLoginRoute
   ApiPublicAuthPublicKeyRoute: typeof ApiPublicAuthPublicKeyRoute
   ApiPublicLauncherAuthorizeRoute: typeof ApiPublicLauncherAuthorizeRoute
+  ApiPublicLauncherUpdateRoute: typeof ApiPublicLauncherUpdateRoute
+  ApiPublicLauncherVersionRoute: typeof ApiPublicLauncherVersionRoute
   ApiPublicPanelAccountRoute: typeof ApiPublicPanelAccountRoute
   ApiPublicPanelCheckRoute: typeof ApiPublicPanelCheckRoute
   ApiPublicPanelLoginRoute: typeof ApiPublicPanelLoginRoute
@@ -467,6 +494,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLauncherAuthorizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/launcher/update': {
+      id: '/api/public/launcher/update'
+      path: '/api/public/launcher/update'
+      fullPath: '/api/public/launcher/update'
+      preLoaderRoute: typeof ApiPublicLauncherUpdateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/launcher/version': {
+      id: '/api/public/launcher/version'
+      path: '/api/public/launcher/version'
+      fullPath: '/api/public/launcher/version'
+      preLoaderRoute: typeof ApiPublicLauncherVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/panel/account': {
       id: '/api/public/panel/account'
       path: '/api/public/panel/account'
@@ -541,6 +582,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicAuthLoginRoute: ApiPublicAuthLoginRoute,
   ApiPublicAuthPublicKeyRoute: ApiPublicAuthPublicKeyRoute,
   ApiPublicLauncherAuthorizeRoute: ApiPublicLauncherAuthorizeRoute,
+  ApiPublicLauncherUpdateRoute: ApiPublicLauncherUpdateRoute,
+  ApiPublicLauncherVersionRoute: ApiPublicLauncherVersionRoute,
   ApiPublicPanelAccountRoute: ApiPublicPanelAccountRoute,
   ApiPublicPanelCheckRoute: ApiPublicPanelCheckRoute,
   ApiPublicPanelLoginRoute: ApiPublicPanelLoginRoute,

@@ -19,6 +19,12 @@ export const Route = createFileRoute("/api/public/panel/login")({
         if (!parsed.success) {
           return publicJson({ ok: false, message: "Informe usuário e senha." }, 400);
         }
+        const { isLauncherVersionSupported, launcherOutdatedPayload } =
+          await import("@/lib/launcher-version");
+        if (!isLauncherVersionSupported(parsed.data.launcherVersion)) {
+          const outdated = launcherOutdatedPayload(parsed.data.launcherVersion);
+          return publicJson(outdated, outdated.status);
+        }
         const outcome = await performPanelLogin(parsed.data, pickClientIp(request.headers));
         return publicJson(outcome, outcome.ok ? 200 : outcome.status);
       },

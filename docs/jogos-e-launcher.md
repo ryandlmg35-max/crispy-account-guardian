@@ -43,14 +43,23 @@ Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README
 
 | Rota                                | Corpo                              | Devolve                                                                                   |
 | ----------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
-| `POST /api/public/panel/login`      | `{ username, password }`           | `{ ok, token, user, product, licenseExpiresAt, unlockedGame }` ou erro                   |
-| `POST /api/public/panel/account`    | `{ token }`                        | Conta logada: `user`, `product`, `licenseExpiresAt`, `unlockedGame`                        |
-| `POST /api/public/panel/check`      | `{ token, game }`                  | `{ ok, allowed, game, user, product, licenseExpiresAt, message? }`                         |
-| `POST /api/public/panel/manifest`   | `{ token, game? }`                 | Manifesto de download do jogo (CS2: `cheatUrl`; R6: `packageUrl`, `bypassUrl`, hashes)     |
-| `POST /api/public/panel/session`    | `{ token, hwid }`                  | Token ECDSA do Crispy vinculado ao HWID do PC (somente CS2), para injeção direta sem login |
-| `POST /api/public/launcher/authorize` | `{ ticket }`                     | Revalida ticket HMAC de 5 min e devolve manifesto R6 (compatível com o fluxo do site)      |
+| `POST /api/public/panel/login`      | `{ username, password, launcherVersion }` | `{ ok, token, user, product, licenseExpiresAt, unlockedGame }` ou erro                   |
+| `POST /api/public/panel/account`    | `{ token, launcherVersion }`      | Conta logada: `user`, `product`, `licenseExpiresAt`, `unlockedGame`                        |
+| `POST /api/public/panel/check`      | `{ token, game, launcherVersion }` | `{ ok, allowed, game, user, product, licenseExpiresAt, message? }`                         |
+| `POST /api/public/panel/manifest`   | `{ token, game?, launcherVersion }` | Manifesto de download do jogo (CS2: `cheatUrl`; R6: `packageUrl`, `bypassUrl`, hashes)     |
+| `POST /api/public/panel/session`    | `{ token, hwid, launcherVersion }` | Token ECDSA do Crispy vinculado ao HWID do PC (somente CS2), para injeção direta sem login |
+| `POST /api/public/launcher/authorize` | `{ ticket, launcherVersion }`   | Revalida ticket HMAC de 5 min e devolve manifesto R6 (compatível com o fluxo do site)      |
+| `GET /api/public/launcher/version`  | `?version=1.1`                     | `{ version, minVersion, updateRequired, message?, downloadUrl, siteUrl }`                  |
+| `POST /api/public/launcher/update`  | `{ token?, launcherVersion? }`     | Link assinado do `CrispyLauncher.exe` novo (conta com key ativa) ou erro 403/503          |
 
 Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false` com a mensagem; `401`/`403` encerram a sessão do launcher e voltam para o login.
+
+### Trava de launcher antigo (atualização obrigatória)
+
+- O launcher envia `launcherVersion: APP_VERSION` em toda chamada `/api/public/panel/*` e `/api/public/launcher/authorize`. O servidor (`src/lib/launcher-version.ts`) aceita versão `>=` à mínima — `LAUNCHER_MIN_VERSION` ou `LAUNCHER_DOWNLOAD.version` de `src/lib/games.ts`.
+- Versão ausente (launcher antigo) ou menor que a mínima recebe HTTP `426` com `{ ok: false, launcherOutdated: true, message, minVersion, currentVersion, downloadUrl, siteUrl }`. O `/api/public/panel/account` também bloqueia logo no boot.
+- No boot o launcher consulta `GET /api/public/launcher/version`; se `updateRequired` vier `true`, a tela de login some e aparece a tela **Atualização obrigatória** com a mensagem, versões (sua/nova) e os botões **Baixar launcher atualizado** (pede o link assinado em `POST /api/public/launcher/update` e abre no navegador; exige conta com key ativa) e **Abrir o site**.
+- Para forçar todo mundo a atualizar ao publicar um launcher novo: recompile com `launcher/build.ps1`, suba o `CrispyLauncher.exe` novo e suba `LAUNCHER_DOWNLOAD.version` em `src/lib/games.ts` (ou defina `LAUNCHER_MIN_VERSION` no ambiente) para a versão do build novo. O `APP_VERSION` do `crispy_launcher.py` precisa bater com a versão mínima.
 
 ### Publicar atualização de cheat pelo painel (sem republicar o site)
 
@@ -72,6 +81,7 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 | Variável             | Default                                          | Observação                                                                      |
 | -------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `LAUNCHER_SECRET`    | fallback service role                           | Recomendado definir um valor próprio e estável em produção.                     |
+| `LAUNCHER_MIN_VERSION` | versão de `LAUNCHER_DOWNLOAD` em `games.ts`   | Versão mínima aceita pelo servidor; launchers abaixo dela ficam travados (426). |
 | `TURNSTILE_SECRET_KEY` | opcional                                        | Quando definido, o resgate grátis exige o token do Turnstile. Sem ele, segue só com rate limit. |
 | `PRIVATE_DOWNLOADS_BUCKET` | vazio (mantém URLs estáticas)               | Bucket privado do Supabase Storage com os arquivos de `downloads/`. Quando definido, o manifesto entrega URLs assinadas de 5 min via `/api/public/download`. |
 | `DOWNLOAD_SIGNING_SECRET` | fallback `LAUNCHER_SECRET`/service role      | Segredo do HMAC dos links de download assinados.                                 |
