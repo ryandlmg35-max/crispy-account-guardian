@@ -70,6 +70,25 @@ const BLOODSTRIKE_STEPS: Step[] = [
   },
 ];
 
+const VALORANT_STEPS: Step[] = [
+  {
+    title: "Garanta sua key Valorant",
+    text: "Escolha um plano acima e pague via Pix, ou use uma key VAL-XXXX-XXXX-XXXX. Crie a conta com a key ou entre e resgate na área do cliente — o Valorant fica liberado no launcher.",
+  },
+  {
+    title: "Prepare o PC para o cheat",
+    text: "Desative o antivírus e o Isolamento do núcleo (HVCI) e deixe o Vanguard fechado/offline antes de abrir o launcher.",
+  },
+  {
+    title: "Abra o CrispyLauncher.exe e clique em Injetar",
+    text: "Entre com a sua conta e selecione o Valorant. O launcher baixa o valorant_patched.exe pelo site, confere o SHA-256 e abre como administrador já com a key preenchida — clique em entender para acessar o menu.",
+  },
+  {
+    title: "Abra o Valorant e configure o visual",
+    text: "Entre no jogo com o cheat aberto e configure a cor dos bonecos (ESP) para roxo.",
+  },
+];
+
 function GameTop({ game }: { game: StoreGame }) {
   return (
     <section className="pt-8 sm:pt-10">
@@ -245,8 +264,8 @@ function GamePlans({
             <div>
               <div className="text-sm font-bold">Ainda não quer comprar? Teste grátis.</div>
               <div className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                1 dia grátis no CS2 e 3 horas no R6 e no BloodStrike, sem cartão — a key de teste
-                sai na criação de conta.
+                1 dia grátis no CS2 e 3 horas no R6, no BloodStrike e no Valorant, sem cartão —
+                a key de teste sai na criação de conta.
               </div>
             </div>
           </div>
@@ -385,7 +404,7 @@ function UnavailableGame({ game }: { game: StoreGame | null }) {
             </h1>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               {game
-                ? "Esse jogo ainda não tem cheat no Crispy. Os jogos disponíveis hoje são Counter-Strike 2, Rainbow Six Siege e BloodStrike."
+                ? "Esse jogo ainda não tem cheat no Crispy. Os jogos disponíveis hoje são Counter-Strike 2, Rainbow Six Siege, BloodStrike e Valorant."
                 : "O endereço não corresponde a nenhum jogo da grade. Volte para a lista e escolha um jogo disponível."}
             </p>
 
@@ -421,7 +440,14 @@ export function GameDetailPage({ gameId }: { gameId: string }) {
 
   const isCs2 = game.gameId === "cs2";
   const isR6 = game.gameId === "r6";
-  const steps = isCs2 ? CS2_STEPS : isR6 ? R6_STEPS : BLOODSTRIKE_STEPS;
+  const isValorant = game.gameId === "valorant";
+  const steps = isCs2
+    ? CS2_STEPS
+    : isR6
+      ? R6_STEPS
+      : isValorant
+        ? VALORANT_STEPS
+        : BLOODSTRIKE_STEPS;
 
   return (
     <div className="st-page">
@@ -436,6 +462,12 @@ export function GameDetailPage({ gameId }: { gameId: string }) {
             keyExample="R6-XXXX-XXXX-XXXX"
             gameName="R6"
             intro="O Rainbow Six Siege também pode ser liberado por uma key R6 na sua conta Crispy."
+          />
+        ) : isValorant ? (
+          <KeyAccess
+            keyExample="VAL-XXXX-XXXX-XXXX"
+            gameName="Valorant"
+            intro="O Valorant também pode ser liberado por uma key VAL na sua conta Crispy."
           />
         ) : !isCs2 ? (
           <KeyAccess

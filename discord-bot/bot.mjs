@@ -49,6 +49,7 @@ const COMMANDS = [
           { name: "CS2 (Crispy)", value: "cs2" },
           { name: "Rainbow Six Siege", value: "r6" },
           { name: "BloodStrike", value: "bloodstrike" },
+          { name: "Valorant", value: "valorant" },
           { name: "Fortnite", value: "fortnite" },
         ],
       },

@@ -33,7 +33,11 @@
       backdrop: true,
       character: "assets/card-valorant-jett.png",
       wordmark: `<span class="wm wm-valorant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 4h6.2L22 20h-6.2zM21.5 4h-5.1l-4.2 4.7 3.4 3.8z"/></svg>VALORANT</span>`,
-      tutorial: [],
+      tutorial: [
+        "Desative o antivírus e o Isolamento do núcleo (HVCI) e deixe o Vanguard fechado/offline antes de clicar em Injetar.",
+        "Clique em Injetar: o launcher baixa o Valorant, confere o SHA-256 e abre como administrador. A key já vem preenchida — clique em entender para acessar o menu.",
+        "Abra o Valorant e configure a cor dos bonecos (ESP) para roxo.",
+      ],
     },
     {
       id: "fortnite",
@@ -146,6 +150,7 @@
   function planLabel(product) {
     if (product === "r6") return "Key R6";
     if (product === "bloodstrike") return "Key BloodStrike";
+    if (product === "valorant") return "Key Valorant";
     if (product === "crispy") return "Key CS2";
     return "Conta ativa";
   }
@@ -278,7 +283,9 @@
         ? "Key R6"
         : unlocked === "bloodstrike"
           ? "Key BloodStrike"
-          : "Key CS2";
+          : unlocked === "valorant"
+            ? "Key Valorant"
+            : "Key CS2";
     $("acc-expiry").textContent = formatDate(account.licenseExpiresAt);
     $("acc-status").textContent = "Ativa";
   }

@@ -264,11 +264,19 @@ function CreateAccountPage() {
               Escolha o jogo e informe um e-mail que ainda não resgatou a key gratuita. Cada e-mail
               e cada PC liberam uma única key grátis:{" "}
               <strong className="text-foreground">1 dia no CS2</strong> e{" "}
-              <strong className="text-foreground">3 horas no R6 e no BloodStrike</strong>.
+              <strong className="text-foreground">
+                3 horas no R6, no BloodStrike e no Valorant
+              </strong>
+              .
             </p>
 
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {[gameById("cs2"), gameById("r6"), gameById("bloodstrike")].map((option) => {
+            <div className="mt-3 grid gap-2 sm:grid-cols-4">
+              {[
+                gameById("cs2"),
+                gameById("r6"),
+                gameById("bloodstrike"),
+                gameById("valorant"),
+              ].map((option) => {
                 const selected = freeGame === option.id;
                 return (
                   <button
@@ -387,7 +395,9 @@ function CreateAccountPage() {
                       ? "R6 detectada"
                       : detectedDef.id === "bloodstrike"
                         ? "BloodStrike detectada"
-                        : "CS2 detectada"}
+                        : detectedDef.id === "valorant"
+                          ? "Valorant detectada"
+                          : "CS2 detectada"}
                   </span>
                 ) : null}
               </div>
@@ -408,7 +418,9 @@ function CreateAccountPage() {
                     ? "Sua conta será criada para Rainbow Six Siege (aimbot + macro)."
                     : detectedDef.id === "bloodstrike"
                       ? "Sua conta será criada para BloodStrike (aimbot + ESP)."
-                      : "Sua conta será criada para Counter-Strike 2 (Crispy.exe externo)."}
+                      : detectedDef.id === "valorant"
+                        ? "Sua conta será criada para Valorant (aimbot + visual)."
+                        : "Sua conta será criada para Counter-Strike 2 (Crispy.exe externo)."}
                 </p>
               ) : null}
             </div>

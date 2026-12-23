@@ -39,25 +39,33 @@ describe("Crispy free key (CS2 1 day, R6/BloodStrike 3 hours)", () => {
   it("derives R6H and BSH keys for the 3-hour games", () => {
     const r6 = freeLicenseKeyCodeForEmail("novo@exemplo.com", "r6", SECRET);
     const bs = freeLicenseKeyCodeForEmail("novo@exemplo.com", "bloodstrike", SECRET);
+    const val = freeLicenseKeyCodeForEmail("novo@exemplo.com", "valorant", SECRET);
     expect(r6).toMatch(/^R6H-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(bs).toMatch(/^BSH-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(val).toMatch(/^VALH-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(r6).not.toBe(bs);
+    expect(val).not.toBe(bs);
     expect(isThreeHourFreeKeyCode(r6)).toBe(true);
     expect(isThreeHourFreeKeyCode(bs)).toBe(true);
+    expect(isThreeHourFreeKeyCode(val)).toBe(true);
     expect(isThreeHourFreeKeyCode("CRISPY-ABCD-EFGH-JKLM")).toBe(false);
     expect(freeKeyPrefixForGame("cs2")).toBe("CRISPY");
     expect(freeKeyPrefixForGame("r6")).toBe("R6H");
     expect(freeKeyPrefixForGame("bloodstrike")).toBe("BSH");
+    expect(freeKeyPrefixForGame("valorant")).toBe("VALH");
   });
 
   it("maps free durations: CS2 24h and other games 3h", () => {
     expect(freeKeyDurationHoursForGame("cs2")).toBe(24);
     expect(freeKeyDurationHoursForGame("r6")).toBe(3);
     expect(freeKeyDurationHoursForGame("bloodstrike")).toBe(3);
+    expect(freeKeyDurationHoursForGame("valorant")).toBe(3);
     expect(freeKeyDurationLabelForGame("cs2")).toBe("1 dia");
     expect(freeKeyDurationLabelForGame("r6")).toBe("3 horas");
+    expect(freeKeyDurationLabelForGame("valorant")).toBe("3 horas");
     expect(keyDurationHours("R6H-ABCD-EFGH-JKLM", 1)).toBe(3);
     expect(keyDurationHours("BSH-ABCD-EFGH-JKLM", 1)).toBe(3);
+    expect(keyDurationHours("VALH-ABCD-EFGH-JKLM", 1)).toBe(3);
     expect(keyDurationHours("CRISPY-ABCD-EFGH-JKLM", 1)).toBe(24);
     expect(keyDurationHours("R6-ABCD-EFGH-JKLM", 7)).toBe(168);
   });

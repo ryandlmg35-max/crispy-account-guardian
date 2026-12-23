@@ -335,11 +335,11 @@ export async function redeemAccountKeyByToken(
   }
   const normalizedKey = normalizeGameKey(rawKey.trim());
   const keyGame = gameFromKeyCode(normalizedKey);
-  if (!/^(CRISPY|R6|R6H|BS|BSH)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {
+  if (!/^(CRISPY|R6|R6H|BS|BSH|VAL|VALH)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {
     return {
       ok: false,
       message:
-        "Informe uma key válida no formato CRISPY-XXXX-XXXX-XXXX, R6-XXXX-XXXX-XXXX ou BS-XXXX-XXXX-XXXX.",
+        "Informe uma key válida nos formatos CRISPY-XXXX-XXXX-XXXX, R6-XXXX-XXXX-XXXX, BS-XXXX-XXXX-XXXX ou VAL-XXXX-XXXX-XXXX.",
     };
   }
   try {

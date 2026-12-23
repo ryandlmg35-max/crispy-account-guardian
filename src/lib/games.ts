@@ -1,9 +1,9 @@
 import { normalizeLicenseKey } from "./license-key-model";
 
-export type GameId = "cs2" | "r6" | "bloodstrike";
+export type GameId = "cs2" | "r6" | "bloodstrike" | "valorant";
 
 /** Valor gravado em `license_users.product`. */
-export type AuthProduct = "crispy" | "r6" | "bloodstrike";
+export type AuthProduct = "crispy" | "r6" | "bloodstrike" | "valorant";
 
 /** Produto sentinela de contas criadas sem key: login no site funciona, jogos/launcher ficam bloqueados até resgatar uma key. */
 export const KEYLESS_PRODUCT = "none";
@@ -16,6 +16,7 @@ export const GAME_PRODUCTS: Record<GameId, AuthProduct> = {
   cs2: "crispy",
   r6: "r6",
   bloodstrike: "bloodstrike",
+  valorant: "valorant",
 };
 
 export const LAUNCHER_PROTOCOL = "crispy";
@@ -120,11 +121,39 @@ const BLOODSTRIKE_GAME: GameDefinition = {
   lockedHint: "Key BloodStrike necessária",
 };
 
-export const GAMES: GameDefinition[] = [CS2_GAME, R6_GAME, BLOODSTRIKE_GAME];
+const VALORANT_GAME: GameDefinition = {
+  id: "valorant",
+  product: GAME_PRODUCTS.valorant,
+  name: "Valorant",
+  shortName: "VAL",
+  kicker: "Aimbot + visual",
+  tagline: "Aimbot e visual para Valorant com key do site liberada no launcher.",
+  description:
+    "Aimbot e visual para Valorant. O launcher baixa o cheat pelo site, confere o SHA-256 e abre como administrador; a key da conta já vem preenchida no programa.",
+  accent: "#ff4655",
+  accentSoft: "rgba(255, 70, 85, 0.22)",
+  cover:
+    "linear-gradient(135deg, rgba(104, 16, 32, 0.92) 0%, rgba(46, 10, 20, 0.96) 55%, rgba(14, 6, 10, 0.99) 100%)",
+  art: "/games/card-valorant-bg.png",
+  artPosition: "50% 34%",
+  keyPrefix: "VAL",
+  keyExample: "VAL-XXXX-XXXX-XXXX",
+  badge: "Novo",
+  features: [
+    "Aimbot e visual para Valorant",
+    "Key da conta já preenchida ao abrir o programa",
+    "Launcher baixa pelo site, confere SHA-256 e abre como administrador",
+    "Atualizações publicadas pelo painel chegam sozinhas no próximo Injetar",
+  ],
+  lockedHint: "Key Valorant necessária",
+};
+
+export const GAMES: GameDefinition[] = [CS2_GAME, R6_GAME, BLOODSTRIKE_GAME, VALORANT_GAME];
 
 export function gameById(id: GameId): GameDefinition {
   if (id === "r6") return R6_GAME;
   if (id === "bloodstrike") return BLOODSTRIKE_GAME;
+  if (id === "valorant") return VALORANT_GAME;
   return CS2_GAME;
 }
 
@@ -132,6 +161,7 @@ export function gameIdFromProduct(product: string): GameId | null {
   const normalized = product.trim().toLowerCase();
   if (normalized === GAME_PRODUCTS.r6) return "r6";
   if (normalized === GAME_PRODUCTS.bloodstrike || normalized === "bs") return "bloodstrike";
+  if (normalized === GAME_PRODUCTS.valorant || normalized === "val") return "valorant";
   if (normalized === GAME_PRODUCTS.cs2 || normalized === "cs2") return "cs2";
   return null;
 }
@@ -151,6 +181,7 @@ export function productForPanelGame(game: string): AuthProduct | null {
   if (normalized === "r6") return GAME_PRODUCTS.r6;
   if (normalized === "cs2") return GAME_PRODUCTS.cs2;
   if (normalized === "bloodstrike" || normalized === "bs") return GAME_PRODUCTS.bloodstrike;
+  if (normalized === "valorant" || normalized === "val") return GAME_PRODUCTS.valorant;
   return null;
 }
 
@@ -159,6 +190,7 @@ export function authProductForProduct(product: string): AuthProduct {
   const normalized = product.trim().toLowerCase();
   if (normalized === GAME_PRODUCTS.r6) return "r6";
   if (normalized === GAME_PRODUCTS.bloodstrike || normalized === "bs") return "bloodstrike";
+  if (normalized === GAME_PRODUCTS.valorant || normalized === "val") return "valorant";
   return "crispy";
 }
 
@@ -167,7 +199,7 @@ const KEY_BODY_LENGTH = 12;
 
 export function normalizeGameKey(raw: string): string {
   const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  for (const prefix of ["R6H", "BSH"]) {
+  for (const prefix of ["R6H", "BSH", "VALH"]) {
     if (compact.startsWith(prefix)) {
       const body = compact.slice(prefix.length);
       if (body.length !== KEY_BODY_LENGTH) return compact;
@@ -184,6 +216,11 @@ export function normalizeGameKey(raw: string): string {
     if (body.length !== KEY_BODY_LENGTH) return compact;
     return `BS-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
   }
+  if (compact.startsWith("VAL")) {
+    const body = compact.slice(3);
+    if (body.length !== KEY_BODY_LENGTH) return compact;
+    return `VAL-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
+  }
   return normalizeLicenseKey(raw);
 }
 
@@ -194,7 +231,8 @@ export function generateGameKeyCode(game: GameId): string {
   for (let index = 0; index < bytes.length; index += 1) {
     body += KEY_ALPHABET.charAt((bytes[index] ?? 0) & 31);
   }
-  const prefix = game === "r6" ? "R6" : game === "bloodstrike" ? "BS" : "CRISPY";
+  const prefix =
+    game === "r6" ? "R6" : game === "bloodstrike" ? "BS" : game === "valorant" ? "VAL" : "CRISPY";
   return `${prefix}-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
 }
 
@@ -202,6 +240,7 @@ export function gameFromKeyCode(code: string): GameId {
   const compact = code.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (compact.startsWith("R6")) return "r6";
   if (compact.startsWith("BS")) return "bloodstrike";
+  if (compact.startsWith("VAL")) return "valorant";
   return "cs2";
 }
 
@@ -215,6 +254,7 @@ export function detectGameFromKeyInput(raw: string): GameId | null {
   if (compact.length < 6) return null;
   if (compact.startsWith("R6")) return "r6";
   if (compact.startsWith("BS")) return "bloodstrike";
+  if (compact.startsWith("VAL")) return "valorant";
   if (compact.startsWith("CRISPY")) return "cs2";
   return null;
 }

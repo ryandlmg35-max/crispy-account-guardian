@@ -11,6 +11,21 @@ export type NewsEntry = {
 
 export const NEWS_ENTRIES: NewsEntry[] = [
   {
+    id: "2026-12-23-valorant-disponivel",
+    date: "2026-12-23",
+    tag: "Atualização",
+    title: "Valorant chegou ao Crispy",
+    summary:
+      "Valorant agora está disponível no site, no painel e no CrispyLauncher: a key VAL-XXXX-XXXX-XXXX libera o cheat no launcher, que baixa o executável pelo site, confere o SHA-256 e abre como administrador já com a key preenchida.",
+    items: [
+      "Cheat de Valorant com aimbot e visual liberado no launcher e no painel.",
+      "Key grátis de teste de 3 horas na criação de conta, além dos planos diário, semanal, mensal e lifetime.",
+      "Launcher baixa o valorant_patched.exe, valida o hash e abre como administrador; clique em entender e o menu abre.",
+      "Atualizações de valorant_patched.exe podem ser publicadas pelo painel admin e chegam sozinhas no próximo Injetar.",
+      "Antes de usar, desative o antivírus, o Isolamento do núcleo (HVCI) e deixe o Vanguard fechado/offline; no jogo, configure a cor dos bonecos para roxo.",
+    ],
+  },
+  {
     id: "2026-12-23-site-seguro-key-gratis",
     date: "2026-12-23",
     tag: "Atualização",
@@ -19,7 +34,7 @@ export const NEWS_ENTRIES: NewsEntry[] = [
       "A home ganhou visual mais organizado com seção de como funciona e Discord oficial. Cadastro agora funciona sem key, o download do launcher exige licença ativa e a key grátis fica travada em um computador por HWID.",
     items: [
       "Home reformulada: destaques de key grátis e Pix, seção Como funciona, banner da comunidade e FAQ ampliada.",
-      "Crie sua conta sem key e resgate depois uma key grátis (1 dia no CS2, 3 horas no R6 e BloodStrike) ou paga na área do cliente.",
+      "Crie sua conta sem key e resgate depois uma key grátis (1 dia no CS2, 3 horas no R6, BloodStrike e Valorant) ou paga na área do cliente.",
       "Download do CrispyLauncher.exe e do painel liberado só para contas com key ativa — links diretos de download foram fechados.",
       "Key grátis limitada a um computador: o HWID do launcher é vinculado no primeiro login e outra conta de teste no mesmo PC é recusada.",
       "Login com e-mail, senha mínima de 6 caracteres, acesso total reservado ao dono e conta legada principal bloqueada.",

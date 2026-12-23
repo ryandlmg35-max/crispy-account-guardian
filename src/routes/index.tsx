@@ -5,15 +5,15 @@ import { LandingPage } from "@/components/landing-page";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Crispy | Cheats para CS2, Rainbow Six Siege e BloodStrike" },
+      { title: "Crispy | Cheats para CS2, Rainbow Six Siege, BloodStrike e Valorant" },
       {
         name: "description",
         content:
-          "Cheats para Counter-Strike 2, Rainbow Six Siege e BloodStrike. Escolha seu jogo, veja as funções e os planos com Pix automático e key grátis de teste.",
+          "Cheats para Counter-Strike 2, Rainbow Six Siege, BloodStrike e Valorant. Escolha seu jogo, veja as funções e os planos com Pix automático e key grátis de teste.",
       },
       {
         property: "og:title",
-        content: "Crispy | Cheats para CS2, Rainbow Six Siege e BloodStrike",
+        content: "Crispy | Cheats para CS2, Rainbow Six Siege, BloodStrike e Valorant",
       },
       {
         property: "og:description",

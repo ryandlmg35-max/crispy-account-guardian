@@ -27,12 +27,15 @@ describe("Game separation (CS2 vs R6)", () => {
     const cs2 = generateGameKeyCode("cs2");
     const r6 = generateGameKeyCode("r6");
     const bloodstrike = generateGameKeyCode("bloodstrike");
+    const valorant = generateGameKeyCode("valorant");
     expect(cs2).toMatch(/^CRISPY-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(r6).toMatch(/^R6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(bloodstrike).toMatch(/^BS-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+    expect(valorant).toMatch(/^VAL-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
     expect(gameFromKeyCode(cs2)).toBe("cs2");
     expect(gameFromKeyCode(r6)).toBe("r6");
     expect(gameFromKeyCode(bloodstrike)).toBe("bloodstrike");
+    expect(gameFromKeyCode(valorant)).toBe("valorant");
   });
 
   it("normalizes R6 and CRISPY keys from any casing/separator", () => {
@@ -40,28 +43,38 @@ describe("Game separation (CS2 vs R6)", () => {
     expect(normalizeGameKey("  r6-abcd-2345-wxyz ")).toBe("R6-ABCD-2345-WXYZ");
     expect(normalizeGameKey("crispyabcd2345wxyz")).toBe("CRISPY-ABCD-2345-WXYZ");
     expect(normalizeGameKey("bsabcd2345wxyz")).toBe("BS-ABCD-2345-WXYZ");
+    expect(normalizeGameKey("valabcd2345wxyz")).toBe("VAL-ABCD-2345-WXYZ");
+    expect(normalizeGameKey("valhabcd2345wxyz")).toBe("VALH-ABCD-2345-WXYZ");
     expect(gameFromKeyCode(normalizeGameKey("r6abcd2345wxyz"))).toBe("r6");
     expect(gameFromKeyCode(normalizeGameKey("bsabcd2345wxyz"))).toBe("bloodstrike");
+    expect(gameFromKeyCode(normalizeGameKey("valabcd2345wxyz"))).toBe("valorant");
+    expect(gameFromKeyCode(normalizeGameKey("valhabcd2345wxyz"))).toBe("valorant");
   });
 
   it("maps products and token claims per game", () => {
     expect(productForGame("cs2")).toBe("crispy");
     expect(productForGame("r6")).toBe("r6");
     expect(productForGame("bloodstrike")).toBe("bloodstrike");
+    expect(productForGame("valorant")).toBe("valorant");
     expect(authProductForProduct("crispy")).toBe("crispy");
     expect(authProductForProduct("r6")).toBe("r6");
     expect(authProductForProduct("bloodstrike")).toBe("bloodstrike");
+    expect(authProductForProduct("valorant")).toBe("valorant");
     expect(gameForProduct("r6")?.shortName).toBe("R6");
     expect(gameForProduct("crispy")?.shortName).toBe("CS2");
     expect(gameForProduct("bloodstrike")?.shortName).toBe("BS");
+    expect(gameForProduct("valorant")?.shortName).toBe("VAL");
     expect(gameForProduct("desconhecido")).toBeNull();
     expect(gameById("r6").keyPrefix).toBe("R6");
     expect(gameById("bloodstrike").keyPrefix).toBe("BS");
+    expect(gameById("valorant").keyPrefix).toBe("VAL");
   });
 
   it("detects the game while the key is still being typed", () => {
     expect(detectGameFromKeyInput("r6-abcd")).toBe("r6");
     expect(detectGameFromKeyInput("bs-abcd")).toBe("bloodstrike");
+    expect(detectGameFromKeyInput("val-abcd")).toBe("valorant");
+    expect(detectGameFromKeyInput("valh-abcd")).toBe("valorant");
     expect(detectGameFromKeyInput("CRISPY-AB")).toBe("cs2");
     expect(detectGameFromKeyInput("xx")).toBeNull();
   });
@@ -84,7 +97,8 @@ describe("Game separation (CS2 vs R6)", () => {
     expect(productForPanelGame("r6")).toBe("r6");
     expect(productForPanelGame("bloodstrike")).toBe("bloodstrike");
     expect(productForPanelGame("bs")).toBe("bloodstrike");
-    expect(productForPanelGame("valorant")).toBeNull();
+    expect(productForPanelGame("valorant")).toBe("valorant");
+    expect(productForPanelGame("val")).toBe("valorant");
     expect(productForPanelGame("fortnite")).toBeNull();
     expect(productForPanelGame("rust")).toBeNull();
     expect(productForPanelGame("apex")).toBeNull();
@@ -119,6 +133,20 @@ describe("Game separation (CS2 vs R6)", () => {
         "b883b7c66bd4e0012ba546670e2da704b5d7c9d2003432b69a2498b367d76bf3",
       );
       expect(bloodstrike.cheatVersion).toBe("1.2");
+    }
+    const valorant = buildPanelManifest(
+      "valorant",
+      "https://exemplo.test/api/public/panel/manifest",
+    );
+    expect(valorant.product).toBe("valorant");
+    if (valorant.product === "valorant") {
+      expect(valorant.cheatUrl).toBe(
+        "https://exemplo.test/downloads/valorant/valorant_patched.exe",
+      );
+      expect(valorant.cheatSha256).toBe(
+        "e2b61bfea31d01f63de80b465d1134b8b013f77ddba516a0f070d5e3d6a96a10",
+      );
+      expect(valorant.cheatVersion).toBe("1.0");
     }
     const fortnite = buildPanelManifest(
       "fortnite",

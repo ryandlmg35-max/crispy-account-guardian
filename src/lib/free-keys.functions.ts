@@ -6,7 +6,7 @@ import { pickClientIp, type FreeKeyClaimResult } from "./free-key-model";
 const claimSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   deviceFingerprint: z.string().trim().min(8).max(2048),
-  game: z.enum(["cs2", "r6", "bloodstrike"]).default("cs2"),
+  game: z.enum(["cs2", "r6", "bloodstrike", "valorant"]).default("cs2"),
   turnstileToken: z.string().trim().max(2048).default(""),
 });
 

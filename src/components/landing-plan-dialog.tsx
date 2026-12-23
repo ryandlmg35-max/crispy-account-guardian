@@ -123,7 +123,7 @@ export function LandingPlanDialog({
             </div>
             <DialogTitle className="text-2xl font-extrabold tracking-[-0.03em]">
               Plano {plan.name}
-              {plan.game !== "cs2" ? ` · ${plan.game === "r6" ? "R6" : "BloodStrike"}` : ""}
+              {plan.game !== "cs2" ? ` · ${gameById(plan.game).shortName}` : ""}
             </DialogTitle>
             <DialogDescription className="text-sm leading-5 text-muted-foreground">
               {plan.tagline}

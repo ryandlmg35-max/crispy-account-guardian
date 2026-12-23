@@ -117,8 +117,8 @@ export function LicenseKeyFormDialog({
                 })}
               </div>
               <p className="text-xs text-muted-foreground">
-                A conta criada com esta key só libera o jogo escolhido — CS2, R6 e BloodStrike não
-                compartilham a mesma key.
+                A conta criada com esta key só libera o jogo escolhido — CS2, R6, BloodStrike e
+                Valorant não compartilham a mesma key.
               </p>
             </div>
 

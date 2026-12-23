@@ -161,8 +161,8 @@ export function StoreFooter() {
               <CrispyLogo />
             </Link>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Cheats para Counter-Strike 2, Rainbow Six Siege e BloodStrike. Externos, somente
-              leitura e com entrega automática via Pix.
+              Cheats para Counter-Strike 2, Rainbow Six Siege, BloodStrike e Valorant. Externos,
+              somente leitura e com entrega automática via Pix.
             </p>
           </div>
 

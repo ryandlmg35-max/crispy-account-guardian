@@ -86,13 +86,24 @@ export const STORE_GAMES: StoreGame[] = [
   },
   {
     id: "valorant",
+    gameId: "valorant",
     name: "Valorant",
     short: "VAL",
-    status: "soon",
-    tagline: "Em breve",
+    status: "available",
+    tagline: "Aimbot · Visual · Key preenchida",
     accent: "#ff4655",
     art: "/games/card-valorant-bg.png",
+    artPosition: "50% 34%",
     character: "/games/card-valorant-jett.png",
+    description:
+      "Aimbot e visual para Valorant. O launcher baixa o cheat pelo site, confere o SHA-256 e abre o programa como administrador já com a key da sua conta preenchida — você clica em entender e o menu abre.",
+    features: [
+      "Aimbot e visual para Valorant",
+      "Key da conta já preenchida no programa ao abrir pelo launcher",
+      "Launcher baixa pelo site, confere o SHA-256 e abre como administrador",
+      "Atualizações publicadas pelo painel chegam sozinhas no próximo Injetar",
+      "Liberação por key VAL-XXXX-XXXX-XXXX vinculada à conta",
+    ],
   },
   {
     id: "fortnite",

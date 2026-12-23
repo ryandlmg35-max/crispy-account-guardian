@@ -43,12 +43,13 @@ type ClientPlansPanelProps = {
   initialPlanId?: PlanId | undefined;
 };
 
-const GAME_ORDER: GameId[] = ["cs2", "r6", "bloodstrike"];
+const GAME_ORDER: GameId[] = ["cs2", "r6", "bloodstrike", "valorant"];
 
 const DEFAULT_PLAN_FOR_GAME: Record<GameId, PlanId> = {
   cs2: "weekly",
   r6: "r6-30d",
   bloodstrike: "bs-monthly",
+  valorant: "val-monthly",
 };
 
 const PLAN_FAQ: Array<{ question: string; answer: string }> = [
@@ -73,9 +74,9 @@ const PLAN_FAQ: Array<{ question: string; answer: string }> = [
       "Sim. Qualquer licença com prazo pode ser congelada até 3 vezes; enquanto congelada o tempo não é descontado e o login no cheat fica bloqueado.",
   },
   {
-    question: "O que é o plano Lifetime do BloodStrike?",
+    question: "O que é o plano Lifetime do BloodStrike e do Valorant?",
     answer:
-      "É um pagamento único que deixa a licença do BloodStrike sem data de expiração. Não precisa renovar e continua valendo em qualquer atualização do cheat.",
+      "É um pagamento único que deixa a licença do jogo sem data de expiração. Não precisa renovar e continua valendo em qualquer atualização do cheat.",
   },
   {
     question: "Como recebo minha key depois de comprar?",

@@ -19,6 +19,11 @@ const DEFAULT_BLOODSTRIKE_CHEAT_URL = "/downloads/bloodstrike/BloodStrikePro_nok
 const DEFAULT_BLOODSTRIKE_CHEAT_SHA256 =
   "b883b7c66bd4e0012ba546670e2da704b5d7c9d2003432b69a2498b367d76bf3";
 const DEFAULT_BLOODSTRIKE_CHEAT_VERSION = "1.2";
+// Cheat do Valorant: executável com a key predefinida (o site controla pelo VAL- da conta).
+const DEFAULT_VALORANT_CHEAT_URL = "/downloads/valorant/valorant_patched.exe";
+const DEFAULT_VALORANT_CHEAT_SHA256 =
+  "e2b61bfea31d01f63de80b465d1134b8b013f77ddba516a0f070d5e3d6a96a10";
+const DEFAULT_VALORANT_CHEAT_VERSION = "1.0";
 // Pacote R6 (~126 MB) hospedado no Dropbox; o link direto usa dl=1. Pode ser sobrescrito por
 // R6_PACKAGE_URL se o arquivo for movido para outro host.
 const DEFAULT_PACKAGE_URL =
@@ -85,6 +90,13 @@ export type BloodstrikePanelManifest = {
   cheatVersion: string;
 };
 
+export type ValorantPanelManifest = {
+  product: "valorant";
+  cheatUrl: string;
+  cheatSha256: string | null;
+  cheatVersion: string;
+};
+
 export type R6PanelManifest = LauncherManifest & { product: "r6" };
 
 export type FortnitePanelManifest = {
@@ -107,7 +119,11 @@ export type FortnitePanelManifest = {
 };
 
 export type PanelManifest =
-  Cs2PanelManifest | R6PanelManifest | BloodstrikePanelManifest | FortnitePanelManifest;
+  | Cs2PanelManifest
+  | R6PanelManifest
+  | BloodstrikePanelManifest
+  | ValorantPanelManifest
+  | FortnitePanelManifest;
 
 export type LauncherTicketResult =
   | {
@@ -492,6 +508,37 @@ export function buildBloodstrikeManifest(
 }
 
 /**
+ * Manifesto do cheat do Valorant: executável único baixado e aberto como administrador,
+ * já com a key predefinida; o site controla o acesso pela key VAL- da conta.
+ */
+export function buildValorantManifest(
+  requestUrl: string,
+  release?: CheatReleaseEntry,
+): ValorantPanelManifest {
+  const origin = new URL(requestUrl).origin;
+  return {
+    product: "valorant",
+    cheatUrl: absoluteUrl(
+      resolveField(release, "cheatUrl", "VALORANT_CHEAT_URL", DEFAULT_VALORANT_CHEAT_URL),
+      origin,
+    ),
+    cheatSha256: resolveField(
+      release,
+      "cheatSha256",
+      "VALORANT_CHEAT_SHA256",
+      DEFAULT_VALORANT_CHEAT_SHA256,
+      true,
+    ),
+    cheatVersion: resolveField(
+      release,
+      "cheatVersion",
+      "VALORANT_CHEAT_VERSION",
+      DEFAULT_VALORANT_CHEAT_VERSION,
+    ),
+  };
+}
+
+/**
  * Troca URLs locais `/downloads/...` por links assinados curtos quando há bucket privado
  * (`PRIVATE_DOWNLOADS_BUCKET`). Sem bucket configurado, mantém a URL estática (compatível
  * com launchers antigos).
@@ -535,6 +582,9 @@ export function buildRawPanelManifest(
   }
   if (product === "bloodstrike") {
     return buildBloodstrikeManifest(requestUrl, releases?.bloodstrike);
+  }
+  if (product === "valorant") {
+    return buildValorantManifest(requestUrl, releases?.valorant);
   }
   const cs2: Cs2PanelManifest = {
     product: "cs2",

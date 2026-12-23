@@ -51,6 +51,7 @@ export const GAME_META = {
   cs2: { label: "Counter-Strike 2", short: "CS2", color: 0x4da3ff, icon: "🎯" },
   r6: { label: "Rainbow Six Siege", short: "R6", color: 0xff9f43, icon: "🔫" },
   bloodstrike: { label: "BloodStrike", short: "BloodStrike", color: 0xff4d3d, icon: "🩸" },
+  valorant: { label: "Valorant", short: "Valorant", color: 0xff4655, icon: "🎯" },
   fortnite: { label: "Fortnite", short: "Fortnite", color: 0x9b6bff, icon: "🌪️" },
 };
 
@@ -63,6 +64,8 @@ export const GAME_ALIASES = {
   siege: "r6",
   bs: "bloodstrike",
   bloodstrike: "bloodstrike",
+  valorant: "valorant",
+  val: "valorant",
   fortnite: "fortnite",
   fn: "fortnite",
 };

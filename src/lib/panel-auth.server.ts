@@ -86,7 +86,7 @@ export type PanelManifestResult =
   | {
       ok: true;
       user: string;
-      product: "cs2" | "r6" | "bloodstrike" | "fortnite";
+      product: "cs2" | "r6" | "bloodstrike" | "valorant" | "fortnite";
       expiresAt: string | null;
       manifest: PanelManifest;
     }
@@ -323,6 +323,8 @@ export async function resolvePanelManifest(
       manifestProduct = "fortnite";
     } else if (normalized === "bloodstrike" || normalized === "bs") {
       manifestProduct = "bloodstrike";
+    } else if (normalized === "valorant" || normalized === "val") {
+      manifestProduct = "valorant";
     } else if (!normalized || normalized === "cs2") {
       manifestProduct = "crispy";
     } else {

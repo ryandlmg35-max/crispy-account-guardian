@@ -56,6 +56,7 @@ export function planForPayment(payment: { planId: PlanId | null }): CrispyPlan |
 export function paidKeyPrefixForGame(game: GameId): string {
   if (game === "r6") return "R6";
   if (game === "bloodstrike") return "BS";
+  if (game === "valorant") return "VAL";
   return "CRISPY";
 }
 

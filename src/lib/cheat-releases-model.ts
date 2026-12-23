@@ -1,4 +1,4 @@
-export type CheatReleaseGame = "cs2" | "r6" | "bloodstrike" | "fortnite";
+export type CheatReleaseGame = "cs2" | "r6" | "bloodstrike" | "valorant" | "fortnite";
 
 export type CheatReleaseEntry = {
   publishedAt: string;
@@ -93,6 +93,21 @@ export const CHEAT_RELEASE_FORMS: Record<CheatReleaseGame, CheatReleaseForm> = {
       },
     ],
   },
+  valorant: {
+    game: "valorant",
+    label: "Valorant (valorant_patched.exe)",
+    versionField: "cheatVersion",
+    artifacts: [
+      {
+        id: "cheat",
+        label: "valorant_patched.exe",
+        fileLabel: "Executável do Valorant (.exe)",
+        urlField: "cheatUrl",
+        shaField: "cheatSha256",
+        required: true,
+      },
+    ],
+  },
   r6: {
     game: "r6",
     label: "Rainbow Six Siege",
@@ -181,7 +196,13 @@ export const CHEAT_RELEASE_FORMS: Record<CheatReleaseGame, CheatReleaseForm> = {
   },
 };
 
-export const CHEAT_RELEASE_GAMES: CheatReleaseGame[] = ["cs2", "r6", "bloodstrike", "fortnite"];
+export const CHEAT_RELEASE_GAMES: CheatReleaseGame[] = [
+  "cs2",
+  "r6",
+  "bloodstrike",
+  "valorant",
+  "fortnite",
+];
 
 export function isCheatReleaseGame(value: string): value is CheatReleaseGame {
   return (CHEAT_RELEASE_GAMES as string[]).includes(value);

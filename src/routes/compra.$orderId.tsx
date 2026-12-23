@@ -302,7 +302,7 @@ function PurchasePage() {
                   </code>
                   <p className="mt-3 text-xs leading-5 text-muted-foreground">
                     {plan?.lifetime
-                      ? "Guarde esta key. Ao resgatar na aba Resgatar key, sua licença do BloodStrike fica vitalícia e não expira mais."
+                      ? `Guarde esta key. Ao resgatar na aba Resgatar key, sua licença do ${keyGameId ? gameById(keyGameId).name : "BloodStrike"} fica vitalícia e não expira mais.`
                       : `Guarde esta key. Ela também pode ser resgatada depois na aba Resgatar key da sua conta e soma ${plan?.durationLabel ?? `${data.durationDays} ${data.durationDays === 1 ? "dia" : "dias"}`} à sua licença.`}
                   </p>
                 </div>

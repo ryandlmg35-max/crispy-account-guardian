@@ -1,8 +1,8 @@
 # language: Python 3.12, file: launcher/crispy_launcher.py, target: Windows 10/11 x64
 # CRISPY: launcher unificado (janela WebView2 via pywebview). Faz login na conta do site,
 # verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Crispy.exe), R6 (bypass +
-# pacote RCSR6), BloodStrike (BloodStrikePro_nokey.exe elevado) ou Fortnite e mostra o tutorial
-# de injeção de cada jogo.
+# pacote RCSR6), BloodStrike (BloodStrikePro_nokey.exe elevado), Valorant (valorant_patched.exe
+# elevado) ou Fortnite e mostra o tutorial de injeção de cada jogo.
 from __future__ import annotations
 
 import ctypes
@@ -39,6 +39,7 @@ GAME_PRODUCTS = {
     "cs2": "crispy",
     "r6": "r6",
     "bloodstrike": "bloodstrike",
+    "valorant": "valorant",
     "fortnite": "fortnite",
 }
 
@@ -61,6 +62,9 @@ R6_STATE_PATH = os.path.join(R6_DIR, "state.json")
 
 BLOODSTRIKE_DIR = os.path.join(BASE_DIR, "bloodstrike")
 BLOODSTRIKE_EXE = os.path.join(BLOODSTRIKE_DIR, "BloodStrikePro_nokey.exe")
+
+VALORANT_DIR = os.path.join(BASE_DIR, "valorant")
+VALORANT_EXE = os.path.join(VALORANT_DIR, "valorant_patched.exe")
 
 FORTNITE_DIR = os.path.join(BASE_DIR, "fortnite")
 FORTNITE_DRIVER = os.path.join(FORTNITE_DIR, "fortnite-driver.sys")
@@ -587,17 +591,19 @@ def run_bypass_elevated(
     log("bypass launched elevated (code=%s)" % code)
 
 
-def run_elevated_detached(exe: str, params: str, cwd: str) -> None:
+def run_elevated_detached(
+    exe: str, params: str, cwd: str, label: str = "o BloodStrikePro"
+) -> None:
     """ShellExecuteW('runas') sem esperar o processo terminar (o cheat fica aguardando o jogo)."""
     shell32 = ctypes.windll.shell32
     shell32.ShellExecuteW.restype = ctypes.c_ssize_t
     code = shell32.ShellExecuteW(None, "runas", exe, params, cwd, 1)
     if not code or code <= 32:
         raise RuntimeError(
-            "Permissão de administrador necessária para abrir o BloodStrikePro. "
-            "Aceite o UAC para continuar."
+            "Permissão de administrador necessária para abrir %s. "
+            "Aceite o UAC para continuar." % label
         )
-    log("bloodstrike pro launched elevated (code=%s)" % code)
+    log("%s launched elevated (code=%s)" % (os.path.basename(exe), code))
 
 
 class _UiHandler(SimpleHTTPRequestHandler):
@@ -836,6 +842,8 @@ class LauncherBridge:
                 self._inject_r6(manifest)
             elif game == "bloodstrike":
                 self._inject_bloodstrike(manifest)
+            elif game == "valorant":
+                self._inject_valorant(manifest)
             else:
                 self._inject_fortnite(manifest)
         except Exception as error:  # noqa: BLE001 - reportado para a UI
@@ -944,6 +952,39 @@ class LauncherBridge:
             message=(
                 "BloodStrikePro aberto como administrador. Ele está aguardando o jogo — "
                 "abra o BloodStrike e aguarde a injeção automática."
+            ),
+        )
+
+    def _inject_valorant(self, manifest: dict) -> None:
+        if manifest.get("product") != "valorant":
+            raise RuntimeError("O servidor retornou um manifesto inválido para o Valorant.")
+        url = manifest.get("cheatUrl")
+        if not url:
+            raise RuntimeError("O servidor não retornou o download do Valorant.")
+        expected = (manifest.get("cheatSha256") or "").strip().lower() or None
+        os.makedirs(VALORANT_DIR, exist_ok=True)
+        if not self._manifest_changed_check(expected, VALORANT_EXE):
+            self._emit_progress("Baixando Valorant...", 0.1)
+            download_file(
+                url,
+                VALORANT_EXE,
+                expected,
+                lambda done, total: self._emit_progress(
+                    "Baixando Valorant...",
+                    0.1 + 0.8 * ((done / total) if total else 0.0),
+                ),
+            )
+            log("valorant cheat downloaded")
+        else:
+            log("valorant cheat up to date")
+        self._emit_progress("Abrindo Valorant como administrador...", 0.95)
+        run_elevated_detached(VALORANT_EXE, "", VALORANT_DIR, "o Valorant")
+        self._emit_progress("Aguardando o Valorant...", 1.0)
+        self._emit(
+            type="done",
+            message=(
+                "Valorant aberto como administrador com a key já preenchida. "
+                "Clique em entender para abrir o menu."
             ),
         )
 

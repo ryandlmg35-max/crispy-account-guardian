@@ -17,12 +17,12 @@ const HOME_FAQ = [
   {
     question: "O que é o Crispy?",
     answer:
-      "É uma suíte de cheats para jogos competitivos no PC. CS2 e Rainbow Six Siege são externos e somente leitura, sem injetar código e sem driver. O BloodStrike abre um assistente próprio como administrador e injeta quando o jogo abre.",
+      "É uma suíte de cheats para jogos competitivos no PC. CS2 e Rainbow Six Siege são externos e somente leitura, sem injetar código e sem driver. O BloodStrike abre um assistente próprio como administrador e injeta quando o jogo abre. O Valorant é baixado e aberto como administrador já com a key da conta preenchida.",
   },
   {
     question: "Quais jogos têm cheat hoje?",
     answer:
-      "Counter-Strike 2, Rainbow Six Siege e BloodStrike já estão disponíveis. Valorant, Fortnite, Rust, Apex, PUBG e Call of Duty aparecem como em breve.",
+      "Counter-Strike 2, Rainbow Six Siege, BloodStrike e Valorant já estão disponíveis. Fortnite, Rust, Apex, PUBG e Call of Duty aparecem como em breve.",
   },
   {
     question: "Como compro o cheat?",
@@ -37,7 +37,7 @@ const HOME_FAQ = [
   {
     question: "Posso testar antes de comprar?",
     answer:
-      "Sim. Crie sua conta e resgate uma key grátis por computador, sem cartão e sem assinatura: 1 dia no CS2 e 3 horas no Rainbow Six Siege e no BloodStrike.",
+      "Sim. Crie sua conta e resgate uma key grátis por computador, sem cartão e sem assinatura: 1 dia no CS2 e 3 horas no Rainbow Six Siege, no BloodStrike e no Valorant.",
   },
   {
     question: "Como ativo a key?",
@@ -53,7 +53,7 @@ const HOME_FAQ = [
 const HOME_STEPS = [
   {
     title: "Crie sua conta",
-    text: "Cadastre-se com ou sem key em menos de um minuto. Escolha o jogo e resgate uma key grátis para testar: 1 dia no CS2 ou 3 horas no R6 e no BloodStrike.",
+    text: "Cadastre-se com ou sem key em menos de um minuto. Escolha o jogo e resgate uma key grátis para testar: 1 dia no CS2 ou 3 horas no R6, no BloodStrike e no Valorant.",
   },
   {
     title: "Ative sua key",
@@ -171,7 +171,7 @@ export function LandingPage() {
           <div className="mx-auto max-w-3xl px-5 text-center sm:px-8">
             <p className="st-hero-kicker">
               <span className="st-hero-dot" aria-hidden="true" />
-              Cheats para PC · CS2 · R6 · BloodStrike
+              Cheats para PC · CS2 · R6 · BloodStrike · Valorant
             </p>
             <h1 className="mt-4 text-balance text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] sm:text-5xl lg:text-6xl">
               O cheat certo para <span className="text-shine">cada partida.</span>

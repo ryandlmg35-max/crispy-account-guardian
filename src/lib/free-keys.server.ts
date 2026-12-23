@@ -336,11 +336,11 @@ export async function isTrialAccount(licenseId: string): Promise<boolean> {
       .maybeSingle();
     if (marker.error) return false;
     if (marker.data) return true;
-    // Contas antigas criadas com key grátis de 3h (R6H-/BSH-) ainda não têm o marcador.
+    // Contas antigas criadas com key grátis de 3h (R6H-/BSH-/VALH-) ainda não têm o marcador.
     const legacy = await licenseKeysTable<{ code: string }>()
       .select("code")
       .eq("used_by", licenseId)
-      .or("code.ilike.R6H-%,code.ilike.BSH-%")
+      .or("code.ilike.R6H-%,code.ilike.BSH-%,code.ilike.VALH-%")
       .maybeSingle();
     if (!legacy.error && legacy.data) {
       await markTrialAccount(licenseId);

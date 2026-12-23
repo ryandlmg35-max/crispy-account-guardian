@@ -2,20 +2,20 @@
 
 ## O que mudou no site
 
-- `src/lib/games.ts`: catálogo de jogos (`cs2`, `r6` e `bloodstrike`), produto de cada jogo (`"crispy"` / `"r6"` / `"bloodstrike"`), prefixo das keys (`CRISPY-`, `R6-` e `BS-`), normalização/detecção de key, `productForPanelGame` e `LAUNCHER_DOWNLOAD` (`CrispyLauncher.exe`, único botão de download do site, na aba Download).
+- `src/lib/games.ts`: catálogo de jogos (`cs2`, `r6`, `bloodstrike` e `valorant`), produto de cada jogo (`"crispy"` / `"r6"` / `"bloodstrike"` / `"valorant"`), prefixo das keys (`CRISPY-`, `R6-`, `BS-` e `VAL-`), normalização/detecção de key, `productForPanelGame` e `LAUNCHER_DOWNLOAD` (`CrispyLauncher.exe`, único botão de download do site, na aba Download).
 - **Keys por jogo (sem migração)**:
-  - `keys.functions.ts` aceita `game` (`cs2` | `r6`) e gera keys com o prefixo correspondente.
-  - `license-key-form-dialog.tsx` tem seletor de jogo; `license-keys-panel.tsx` mostra um badge CS2/R6 em cada key.
-  - `registration.functions.ts` define `license_users.product` pelo prefixo da key (`R6-` → `r6`, resto → `crispy`).
-  - `account.server.ts` / `auth-token.server.ts` / `public-auth.server.ts` / `heartbeat.ts` carregam o produto da conta no token (`prd`: `crispy` | `r6`) e não filtram mais tudo como CS2.
-  - Resgate de key (`redeemAccountKeyByToken`) só aceita key do mesmo jogo da conta — uma conta de CS2 recusa key R6 e vice-versa. Conta criada sem key (produto sentinela `none`) pode resgatar key de qualquer jogo (inclusive grátis `R6H-`/`BSH-`), que define o produto e o prazo da conta e devolve um token novo.
+  - `keys.functions.ts` aceita `game` (`cs2` | `r6` | `bloodstrike` | `valorant`) e gera keys com o prefixo correspondente.
+  - `license-key-form-dialog.tsx` tem seletor de jogo; `license-keys-panel.tsx` mostra um badge CS2/R6/BS/VAL em cada key.
+  - `registration.functions.ts` define `license_users.product` pelo prefixo da key (`R6-` → `r6`, `BS-` → `bloodstrike`, `VAL-` → `valorant`, resto → `crispy`).
+  - `account.server.ts` / `auth-token.server.ts` / `public-auth.server.ts` / `heartbeat.ts` carregam o produto da conta no token (`prd`: `crispy` | `r6` | `bloodstrike` | `valorant`).
+  - Resgate de key (`redeemAccountKeyByToken`) só aceita key do mesmo jogo da conta — uma conta de CS2 recusa key R6 e vice-versa. Conta criada sem key (produto sentinela `none`) pode resgatar key de qualquer jogo (inclusive grátis `R6H-`/`BSH-`/`VALH-`), que define o produto e o prazo da conta e devolve um token novo.
 - `/criar-conta` aceita cadastro **com ou sem key**: sem key a conta é criada com produto `none`, entra no painel do site normalmente, mas não libera jogos, não loga no launcher e não baixa o `CrispyLauncher.exe` até resgatar uma key grátis ou paga. O download do launcher (`requestLauncherDownload` e `/api/public/launcher-download?token=...`) exige conta com key ativa (grátis conta) ou o e-mail do dono com acesso total.
   - **Trava de PC da key grátis**: o fingerprint do navegador (FRL-P-, FRL-E-) só barra o resgate casual; o bloqueio forte é pelo **HWID do launcher**. O resgate da key grátis grava `FRL-K-` (marcador da key), o cadastro com key grátis grava `FRL-U-<licenseId>` (conta trial) e o primeiro login no launcher/CS2 grava `FRL-H-<hash(hwid)>` com `used_by` da conta. Outra conta trial tentando o mesmo HWID recebe "Este PC já usou a key gratuita de teste" (`issuePanelCs2Session` e `performLicenseLogin`). Contas criadas antes dessa trava não têm os marcadores e precisam ser removidas/desativadas no admin.
-- Key grátis (`FRL-`) continua exclusiva do CS2; `/criar-conta` detecta key R6, troca o badge, esconde a caixa de key grátis e orienta o fluxo R6.
+- Key grátis (`FRL-`) cobre CS2 (`CRISPY-`, 1 dia), R6 (`R6H-`), BloodStrike (`BSH-`) e Valorant (`VALH-`, 3 horas); `/criar-conta` detecta o prefixo da key, troca o badge e orienta o fluxo do jogo.
 - **Painel `/conta`**:
-  - Aba inicial **Jogos** (`src/components/game-hub.tsx`): CS2 e R6 com arte própria, jogo da conta desbloqueado e o outro bloqueado; o botão de download aponta para o **launcher único** (`CrispyLauncher.exe`).
+  - Aba inicial **Jogos** (`src/components/game-hub.tsx`): CS2, R6, BloodStrike e Valorant com arte própria, jogo da conta desbloqueado e os outros bloqueados; o botão de download aponta para o **launcher único** (`CrispyLauncher.exe`).
   - Aba **Baixar cheat** (`DownloadsPanel` em `conta.tsx`): cartão único do **CRISPY**, com versão/tamanho/SHA-256 do `CrispyLauncher.exe`, passo a passo e botão **Iniciar R6** via ticket para contas R6.
-- **Admin**: `license-form-dialog.tsx` permite criar conta já como CS2 ou R6; `painel.tsx` mostra o jogo da conta.
+- **Admin**: `license-form-dialog.tsx` permite criar conta já como CS2, R6, BloodStrike ou Valorant; `painel.tsx` mostra o jogo da conta.
 
 ## Launcher unificado (CRISPY)
 
@@ -23,12 +23,13 @@ Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README
 
 - `CrispyLauncher.exe` (22,2 MB, SHA-256 `22deccb2…e83e297`) — janela desktop em pywebview (WebView2) com o menu único:
   1. **Login** com usuário/senha do site (`POST /api/public/panel/login`). A sessão fica salva em `%LOCALAPPDATA%\CrispyLauncher\session.json` e é revalidada no boot por `POST /api/public/panel/account`.
-  2. **Painel** com 9 jogos (CS2, BloodStrike, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG e Call of Duty). A conta tem uma key ativa de um jogo (`crispy`, `r6` ou `bloodstrike`); o card desse jogo aparece **LIBERADO** e os demais **BLOQUEADO**.
+  2. **Painel** com 9 jogos (CS2, BloodStrike, Valorant, Fortnite, Rust, Apex Legends, Rainbow Six Siege, PUBG e Call of Duty). A conta tem uma key ativa de um jogo (`crispy`, `r6`, `bloodstrike` ou `valorant`); o card desse jogo aparece **LIBERADO** e os demais **BLOQUEADO** (exceto Fortnite, Rust, Apex, PUBG e COD, que ainda não têm injeção).
   3. Ao clicar num jogo, o launcher chama `POST /api/public/panel/check` com `{token, game}`. Se `allowed` for `false`, o card treme e aparece o aviso de bloqueado; se `true`, abre a tela do jogo.
   4. **Tela do jogo**: botão **Injetar** + barra de progresso + tutorial curto de como injetar aquele jogo.
   5. **Injetar** chama `POST /api/public/panel/manifest` com `{token, game}`:
      - **CS2**: baixa/atualiza `Crispy.exe` (valida SHA-256) em `%LOCALAPPDATA%\CrispyLauncher\cs2`, pede a `POST /api/public/panel/session` um token assinado para o HWID da máquina e abre o executável com `CRISPY_SESSION_TOKEN`; o Crispy valida o token e conecta direto ao CS2, sem o painel de login/key antigo.
      - **BloodStrike**: baixa/atualiza `BloodStrikePro_nokey.exe` (valida SHA-256) em `%LOCALAPPDATA%\CrispyLauncher\bloodstrike` e o executa elevado via `ShellExecuteW("runas")` (UAC); o cheat abre já aguardando o `BloodStrike.exe` e injeta sozinho quando o jogo inicia.
+- **Valorant**: baixa/atualiza `valorant_patched.exe` (valida SHA-256) em `%LOCALAPPDATA%\CrispyLauncher\valorant` e o executa elevado via `ShellExecuteW("runas")` (UAC); o cheat abre com a key predefinida preenchida — o cliente clica em entender e o menu abre. Antes, desative antivírus/HVCI e deixe o Vanguard offline; no jogo, configure a cor dos bonecos (ESP) para roxo.
      - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` (Dropbox, valida SHA-256), extrai o `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa o bypass via `ShellExecuteW("runas")` (UAC) passando `--expires-at <licenseExpiresAt>`; o bypass inicia o RCSR6 direto no menu e **fecha o RCSR6 automaticamente quando a licença expira** (watchdog + `check` do KeyAuth falso retornando falha); se a licença já estiver expirada, nem abre o R6.
   6. **Minha conta** mostra usuário, key ativa, expiração e status; **Configurações** mostra servidor, versão e pasta de downloads.
 - O launcher também continua aceitando `crispy://launch?ticket=...` / `--ticket` e registra o protocolo `crispy://` em `HKCU\Software\Classes\crispy` a cada execução (para o botão **Iniciar R6** do site).
@@ -56,7 +57,7 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 - O `/painel` admin tem a seção **Atualizações de cheats** (`src/components/cheat-releases-panel.tsx`): escolhe o jogo, a versão nova e o(s) arquivo(s). O navegador calcula o SHA-256, envia o arquivo direto para o bucket privado (`updates/<jogo>/<versao>/<sha10>-<arquivo>`) com URL assinada de upload e depois chama `publishCheatReleaseFromPanel`.
 - O servidor grava o manifesto em `cheat-releases.json` no mesmo bucket (`src/lib/cheat-releases.server.ts`). `buildPanelManifestLive` lê esse JSON (cache de 10 s) e aplica os campos sobre as variáveis de ambiente/padrões do código: **painel > env > padrão**.
 - `/api/public/panel/manifest`, `/api/public/launcher/authorize` e `/api/public/versions` usam o manifesto live. O launcher já valida `cheatSha256`/`packageSha256`/`bypassSha256` e baixa sozinho no próximo **Injetar**; o bot do Discord vê a versão/hash mudar em `/api/public/versions` e anuncia no `↕️update`.
-- R6 e Fortnite aceitam atualização parcial (só o arquivo que mudou; os demais campos continuam os da entrada anterior ou os padrões). CS2 e BloodStrike exigem o executável principal. O botão **Restaurar padrão** remove o override daquele jogo.
+- R6 e Fortnite aceitam atualização parcial (só o arquivo que mudou; os demais campos continuam os da entrada anterior ou os padrões). CS2, BloodStrike e Valorant exigem o executável principal (`Crispy.exe`, `BloodStrikePro_nokey.exe`, `valorant_patched.exe`). O botão **Restaurar padrão** remove o override daquele jogo. O bot do Discord também acompanha `valorant` em `/api/public/versions` e no comando `/atualizacao`.
 - Uploads novos vão para `updates/...` dentro do bucket `PRIVATE_DOWNLOADS_BUCKET` (não dependem de `public/downloads/` nem de rebuild do site).
 
 ## Launcher R6 legado e bypass
@@ -80,6 +81,9 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 | `BLOODSTRIKE_CHEAT_URL` | `/downloads/bloodstrike/BloodStrikePro_nokey.exe` | Executável nokey do BloodStrike baixado pelo launcher.                       |
 | `BLOODSTRIKE_CHEAT_SHA256` | `b883b7c6…76bf3` (build 1.2, ESP Neon + menu Crispy) | Hash validado antes de abrir o BloodStrikePro.                       |
 | `BLOODSTRIKE_CHEAT_VERSION` | `1.2`                                      | Versão reportada no manifesto do BloodStrike.                                   |
+| `VALORANT_CHEAT_URL` | `/downloads/valorant/valorant_patched.exe` | Executável do Valorant (key predefinida) baixado pelo launcher.                |
+| `VALORANT_CHEAT_SHA256` | `e2b61bfe…96a10` (build 1.0)            | Hash validado antes de abrir o Valorant.                                        |
+| `VALORANT_CHEAT_VERSION` | `1.0`                                   | Versão reportada no manifesto do Valorant.                                      |
 | `R6_PACKAGE_URL`     | link direto do `rcsr6.zip` no Dropbox (`dl=1`)  | ZIP com `RCSR6.exe`, `RCSR6.dll`, `CONFIG.json` (~126 MB). **Não está no git.** |
 | `R6_PACKAGE_SHA256`  | `e0aa6716…fa388` (build atual)                  | O launcher valida o ZIP antes de extrair.                                       |
 | `R6_PACKAGE_VERSION` | `1.0`                                            | Suba a cada pacote novo para invalidar o cache local.                           |

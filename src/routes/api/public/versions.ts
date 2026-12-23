@@ -5,6 +5,7 @@ import type {
   Cs2PanelManifest,
   FortnitePanelManifest,
   R6PanelManifest,
+  ValorantPanelManifest,
 } from "@/lib/launcher-ticket.server";
 import { buildPanelManifestLive } from "@/lib/launcher-ticket.server";
 import { LAUNCHER_DOWNLOAD } from "@/lib/games";
@@ -24,15 +25,17 @@ export const Route = createFileRoute("/api/public/versions")({
     handlers: {
       OPTIONS: () => new Response(null, { status: 204, headers: corsHeaders }),
       GET: async ({ request }) => {
-        const [cs2Raw, r6Raw, bsRaw, fnRaw] = await Promise.all([
+        const [cs2Raw, r6Raw, bsRaw, valRaw, fnRaw] = await Promise.all([
           buildPanelManifestLive("crispy", request.url),
           buildPanelManifestLive("r6", request.url),
           buildPanelManifestLive("bloodstrike", request.url),
+          buildPanelManifestLive("valorant", request.url),
           buildPanelManifestLive("fortnite", request.url),
         ]);
         const cs2 = cs2Raw as Cs2PanelManifest;
         const r6 = r6Raw as R6PanelManifest;
         const bs = bsRaw as BloodstrikePanelManifest;
+        const val = valRaw as ValorantPanelManifest;
         const fn = fnRaw as FortnitePanelManifest;
         return Response.json(
           {
@@ -56,6 +59,10 @@ export const Route = createFileRoute("/api/public/versions")({
               bloodstrike: {
                 version: bs.cheatVersion,
                 sha256: bs.cheatSha256,
+              },
+              valorant: {
+                version: val.cheatVersion,
+                sha256: val.cheatSha256,
               },
               fortnite: {
                 version: fn.packageVersion,

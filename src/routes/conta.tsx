@@ -1201,7 +1201,7 @@ function DownloadsPanel({
   copiedHash,
   onCopyHash,
 }: {
-  unlockedGameId: "cs2" | "r6" | "bloodstrike" | "all";
+  unlockedGameId: "cs2" | "r6" | "bloodstrike" | "valorant" | "all";
   accountUnlocked: boolean;
   launchBusy: boolean;
   downloadBusy: boolean;
@@ -1228,10 +1228,10 @@ function DownloadsPanel({
                 {LAUNCHER_DOWNLOAD.fileName}
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Um menu só para Counter-Strike 2, Rainbow Six Siege e BloodStrike. Entre com a conta
-                do site, o launcher confere no servidor se sua key está ativa para cada jogo, libera
-                o jogo e mostra o botão Injetar com o tutorial de injeção. Os cheats de cada jogo
-                são baixados pelo próprio launcher.
+                Um menu só para Counter-Strike 2, Rainbow Six Siege, BloodStrike e Valorant. Entre
+                com a conta do site, o launcher confere no servidor se sua key está ativa para cada
+                jogo, libera o jogo e mostra o botão Injetar com o tutorial de injeção. Os cheats de
+                cada jogo são baixados pelo próprio launcher.
               </p>
             </div>
           </div>
@@ -1322,7 +1322,7 @@ function DownloadsPanel({
               {
                 step: "03",
                 title: "Escolha o jogo e injete",
-                text: "Jogos liberados abrem o botão Injetar e o tutorial. No CS2 o launcher abre o Crispy; no R6 baixa o pacote e o bypass; no BloodStrike baixa e abre o BloodStrikePro como administrador, que injeta sozinho quando o jogo abre.",
+                text: "Jogos liberados abrem o botão Injetar e o tutorial. No CS2 o launcher abre o Crispy; no R6 baixa o pacote e o bypass; no BloodStrike baixa e abre o BloodStrikePro como administrador, que injeta sozinho quando o jogo abre; no Valorant baixa o executável com a key preenchida e abre como administrador.",
               },
             ].map((item) => (
               <div key={item.step} className="cl-tile">

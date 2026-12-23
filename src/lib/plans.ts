@@ -13,7 +13,11 @@ export type PlanId =
   | "bs-daily"
   | "bs-weekly"
   | "bs-monthly"
-  | "bs-lifetime";
+  | "bs-lifetime"
+  | "val-daily"
+  | "val-weekly"
+  | "val-monthly"
+  | "val-lifetime";
 
 /** `license_keys.duration_days` máximo (10 anos); keys com esse valor viram licença vitalícia. */
 export const LIFETIME_DURATION_DAYS = 3650;
@@ -235,9 +239,75 @@ const BLOODSTRIKE_CATALOG: CrispyPlan[] = [
   },
 ];
 
+const VALORANT_CATALOG: CrispyPlan[] = [
+  {
+    id: "val-daily",
+    game: "valorant",
+    name: "Diário",
+    durationDays: 1,
+    durationLabel: "1 dia",
+    priceCents: 400,
+    tagline: "Pra testar o aimbot e o visual do Valorant por um dia.",
+    badge: "Em estoque",
+    highlights: [
+      "Acesso completo por 1 dia",
+      "Aimbot e visual para Valorant",
+      "Cheat baixado e aberto pelo launcher",
+    ],
+  },
+  {
+    id: "val-weekly",
+    game: "valorant",
+    name: "Semanal",
+    durationDays: 7,
+    durationLabel: "7 dias",
+    priceCents: 1000,
+    tagline: "A semana toda com o Valorant liberado.",
+    badge: "Em estoque",
+    highlights: [
+      "Acesso completo por 7 dias",
+      "Key VAL-XXXX-XXXX-XXXX vinculada à conta",
+      "Launcher confere SHA-256 e abre como administrador",
+    ],
+  },
+  {
+    id: "val-monthly",
+    game: "valorant",
+    name: "Mensal",
+    durationDays: 30,
+    durationLabel: "1 mês",
+    priceCents: 2500,
+    tagline: "O mês inteiro com o Valorant liberado.",
+    badge: "Em estoque",
+    highlights: [
+      "Acesso completo por 30 dias",
+      "Todas as funções liberadas",
+      "Melhor custo por dia",
+    ],
+  },
+  {
+    id: "val-lifetime",
+    game: "valorant",
+    name: "Lifetime",
+    durationDays: LIFETIME_DURATION_DAYS,
+    durationLabel: "vitalício",
+    priceCents: 5000,
+    tagline: "Pague uma única vez e jogue com o Valorant liberado para sempre.",
+    badge: "Em estoque",
+    featured: true,
+    lifetime: true,
+    highlights: [
+      "Acesso vitalício ao Valorant",
+      "Pagamento único, sem renovação",
+      "Todas as atualizações do cheat incluídas",
+    ],
+  },
+];
+
 export const CRISPY_PLANS: CrispyPlan[] = [DAILY_PLAN, WEEKLY_PLAN, MONTHLY_PLAN];
 export const R6_PLANS: CrispyPlan[] = R6_CATALOG;
 export const BLOODSTRIKE_PLANS: CrispyPlan[] = BLOODSTRIKE_CATALOG;
+export const VALORANT_PLANS: CrispyPlan[] = VALORANT_CATALOG;
 
 export const CRISPY_PLAN_DAILY_CENTS = DAILY_PLAN.priceCents;
 
@@ -245,9 +315,15 @@ const GAME_PLAN_LISTS: Record<GameId, CrispyPlan[]> = {
   cs2: CRISPY_PLANS,
   r6: R6_PLANS,
   bloodstrike: BLOODSTRIKE_PLANS,
+  valorant: VALORANT_PLANS,
 };
 
-export const ALL_PLANS: CrispyPlan[] = [...CRISPY_PLANS, ...R6_PLANS, ...BLOODSTRIKE_PLANS];
+export const ALL_PLANS: CrispyPlan[] = [
+  ...CRISPY_PLANS,
+  ...R6_PLANS,
+  ...BLOODSTRIKE_PLANS,
+  ...VALORANT_PLANS,
+];
 
 const PLANS_BY_ID = new Map<string, CrispyPlan>(ALL_PLANS.map((plan) => [plan.id, plan]));
 

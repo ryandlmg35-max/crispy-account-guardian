@@ -9,7 +9,7 @@ import {
 } from "./cheat-releases-model";
 import { requireSupabaseAdmin } from "./auth-middleware";
 
-const gameSchema = z.enum(["cs2", "r6", "bloodstrike", "fortnite"]);
+const gameSchema = z.enum(["cs2", "r6", "bloodstrike", "valorant", "fortnite"]);
 
 const prepareSchema = z.object({
   game: gameSchema,
@@ -50,6 +50,7 @@ export const getCheatReleaseStatus = createServerFn({ method: "GET" })
       cs2: buildRawPanelManifest("crispy", STATUS_ORIGIN, releases),
       r6: buildRawPanelManifest("r6", STATUS_ORIGIN, releases),
       bloodstrike: buildRawPanelManifest("bloodstrike", STATUS_ORIGIN, releases),
+      valorant: buildRawPanelManifest("valorant", STATUS_ORIGIN, releases),
       fortnite: buildRawPanelManifest("fortnite", STATUS_ORIGIN, releases),
     } as const;
 

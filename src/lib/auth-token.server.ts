@@ -321,7 +321,10 @@ export async function verifyAuthToken(token: string): Promise<AuthTokenPayload |
     typeof record["hwid"] === "string" &&
     record["hwid"].length >= 1 &&
     record["hwid"].length <= 256 &&
-    (record["prd"] === "crispy" || record["prd"] === "r6" || record["prd"] === "bloodstrike") &&
+    (record["prd"] === "crispy" ||
+      record["prd"] === "r6" ||
+      record["prd"] === "bloodstrike" ||
+      record["prd"] === "valorant") &&
     typeof record["phv"] === "string" &&
     /^[0-9a-f]{16,128}$/.test(record["phv"]) &&
     typeof record["iat"] === "number" &&

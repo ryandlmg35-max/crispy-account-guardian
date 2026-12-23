@@ -5,6 +5,7 @@ import {
   CRISPY_PLANS,
   LIFETIME_DURATION_DAYS,
   R6_PLANS,
+  VALORANT_PLANS,
   findCrispyPlan,
   findPlanById,
   formatBRL,
@@ -60,6 +61,21 @@ describe("Plans for each game", () => {
     expect(lifetime?.game).toBe("bloodstrike");
     expect(lifetime?.lifetime).toBe(true);
     expect(lifetime ? planPerDayLabel(lifetime) : null).toBe("pagamento único");
+  });
+
+  it("lists the Valorant plans with the requested prices", () => {
+    expect(plansForGame("valorant")).toBe(VALORANT_PLANS);
+    expect(
+      VALORANT_PLANS.map((plan) => [plan.name, plan.priceCents, plan.durationDays]),
+    ).toEqual([
+      ["Diário", 400, 1],
+      ["Semanal", 1000, 7],
+      ["Mensal", 2500, 30],
+      ["Lifetime", 5000, LIFETIME_DURATION_DAYS],
+    ]);
+    const lifetime = findPlanById("val-lifetime");
+    expect(lifetime?.game).toBe("valorant");
+    expect(lifetime?.lifetime).toBe(true);
   });
 
   it("lists the Rainbow Six plans with the requested prices and discounts", () => {
