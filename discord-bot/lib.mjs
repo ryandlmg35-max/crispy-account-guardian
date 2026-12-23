@@ -35,7 +35,6 @@ export const siteHost = (() => {
     return "cispycheats.site";
   }
 })();
-export const discordInviteUrl = (process.env.DISCORD_INVITE_URL ?? "https://discord.gg/emhXEr5Ntx").trim();
 export const updatesChannelId = (process.env.DISCORD_UPDATES_CHANNEL_ID ?? "").trim();
 export const updateRoleId = (process.env.DISCORD_UPDATE_ROLE_ID ?? "").trim();
 export const adminRoleId = (process.env.DISCORD_ADMIN_ROLE_ID ?? "").trim();
@@ -47,13 +46,12 @@ export const guildId = (process.env.DISCORD_GUILD_ID ?? "").trim();
 export const pollSeconds = Math.max(30, Number(process.env.POLL_SECONDS ?? "180") || 180);
 export const autoAnnounce = (process.env.AUTO_ANNOUNCE ?? "1") !== "0";
 
+// O bot anuncia APENAS atualizações de cheats. Site, launcher e avisos gerais não entram aqui.
 export const GAME_META = {
   cs2: { label: "Counter-Strike 2", short: "CS2", color: 0x4da3ff, icon: "🎯" },
   r6: { label: "Rainbow Six Siege", short: "R6", color: 0xff9f43, icon: "🔫" },
   bloodstrike: { label: "BloodStrike", short: "BloodStrike", color: 0xff4d3d, icon: "🩸" },
   fortnite: { label: "Fortnite", short: "Fortnite", color: 0x9b6bff, icon: "🌪️" },
-  launcher: { label: "CrispyLauncher", short: "Launcher", color: 0xd946ef, icon: "🚀" },
-  site: { label: "Site Crispy", short: "Site", color: 0x22c55e, icon: "🌐" },
 };
 
 export const GAME_ALIASES = {
@@ -67,11 +65,6 @@ export const GAME_ALIASES = {
   bloodstrike: "bloodstrike",
   fortnite: "fortnite",
   fn: "fortnite",
-  launcher: "launcher",
-  crispylauncher: "launcher",
-  crispy_launcher: "launcher",
-  site: "site",
-  website: "site",
 };
 
 export function normalizeGame(raw) {
@@ -129,12 +122,6 @@ export function shortSha(sha) {
 
 export function liveVersionFor(snapshot, game) {
   if (!snapshot) return { version: null, sha256: null };
-  if (game === "launcher") {
-    return {
-      version: snapshot.launcher?.version ?? null,
-      sha256: snapshot.launcher?.sha256 ?? null,
-    };
-  }
   const entry = snapshot.games?.[game];
   if (!entry) return { version: null, sha256: null };
   return {
@@ -144,7 +131,8 @@ export function liveVersionFor(snapshot, game) {
 }
 
 export function buildUpdateEmbed({ game, version, notes, sha256, extraSha, site = siteUrl }) {
-  const meta = GAME_META[game] ?? GAME_META.site;
+  const meta = GAME_META[game];
+  if (!meta) throw new Error(`Jogo inválido: ${game}`);
   const fields = [];
   fields.push({
     name: "Versão",
@@ -173,14 +161,15 @@ export function buildUpdateEmbed({ game, version, notes, sha256, extraSha, site 
 }
 
 export function siteLinkComponents(site = siteUrl) {
-  const buttons = [
-    { type: 2, style: 5, label: "Abrir o site", url: site },
-    { type: 2, style: 5, label: "Área do cliente", url: `${site}/conta` },
+  return [
+    {
+      type: 1,
+      components: [
+        { type: 2, style: 5, label: "Abrir o site", url: site },
+        { type: 2, style: 5, label: "Área do cliente", url: `${site}/conta` },
+      ],
+    },
   ];
-  if (discordInviteUrl) {
-    buttons.push({ type: 2, style: 5, label: "Discord", url: discordInviteUrl });
-  }
-  return [{ type: 1, components: buttons }];
 }
 
 export async function postUpdate({
@@ -233,14 +222,9 @@ export async function fetchVersions() {
 export function versionTargets(snapshot) {
   if (!snapshot) return {};
   const targets = {};
-  if (snapshot.launcher) {
-    targets.launcher = {
-      version: snapshot.launcher.version ?? null,
-      sha256: snapshot.launcher.sha256 ?? null,
-      fingerprint: JSON.stringify(snapshot.launcher),
-    };
-  }
   for (const [game, entry] of Object.entries(snapshot.games ?? {})) {
+    // Só cheats entram no auto-anúncio; launcher/site nunca geram post.
+    if (!GAME_META[game]) continue;
     targets[game] = {
       version: entry.version ?? null,
       sha256: entry.sha256 ?? null,

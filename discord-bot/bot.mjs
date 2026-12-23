@@ -1,6 +1,6 @@
 // language: JavaScript (ESM), file: discord-bot/bot.mjs, target: Node 20+
-// Bot do Discord da loja: comandos de admin (/atualizacao, /anuncio, /status) e polling
-// em /api/public/versions para anunciar sozinho quando um cheat/launcher atualizar.
+// Bot do Discord da loja: comandos de admin (/atualizacao, /status) e polling
+// em /api/public/versions para anunciar sozinho apenas quando um cheat atualizar.
 import {
   API,
   GAME_META,
@@ -14,7 +14,6 @@ import {
   liveVersionFor,
   normalizeGame,
   pollSeconds,
-  postPlainAnnouncement,
   postUpdate,
   readState,
   token,
@@ -39,7 +38,7 @@ const app = await discord("/oauth2/applications/@me").catch(async () => {
 const COMMANDS = [
   {
     name: "atualizacao",
-    description: "Anuncia uma atualização do cheat/launcher no canal de novidades",
+    description: "Anuncia uma atualização de cheat no canal de novidades",
     options: [
       {
         type: 3,
@@ -51,23 +50,12 @@ const COMMANDS = [
           { name: "Rainbow Six Siege", value: "r6" },
           { name: "BloodStrike", value: "bloodstrike" },
           { name: "Fortnite", value: "fortnite" },
-          { name: "CrispyLauncher", value: "launcher" },
-          { name: "Site", value: "site" },
         ],
       },
       { type: 3, name: "versao", description: "Versão nova (ex.: 1.3). Vazio = pega a do site", required: false, max_length: 24 },
       { type: 3, name: "notas", description: "O que mudou nesta atualização", required: false, max_length: 1800 },
       { type: 7, name: "canal", description: "Canal onde anunciar (padrão: canal de novidades)", required: false },
       { type: 5, name: "mencionar", description: "Marcar @here/cargo de novidades? (padrão: sim)", required: false },
-    ],
-  },
-  {
-    name: "anuncio",
-    description: "Manda um anúncio de texto no canal de novidades",
-    options: [
-      { type: 3, name: "mensagem", description: "Texto do anúncio", required: true, max_length: 1900 },
-      { type: 7, name: "canal", description: "Canal onde anunciar (padrão: canal de novidades)", required: false },
-      { type: 5, name: "mencionar", description: "Marcar @here/cargo de novidades? (padrão: não)", required: false },
     ],
   },
   {
@@ -146,21 +134,6 @@ async function handleAtualizacao(interaction) {
   });
 }
 
-async function handleAnuncio(interaction) {
-  const message = (getOption(interaction, "mensagem") ?? "").toString().trim();
-  if (!message) return followUp(interaction, { content: "Informe a mensagem." });
-  const channelId = getOption(interaction, "canal") ?? updatesChannelId;
-  if (!channelId) {
-    return followUp(interaction, {
-      content:
-        "Nenhum canal configurado. Configure DISCORD_UPDATES_CHANNEL_ID no .env ou passe a opção `canal`.",
-    });
-  }
-  const mention = getOption(interaction, "mencionar") === true;
-  const sent = await postPlainAnnouncement({ channelId, message, mention });
-  return followUp(interaction, { content: `Anúncio enviado em <#${channelId}>: ${sent.id}` });
-}
-
 async function handleStatus(interaction) {
   try {
     const snapshot = await fetchVersions();
@@ -200,7 +173,6 @@ async function handleInteraction(interaction) {
     }
     const name = interaction.data.name;
     if (name === "atualizacao") return await handleAtualizacao(interaction);
-    if (name === "anuncio") return await handleAnuncio(interaction);
     if (name === "status") return await handleStatus(interaction);
     return await followUp(interaction, { content: "Comando desconhecido." });
   } catch (error) {

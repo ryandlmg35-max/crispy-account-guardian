@@ -1,6 +1,6 @@
 // language: JavaScript (ESM), file: discord-bot/notify.mjs, target: Node 20+
 // Envia um anúncio de atualização direto pelo terminal (sem precisar do bot conectado).
-// Uso: node discord-bot/notify.mjs <cs2|r6|bloodstrike|fortnite|launcher|site> [versao] [notas...] [--no-mention] [--canal=ID]
+// Uso: node discord-bot/notify.mjs <cs2|r6|bloodstrike|fortnite> [versao] [notas...] [--no-mention] [--canal=ID]
 import { GAME_META, fetchVersions, liveVersionFor, normalizeGame, postUpdate, updatesChannelId } from "./lib.mjs";
 
 const args = process.argv.slice(2);
@@ -24,7 +24,7 @@ if (flags.status) {
 const game = normalizeGame(positional[0]);
 if (!game) {
   console.error(
-    "Uso: node discord-bot/notify.mjs <cs2|r6|bloodstrike|fortnite|launcher|site> [versao] [notas...] [--no-mention] [--canal=ID]",
+    "Uso: node discord-bot/notify.mjs <cs2|r6|bloodstrike|fortnite> [versao] [notas...] [--no-mention] [--canal=ID]",
   );
   process.exit(1);
 }

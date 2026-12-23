@@ -4,12 +4,11 @@ Bot de administração do servidor da loja: anuncia atualizações dos cheats/la
 
 ## O que ele faz
 
-- **Auto-anúncio de atualizações:** faz polling em `https://cispycheats.site/api/public/versions` a cada `POLL_SECONDS` (padrão 180s). Quando a versão/hash de CS2, R6, BloodStrike, Fortnite, Launcher ou site muda (após um Publish/Update no Lovable ou troca de env), posta o embed sozinho no canal de novidades e marca `@here`/cargo.
-- **`/atualizacao`** (admin): anuncia na hora `jogo`, `versao` (opcional; vazio pega a do site), `notas`, `canal` (opcional) e `mencionar`. O SHA-256 vem do site.
-- **`/anuncio`** (admin): manda aviso de texto no canal de novidades.
-- **`/status`**: mostra as versões atuais que o site está servindo.
+- **Auto-anúncio de atualizações:** faz polling em `https://cispycheats.site/api/public/versions` a cada `POLL_SECONDS` (padrão 180s). Quando a versão/hash de **CS2, R6, BloodStrike ou Fortnite** muda, posta o embed sozinho no canal de novidades e marca `@here`/cargo. Mudanças de site/launcher **não** geram anúncio.
+- **`/atualizacao`** (admin): anuncia na hora `jogo` (só cheats), `versao` (opcional; vazio pega a do site), `notas`, `canal` (opcional) e `mencionar`. O SHA-256 vem do site.
+- **`/status`**: mostra as versões atuais dos cheats que o site está servindo.
 - **CLI sem bot online:** `node discord-bot/notify.mjs cs2 1.4 "notas da atualização"` (ou `--status` para ver as versões).
-- **Botões nos embeds:** todo anúncio de atualização leva botões para o site, a área do cliente e o Discord (`DISCORD_INVITE_URL`).
+- **Botões nos embeds:** todo anúncio de atualização leva botões para o site e a área do cliente.
 
 ## Configuração (uma vez)
 
