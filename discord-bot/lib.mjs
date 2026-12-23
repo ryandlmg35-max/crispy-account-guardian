@@ -28,6 +28,14 @@ loadEnv();
 export const API = "https://discord.com/api/v10";
 export const token = (process.env.DISCORD_TOKEN ?? "").trim();
 export const siteUrl = (process.env.SITE_URL ?? "https://cispycheats.site").replace(/\/+$/, "");
+export const siteHost = (() => {
+  try {
+    return new URL(siteUrl).host;
+  } catch {
+    return "cispycheats.site";
+  }
+})();
+export const discordInviteUrl = (process.env.DISCORD_INVITE_URL ?? "https://discord.gg/emhXEr5Ntx").trim();
 export const updatesChannelId = (process.env.DISCORD_UPDATES_CHANNEL_ID ?? "").trim();
 export const updateRoleId = (process.env.DISCORD_UPDATE_ROLE_ID ?? "").trim();
 export const adminRoleId = (process.env.DISCORD_ADMIN_ROLE_ID ?? "").trim();
@@ -158,10 +166,21 @@ export function buildUpdateEmbed({ game, version, notes, sha256, extraSha, site 
     description: notes?.trim() || "Nova versão disponível no site. Baixe pelo launcher e atualize antes de jogar.",
     color: meta.color,
     fields,
-    footer: { text: "Crispy | cispycheats.site" },
+    footer: { text: `Crispy | ${siteHost}` },
     timestamp: new Date().toISOString(),
     url: `${site}/conta`,
   };
+}
+
+export function siteLinkComponents(site = siteUrl) {
+  const buttons = [
+    { type: 2, style: 5, label: "Abrir o site", url: site },
+    { type: 2, style: 5, label: "Área do cliente", url: `${site}/conta` },
+  ];
+  if (discordInviteUrl) {
+    buttons.push({ type: 2, style: 5, label: "Discord", url: discordInviteUrl });
+  }
+  return [{ type: 1, components: buttons }];
 }
 
 export async function postUpdate({
@@ -181,6 +200,7 @@ export async function postUpdate({
   const embed = buildUpdateEmbed({ game, version, notes, sha256, extraSha });
   const payload = {
     embeds: [embed],
+    components: siteLinkComponents(),
     allowed_mentions: mentionPayload.allowed_mentions,
   };
   if (mentionPayload.content) payload.content = mentionPayload.content;

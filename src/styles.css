@@ -287,6 +287,69 @@ html {
   }
 }
 
+.st-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(10 33 64 / 70%);
+  padding: 0.4rem 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: oklch(0.84 0.05 250);
+}
+.st-hero-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: oklch(0.78 0.16 205);
+}
+
+.st-hero-highlights {
+  display: grid;
+  gap: 0.65rem;
+  margin: 2.25rem auto 0;
+  max-width: 40rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 639px) {
+  .st-hero-highlights {
+    grid-template-columns: 1fr;
+    max-width: 20rem;
+  }
+}
+.st-hero-highlight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgb(255 255 255 / 8%);
+  background: #0a2140;
+  padding: 0.7rem 0.85rem;
+}
+
+.st-community {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgb(255 255 255 / 10%);
+  background: #0a2140;
+  padding: 1.75rem;
+}
+@media (min-width: 640px) {
+  .st-community {
+    padding: 2.25rem 2.5rem;
+  }
+}
+
 .st-badge {
   display: inline-flex;
   align-items: center;

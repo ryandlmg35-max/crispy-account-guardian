@@ -11,6 +11,22 @@ export type NewsEntry = {
 
 export const NEWS_ENTRIES: NewsEntry[] = [
   {
+    id: "2026-12-23-site-seguro-key-gratis",
+    date: "2026-12-23",
+    tag: "Atualização",
+    title: "Site novo, conta sem key e download protegido",
+    summary:
+      "A home ganhou visual mais organizado com seção de como funciona e Discord oficial. Cadastro agora funciona sem key, o download do launcher exige licença ativa e a key grátis fica travada em um computador por HWID.",
+    items: [
+      "Home reformulada: destaques de key grátis e Pix, seção Como funciona, banner da comunidade e FAQ ampliada.",
+      "Crie sua conta sem key e resgate depois uma key grátis (1 dia no CS2, 3 horas no R6 e BloodStrike) ou paga na área do cliente.",
+      "Download do CrispyLauncher.exe e do painel liberado só para contas com key ativa — links diretos de download foram fechados.",
+      "Key grátis limitada a um computador: o HWID do launcher é vinculado no primeiro login e outra conta de teste no mesmo PC é recusada.",
+      "Login com e-mail, senha mínima de 6 caracteres, acesso total reservado ao dono e conta legada principal bloqueada.",
+      "Botão Abrir pasta de downloads removido do CrispyLauncher.",
+    ],
+  },
+  {
     id: "2026-12-23-bloodstrike-menu-crispy",
     date: "2026-12-23",
     tag: "Atualização",

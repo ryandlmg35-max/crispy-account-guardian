@@ -9,6 +9,7 @@ Bot de administração do servidor da loja: anuncia atualizações dos cheats/la
 - **`/anuncio`** (admin): manda aviso de texto no canal de novidades.
 - **`/status`**: mostra as versões atuais que o site está servindo.
 - **CLI sem bot online:** `node discord-bot/notify.mjs cs2 1.4 "notas da atualização"` (ou `--status` para ver as versões).
+- **Botões nos embeds:** todo anúncio de atualização leva botões para o site, a área do cliente e o Discord (`DISCORD_INVITE_URL`).
 
 ## Configuração (uma vez)
 

@@ -6,10 +6,13 @@ import { CrispyLogo } from "@/components/crispy-logo";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { readClientToken } from "@/lib/client-storage";
+import { DISCORD_INVITE_URL } from "@/lib/community";
 
-const HEADER_LINKS = [
+const HEADER_LINKS: { label: string; href: string; external?: boolean }[] = [
   { label: "Jogos", href: "/#jogos" },
+  { label: "Como funciona", href: "/#como-funciona" },
   { label: "FAQ", href: "/#faq" },
+  { label: "Discord", href: DISCORD_INVITE_URL, external: true },
 ];
 
 async function hasAdminSession(): Promise<boolean> {
@@ -68,7 +71,12 @@ export function StoreHeader() {
 
         <nav className="hidden items-center gap-7 lg:flex" aria-label="Navegação principal">
           {HEADER_LINKS.map((item) => (
-            <a key={item.href} href={item.href} className="st-header-link">
+            <a
+              key={item.href}
+              href={item.href}
+              className="st-header-link"
+              {...(item.external ? { target: "_blank", rel: "noreferrer" } : {})}
+            >
               {item.label}
             </a>
           ))}
@@ -113,6 +121,7 @@ export function StoreHeader() {
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
                 className="rounded-lg px-2 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-white/[0.05] hover:text-foreground"
+                {...(item.external ? { target: "_blank", rel: "noreferrer" } : {})}
               >
                 {item.label}
               </a>
@@ -152,7 +161,8 @@ export function StoreFooter() {
               <CrispyLogo />
             </Link>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Cheats externos e somente leitura para Counter-Strike 2 e Rainbow Six Siege.
+              Cheats para Counter-Strike 2, Rainbow Six Siege e BloodStrike. Externos, somente
+              leitura e com entrega automática via Pix.
             </p>
           </div>
 
@@ -168,8 +178,23 @@ export function StoreFooter() {
                   </a>
                 </li>
                 <li>
+                  <a href="/#como-funciona" className="st-footer-link">
+                    Como funciona
+                  </a>
+                </li>
+                <li>
                   <a href="/#faq" className="st-footer-link">
                     FAQ
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={DISCORD_INVITE_URL}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="st-footer-link"
+                  >
+                    Discord
                   </a>
                 </li>
               </ul>
