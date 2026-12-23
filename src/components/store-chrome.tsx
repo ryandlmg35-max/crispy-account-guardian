@@ -4,6 +4,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 
 import { CrispyLogo } from "@/components/crispy-logo";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import { readClientToken } from "@/lib/client-storage";
 
 const HEADER_LINKS = [
@@ -11,12 +12,45 @@ const HEADER_LINKS = [
   { label: "FAQ", href: "/#faq" },
 ];
 
+async function hasAdminSession(): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.auth.getUser();
+    if (error || !data.user) return false;
+    const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+      _user_id: data.user.id,
+      _role: "admin",
+    });
+    return !roleError && Boolean(isAdmin);
+  } catch {
+    return false;
+  }
+}
+
 export function StoreHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasSession, setHasSession] = useState(false);
 
   useEffect(() => {
-    setHasSession(Boolean(readClientToken()));
+    let cancelled = false;
+    const refreshSession = async () => {
+      if (readClientToken()) {
+        if (!cancelled) setHasSession(true);
+        return;
+      }
+      const admin = await hasAdminSession();
+      if (!cancelled) setHasSession(admin);
+    };
+    void refreshSession();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void refreshSession();
+    });
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   return (
@@ -78,16 +112,22 @@ export function StoreHeader() {
               </a>
             ))}
           </nav>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button asChild variant="outline" className="h-11 font-semibold">
-              <Link to="/entrar">Entrar</Link>
-            </Button>
-            <Button asChild className="h-11 font-bold">
-              <Link to={hasSession ? "/conta" : "/criar-conta"}>
-                {hasSession ? "Minha conta" : "Criar conta"}
-              </Link>
-            </Button>
-          </div>
+          {hasSession ? (
+            <div className="mt-3">
+              <Button asChild className="h-11 w-full font-bold">
+                <Link to="/conta">Minha conta</Link>
+              </Button>
+            </div>
+          ) : (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button asChild variant="outline" className="h-11 font-semibold">
+                <Link to="/entrar">Entrar</Link>
+              </Button>
+              <Button asChild className="h-11 font-bold">
+                <Link to="/criar-conta">Criar conta</Link>
+              </Button>
+            </div>
+          )}
         </div>
       ) : null}
     </header>

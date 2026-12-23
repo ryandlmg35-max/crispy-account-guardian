@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { clientLogin } from "@/lib/account.functions";
-import { clearClientToken, writeClientToken } from "@/lib/client-storage";
+import { clearClientToken, readClientToken, writeClientToken } from "@/lib/client-storage";
 
 export const Route = createFileRoute("/entrar")({
   head: () => ({
@@ -39,6 +39,37 @@ function ClientLoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    if (readClientToken()) {
+      void navigate({ to: "/conta", replace: true });
+      return;
+    }
+    let cancelled = false;
+    const checkAdminSession = async () => {
+      try {
+        const { data, error: userError } = await supabase.auth.getUser();
+        if (!userError && data.user) {
+          const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+            _user_id: data.user.id,
+            _role: "admin",
+          });
+          if (!roleError && isAdmin) {
+            if (!cancelled) void navigate({ to: "/conta", replace: true });
+            return;
+          }
+        }
+      } catch {
+        // Sem sessão administrativa: segue para o formulário.
+      }
+      if (!cancelled) setCheckingSession(false);
+    };
+    void checkAdminSession();
+    return () => {
+      cancelled = true;
+    };
+  }, [navigate]);
 
   const login = useMutation({
     mutationFn: async () => {
@@ -89,6 +120,17 @@ function ClientLoginPage() {
     }
     login.mutate();
   };
+
+  if (checkingSession) {
+    return (
+      <AuthShell>
+        <section className="cl-card grid place-items-center p-8 text-center">
+          <LoaderCircle className="size-6 animate-spin text-primary" />
+          <p className="mt-3 text-sm text-muted-foreground">Verificando sua sessão...</p>
+        </section>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell>

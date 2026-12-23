@@ -468,6 +468,7 @@ function AccountPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#07162c]">
       <ClientHeader
+        logoTo="/conta"
         right={
           <>
             <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-[#081b36] px-3 py-1.5 text-xs font-semibold sm:flex">

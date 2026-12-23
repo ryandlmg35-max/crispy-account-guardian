@@ -4,11 +4,17 @@ import { ArrowLeft } from "lucide-react";
 
 import { CrispyLogo } from "@/components/crispy-logo";
 
-export function ClientHeader({ right }: { right?: ReactNode }) {
+export function ClientHeader({
+  right,
+  logoTo = "/",
+}: {
+  right?: ReactNode;
+  logoTo?: "/" | "/conta";
+}) {
   return (
     <header className="border-b border-white/8 bg-[#07162c]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link to="/" aria-label="Crispy — página inicial" className="shrink-0">
+        <Link to={logoTo} aria-label="Crispy — página inicial" className="shrink-0">
           <CrispyLogo />
         </Link>
         {right ? <div className="flex items-center gap-2">{right}</div> : null}
