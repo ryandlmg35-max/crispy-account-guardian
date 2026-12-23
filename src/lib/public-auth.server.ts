@@ -114,6 +114,13 @@ export async function performLicenseLogin(
   const accessError = getLicenseAccessError(license, input.hwid, now);
   if (accessError) return { ok: false, message: accessError, status: 200 };
 
+  // Conta de key grátis: um único PC (HWID) pode usar o cheat.
+  {
+    const { enforceTrialHwidSlot } = await import("@/lib/free-keys.server");
+    const trialSlot = await enforceTrialHwidSlot(license.id, input.hwid);
+    if (!trialSlot.ok) return { ok: false, message: trialSlot.message, status: 200 };
+  }
+
   let updateQuery = admin
     .from("license_users")
     .update({

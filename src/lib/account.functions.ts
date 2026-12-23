@@ -65,6 +65,26 @@ export const requestLauncherDownload = createServerFn({ method: "POST" })
         ...(session.sessionExpired ? { sessionExpired: true } : {}),
       };
     }
+    const [{ isAllAccessUsername }, { canDownloadLauncher }] = await Promise.all([
+      import("@/lib/panel-access"),
+      import("@/lib/account-model"),
+    ]);
+    const allowed = canDownloadLauncher(
+      {
+        product: session.license.product,
+        is_active: session.license.isActive,
+        expires_at: session.license.expiresAt,
+      },
+      isAllAccessUsername(session.license.username),
+      new Date(),
+    );
+    if (!allowed) {
+      return {
+        ok: false,
+        message:
+          "Baixe o CrispyLauncher.exe apenas com uma key ativa. Resgate uma key grátis ou paga na aba Resgatar key.",
+      };
+    }
     const url = signedDownloadUrl(
       "/downloads/CrispyLauncher.exe",
       new URL(getRequest().url).origin,

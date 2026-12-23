@@ -6,6 +6,7 @@ import {
   WEB_SESSION_TTL_SECONDS,
   computeRedeemedExpiry,
   computeUnfrozenExpiry,
+  canDownloadLauncher,
   deriveAccountStatus,
   freezeLedgerCode,
 } from "@/lib/account-model";
@@ -52,6 +53,37 @@ describe("Crispy account model", () => {
     expect(computeUnfrozenExpiry(expiresAt, frozenSince, now)).toBe("2026-12-28T12:00:00.000Z");
     expect(computeUnfrozenExpiry(null, frozenSince, now)).toBeNull();
     expect(computeUnfrozenExpiry(expiresAt, null, now)).toBe(expiresAt);
+  });
+
+  it("lets only accounts with an active key (or all-access owner) download the launcher", () => {
+    const now = new Date("2026-12-20T12:00:00.000Z");
+    const future = "2026-12-25T12:00:00.000Z";
+    const past = "2026-12-19T12:00:00.000Z";
+
+    // Conta criada sem key: produto sentinela "none".
+    expect(
+      canDownloadLauncher({ product: "none", is_active: true, expires_at: null }, false, now),
+    ).toBe(false);
+    // Key grátis (1 dia) ou paga ativa: produto real + prazo futuro.
+    expect(
+      canDownloadLauncher({ product: "cs2", is_active: true, expires_at: future }, false, now),
+    ).toBe(true);
+    // Key expirada: precisa renovar.
+    expect(
+      canDownloadLauncher({ product: "cs2", is_active: true, expires_at: past }, false, now),
+    ).toBe(false);
+    // Conta desativada: bloqueada mesmo com prazo.
+    expect(
+      canDownloadLauncher({ product: "r6", is_active: false, expires_at: future }, false, now),
+    ).toBe(false);
+    // E-mail do dono (acesso total) baixa mesmo sem key no banco.
+    expect(
+      canDownloadLauncher({ product: "none", is_active: true, expires_at: null }, true, now),
+    ).toBe(true);
+    // Conta vitalícia legada com produto real continua liberada.
+    expect(
+      canDownloadLauncher({ product: "crispy", is_active: true, expires_at: null }, false, now),
+    ).toBe(true);
   });
 
   it("extends an active or expired licence from the correct base date on key redemption", () => {

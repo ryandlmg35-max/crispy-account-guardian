@@ -2,7 +2,7 @@ import { AlertTriangle, Check, Crown, Gamepad2, LockKeyhole, Play } from "lucide
 
 import { Button } from "@/components/ui/button";
 import type { AccountOverview } from "@/lib/account-model";
-import { GAMES, gameIdFromProduct, type GameDefinition } from "@/lib/games";
+import { GAMES, gameIdFromProduct, isKeylessProduct, type GameDefinition } from "@/lib/games";
 import { cn } from "@/lib/utils";
 
 type GameHubProps = {
@@ -28,16 +28,19 @@ export function GameHub({
   onOpenDownloads,
   onOpenPlans,
 }: GameHubProps) {
-  const accountGameId = gameIdFromProduct(account.product) ?? "cs2";
+  const accountGameId = gameIdFromProduct(account.product);
   const accountGame = GAMES.find((game) => game.id === accountGameId);
   const allGames = isAdmin || Boolean(account.allGames);
-  const blockedReason = account.isFrozen
-    ? STATUS_NOTICE.frozen
-    : (!account.isActive || account.status === "inactive") && !isAdmin
-      ? STATUS_NOTICE.inactive
-      : account.status === "expired" && !isAdmin
-        ? STATUS_NOTICE.expired
-        : null;
+  const keylessAccount = !isAdmin && !allGames && isKeylessProduct(account.product);
+  const blockedReason = keylessAccount
+    ? "Sua conta ainda não tem key — resgate uma key grátis ou paga no painel para liberar os jogos."
+    : account.isFrozen
+      ? STATUS_NOTICE.frozen
+      : (!account.isActive || account.status === "inactive") && !isAdmin
+        ? STATUS_NOTICE.inactive
+        : account.status === "expired" && !isAdmin
+          ? STATUS_NOTICE.expired
+          : null;
 
   return (
     <div className="space-y-5">
@@ -50,9 +53,11 @@ export function GameHub({
           <p className="mt-1 text-sm text-muted-foreground">
             {allGames
               ? "Sua conta tem acesso total a todos os jogos do launcher."
-              : accountGame
-                ? `Sua conta está liberada para ${accountGame.name}.`
-                : "Confira abaixo qual jogo está liberado para a sua conta."}
+              : keylessAccount
+                ? "Sua conta está criada. Resgate uma key para liberar um jogo e o launcher."
+                : accountGame
+                  ? `Sua conta está liberada para ${accountGame.name}.`
+                  : "Confira abaixo qual jogo está liberado para a sua conta."}
           </p>
         </div>
       </div>
@@ -69,7 +74,7 @@ export function GameHub({
           <GameCard
             key={game.id}
             game={game}
-            unlocked={allGames || game.id === accountGameId}
+            unlocked={allGames || (accountGameId !== null && game.id === accountGameId)}
             blocked={Boolean(blockedReason)}
             isAdmin={isAdmin}
             launchBusy={launchBusy}

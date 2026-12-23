@@ -78,6 +78,29 @@ export function freeEmailLockCodeFor(email: string, secret: string = freeKeySecr
   return emailLedgerCode(hash);
 }
 
+// Marcador da key grátis (FRL-K-): permite reconhecer no cadastro que a key é de teste
+// e marcar a conta como trial para travar o HWID no primeiro login do cheat.
+export function trialKeyMarkerCodeFor(
+  keyCode: string,
+  secret: string = freeKeySecret(),
+): string {
+  const hash = hmacHex(secret, `${FREE_KEY_DOMAIN}:key:${keyCode.trim().toUpperCase()}`);
+  return `FRL-K-${hash.slice(0, PC_HASH_HEX_LENGTH)}`;
+}
+
+// Uma conta criada com key grátis recebe FRL-U-<licenseId> em license_keys.
+export function trialAccountMarkerCodeFor(licenseId: string): string {
+  return `FRL-U-${licenseId.trim().toLowerCase()}`;
+}
+
+// Trava do HWID real (launcher) para contas trial: 1 conta grátis por PC.
+export function trialHwidLedgerCodeFor(hwid: string, secret: string = freeKeySecret()): string {
+  const normalized = hwid.trim().toLowerCase();
+  if (!normalized) throw new Error("HWID_MISSING");
+  const hash = hmacHex(secret, `${FREE_KEY_DOMAIN}:hwid:${normalized}`);
+  return `FRL-H-${hash.slice(0, PC_HASH_HEX_LENGTH)}`;
+}
+
 export function turnstileConfigured(): boolean {
   return Boolean(process.env["TURNSTILE_SECRET_KEY"]?.trim());
 }
@@ -229,6 +252,24 @@ export async function claimFreeLicenseKeyForEmail(
     return { ok: false, message: "Não foi possível liberar a key grátis agora. Tente novamente." };
   }
 
+  let markerCode: string | null = null;
+  try {
+    markerCode = trialKeyMarkerCodeFor(code, secret);
+  } catch {
+    markerCode = null;
+  }
+  if (markerCode) {
+    const markerReservation = await reserveLedger(markerCode, FREE_KEY_DURATION_DAYS);
+    if (markerReservation !== "reserved") {
+      await releaseLedger(pcCode);
+      await releaseLedger(emailCode);
+      return {
+        ok: false,
+        message: "Não foi possível liberar a key grátis agora. Tente novamente.",
+      };
+    }
+  }
+
   try {
     // duration_days fica 1 (constraint do banco); a key de 3 horas é reconhecida pelo
     // prefixo R6H-/BSH- no cadastro (isThreeHourFreeKeyCode/keyDurationHours).
@@ -238,6 +279,7 @@ export async function claimFreeLicenseKeyForEmail(
       .single();
 
     if (insertError || !insertedKey) {
+      if (markerCode) await releaseLedger(markerCode);
       await releaseLedger(pcCode);
       await releaseLedger(emailCode);
       if (insertError?.code === "23505") {
@@ -258,8 +300,107 @@ export async function claimFreeLicenseKeyForEmail(
       durationLabel: freeKeyDurationLabelForGame(game),
     };
   } catch {
+    if (markerCode) await releaseLedger(markerCode);
     await releaseLedger(pcCode);
     await releaseLedger(emailCode);
     return { ok: false, message: "Não foi possível liberar a key grátis agora. Tente novamente." };
   }
+}
+
+const TRIAL_HWID_TAKEN_MESSAGE =
+  "Este PC já usou a key gratuita de teste. Para usar neste computador, compre uma key paga.";
+
+export async function markTrialAccount(licenseId: string): Promise<boolean> {
+  try {
+    const { error } = await licenseKeysTable<{ code: string }>()
+      .insert({
+        code: trialAccountMarkerCodeFor(licenseId),
+        duration_days: FREE_KEY_DURATION_DAYS,
+        expires_at: null,
+        used_by: licenseId,
+      })
+      .select("code")
+      .single();
+    if (!error) return true;
+    return error.code === "23505";
+  } catch {
+    return false;
+  }
+}
+
+export async function isTrialAccount(licenseId: string): Promise<boolean> {
+  try {
+    const marker = await licenseKeysTable<{ code: string }>()
+      .select("code")
+      .eq("code", trialAccountMarkerCodeFor(licenseId))
+      .maybeSingle();
+    if (marker.error) return false;
+    if (marker.data) return true;
+    // Contas antigas criadas com key grátis de 3h (R6H-/BSH-) ainda não têm o marcador.
+    const legacy = await licenseKeysTable<{ code: string }>()
+      .select("code")
+      .eq("used_by", licenseId)
+      .or("code.ilike.R6H-%,code.ilike.BSH-%")
+      .maybeSingle();
+    if (!legacy.error && legacy.data) {
+      await markTrialAccount(licenseId);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Uma conta criada com key grátis só usa o cheat no primeiro PC que logar (HWID do
+ * launcher). O primeiro PC reserva FRL-H-<hash>; outra conta trial no mesmo HWID é
+ * recusada. A mesma conta continua liberada (e renovar com key paga nela também).
+ */
+export async function enforceTrialHwidSlot(
+  licenseId: string,
+  hwid: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  if (!(await isTrialAccount(licenseId))) return { ok: true };
+  let code: string;
+  try {
+    code = trialHwidLedgerCodeFor(hwid);
+  } catch {
+    return { ok: false, message: "HWID inválido." };
+  }
+  const existing = await licenseKeysTable<{ code: string; used_by: string | null }>()
+    .select("code, used_by")
+    .eq("code", code)
+    .maybeSingle();
+  if (existing.error) {
+    return { ok: false, message: "Serviço temporariamente indisponível." };
+  }
+  if (existing.data) {
+    return existing.data.used_by === licenseId
+      ? { ok: true }
+      : { ok: false, message: TRIAL_HWID_TAKEN_MESSAGE };
+  }
+  const inserted = await licenseKeysTable<{ code: string }>()
+    .insert({
+      code,
+      duration_days: FREE_KEY_DURATION_DAYS,
+      expires_at: null,
+      used_by: licenseId,
+    })
+    .select("code")
+    .single();
+  if (!inserted.error) return { ok: true };
+  if (inserted.error.code === "23505") {
+    const retry = await licenseKeysTable<{ code: string; used_by: string | null }>()
+      .select("code, used_by")
+      .eq("code", code)
+      .maybeSingle();
+    if (!retry.error && retry.data) {
+      return retry.data.used_by === licenseId
+        ? { ok: true }
+        : { ok: false, message: TRIAL_HWID_TAKEN_MESSAGE };
+    }
+  }
+  console.error("[trial-lock] hwid slot failed", inserted.error.code ?? "unknown_error");
+  return { ok: false, message: "Serviço temporariamente indisponível." };
 }

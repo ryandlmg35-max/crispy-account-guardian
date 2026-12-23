@@ -338,6 +338,10 @@ function AccountPage() {
       setRedeemError("");
       setRedeemKey("");
       setLastRedeem({ message: result.message, newExpiresAt: result.newExpiresAt ?? null });
+      if (result.token) {
+        writeClientToken(result.token);
+        setToken(result.token);
+      }
       toast.success(result.message);
       void queryClient.invalidateQueries({ queryKey: ["client-account"] });
     },
@@ -451,6 +455,7 @@ function AccountPage() {
     account = {
       username: adminEmail ?? "Administrador",
       product: "crispy",
+      hasKey: true,
       status: "active",
       isActive: true,
       isFrozen: false,
@@ -491,9 +496,12 @@ function AccountPage() {
     account = overviewData.account;
   }
   const accountGame = gameById(gameIdFromProduct(account.product) ?? "cs2");
+  const keyless = !isAdmin && !account.allGames && !account.hasKey;
   const status = isAdmin
     ? { label: "Administrador", className: "border-primary/30 bg-primary/10 text-primary" }
-    : statusMeta(account.status);
+    : keyless
+      ? { label: "Sem key", className: "border-primary/30 bg-primary/10 text-primary" }
+      : statusMeta(account.status);
   const freezeDots = isAdmin
     ? []
     : Array.from({ length: account.freezeLimit }, (_, index) => index < account.freezeCount);
@@ -620,6 +628,23 @@ function AccountPage() {
                   </Badge>
                 </div>
 
+                {keyless ? (
+                  <div className="mt-4 flex gap-3 rounded-xl border border-primary/30 bg-primary/10 p-4 text-sm text-foreground">
+                    <KeyRound className="mt-0.5 size-4 shrink-0 text-primary" />
+                    <div>
+                      Sua conta ainda não tem key. Vá até a aba{" "}
+                      <button
+                        type="button"
+                        className="cursor-pointer font-semibold text-primary underline underline-offset-2"
+                        onClick={() => setActiveTab("resgate")}
+                      >
+                        Resgatar key
+                      </button>{" "}
+                      e informe uma key grátis ou paga para liberar o download do launcher e os
+                      jogos.
+                    </div>
+                  </div>
+                ) : null}
                 {account.status === "expired" ? (
                   <div className="mt-4 flex gap-3 rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-foreground">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
@@ -673,16 +698,22 @@ function AccountPage() {
                     icon={CalendarDays}
                     label="Validade"
                     value={
-                      account.expiresAt ? formatDate(account.expiresAt) : "Sem prazo (vitalícia)"
+                      keyless
+                        ? "Sem key ativa"
+                        : account.expiresAt
+                          ? formatDate(account.expiresAt)
+                          : "Sem prazo (vitalícia)"
                     }
                   />
                   <InfoTile
                     icon={Clock3}
                     label="Tempo restante"
                     value={
-                      account.isFrozen
-                        ? "Pausado enquanto congelada"
-                        : formatRemaining(account.expiresAt, account.serverNow)
+                      keyless
+                        ? "Resgate uma key para liberar"
+                        : account.isFrozen
+                          ? "Pausado enquanto congelada"
+                          : formatRemaining(account.expiresAt, account.serverNow)
                     }
                   />
                   <InfoTile
@@ -931,6 +962,7 @@ function AccountPage() {
           {activeTab === "download" ? (
             <DownloadsPanel
               unlockedGameId={isAdmin || account.allGames ? "all" : accountGame.id}
+              accountUnlocked={isAdmin || account.hasKey}
               launchBusy={launchMutation.isPending}
               downloadBusy={launcherDownloadMutation.isPending}
               onDownloadLauncher={() => launcherDownloadMutation.mutate()}
@@ -1014,27 +1046,42 @@ function AccountPage() {
                     icon={CalendarDays}
                     label="Validade"
                     value={
-                      account.expiresAt ? formatDate(account.expiresAt) : "Sem prazo (vitalícia)"
+                      keyless
+                        ? "Sem key ativa"
+                        : account.expiresAt
+                          ? formatDate(account.expiresAt)
+                          : "Sem prazo (vitalícia)"
                     }
                   />
                   <InfoTile
                     icon={Clock3}
                     label="Tempo restante"
                     value={
-                      account.isFrozen
-                        ? "Pausado enquanto congelada"
-                        : formatRemaining(account.expiresAt, account.serverNow)
+                      keyless
+                        ? "Resgate uma key para liberar"
+                        : account.isFrozen
+                          ? "Pausado enquanto congelada"
+                          : formatRemaining(account.expiresAt, account.serverNow)
                     }
                   />
                 </div>
                 <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                  Sua licença atual expira em{" "}
-                  <strong className="text-foreground">
-                    {account.expiresAt ? formatDate(account.expiresAt) : "sem prazo (vitalícia)"}
-                  </strong>
-                  {account.isFrozen ? " (congelada — prazo pausado)" : ""}. Ao resgatar uma key, a
-                  duração configurada nela é somada ao seu prazo. Se a licença já estiver expirada,
-                  a contagem começa a partir do momento do resgate.
+                  {keyless ? (
+                    <>
+                      Sua conta ainda não tem key. Resgate uma key grátis ou paga abaixo para
+                      liberar o launcher e os jogos. O tempo da key começa a contar agora.
+                    </>
+                  ) : (
+                    <>
+                      Sua licença atual expira em{" "}
+                      <strong className="text-foreground">
+                        {account.expiresAt ? formatDate(account.expiresAt) : "sem prazo (vitalícia)"}
+                      </strong>
+                      {account.isFrozen ? " (congelada — prazo pausado)" : ""}. Ao resgatar uma key,
+                      a duração configurada nela é somada ao seu prazo. Se a licença já estiver
+                      expirada, a contagem começa a partir do momento do resgate.
+                    </>
+                  )}
                 </p>
 
                 <form
@@ -1146,6 +1193,7 @@ function InfoTile({
 
 function DownloadsPanel({
   unlockedGameId,
+  accountUnlocked,
   launchBusy,
   downloadBusy,
   onDownloadLauncher,
@@ -1154,6 +1202,7 @@ function DownloadsPanel({
   onCopyHash,
 }: {
   unlockedGameId: "cs2" | "r6" | "bloodstrike" | "all";
+  accountUnlocked: boolean;
   launchBusy: boolean;
   downloadBusy: boolean;
   onDownloadLauncher: () => void;
@@ -1161,8 +1210,7 @@ function DownloadsPanel({
   copiedHash: boolean;
   onCopyHash: () => void;
 }) {
-  const r6Unlocked = unlockedGameId === "all" || unlockedGameId === "r6";
-  const accountUnlocked = true;
+  const r6Unlocked = accountUnlocked && (unlockedGameId === "all" || unlockedGameId === "r6");
 
   return (
     <div className="space-y-4">

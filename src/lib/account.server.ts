@@ -6,6 +6,7 @@ import {
   WEB_SESSION_TTL_SECONDS,
   computeRedeemedExpiry,
   computeUnfrozenExpiry,
+  canDownloadLauncher,
   deriveAccountStatus,
   freezeLedgerCode,
   type AccountActionResult,
@@ -14,14 +15,16 @@ import {
   type ClientLoginResult,
 } from "@/lib/account-model";
 import { issueAuthToken, passwordTag, verifyAuthToken } from "@/lib/auth-token.server";
-import { isFreeKeyLedgerCode } from "@/lib/free-key-model";
+import { isFreeKeyLedgerCode, keyDurationHours } from "@/lib/free-key-model";
 import { consumeRateLimit } from "@/lib/rate-limit.server";
 import {
   authProductForProduct,
   gameById,
   gameForProduct,
   gameFromKeyCode,
+  isKeylessProduct,
   normalizeGameKey,
+  productForGame,
 } from "@/lib/games";
 import { isAllAccessUsername, isRetiredLegacyUsername } from "@/lib/panel-access";
 import { LIFETIME_DURATION_DAYS } from "@/lib/plans";
@@ -231,10 +234,12 @@ async function buildOverview(license: LicenseUserRow): Promise<AccountOverview> 
     { is_active: license.is_active, expires_at: license.expires_at, frozen: isFrozen },
     now,
   );
+  const allGames = isAllAccessUsername(license.username);
   return {
     username: license.username,
     product: license.product,
-    allGames: isAllAccessUsername(license.username),
+    allGames,
+    hasKey: canDownloadLauncher(license, allGames, now),
     status,
     isActive: license.is_active,
     isFrozen,
@@ -330,7 +335,7 @@ export async function redeemAccountKeyByToken(
   }
   const normalizedKey = normalizeGameKey(rawKey.trim());
   const keyGame = gameFromKeyCode(normalizedKey);
-  if (!/^(CRISPY|R6|BS)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {
+  if (!/^(CRISPY|R6|R6H|BS|BSH)-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedKey)) {
     return {
       ok: false,
       message:
@@ -365,23 +370,27 @@ export async function redeemAccountKeyByToken(
     if (!license.is_active) {
       return { ok: false, message: "Conta desativada. Entre em contato com o suporte." };
     }
+    const keyless = isKeylessProduct(license.product);
     const licenseGame = gameForProduct(license.product);
-    if (licenseGame && licenseGame.id !== keyGame) {
+    if (!keyless && licenseGame && licenseGame.id !== keyGame) {
       const keyGameDef = gameById(keyGame);
       return {
         ok: false,
         message: `Esta key é de ${keyGameDef?.shortName ?? keyGame.toUpperCase()}. Sua conta é de ${licenseGame.shortName} e só aceita keys ${licenseGame.keyPrefix}. Crie uma conta ${keyGameDef?.shortName ?? keyGame.toUpperCase()} com esta key.`,
       };
     }
-    if (!license.expires_at) {
+    if (!keyless && !license.expires_at) {
       return { ok: false, message: "Sua licença é vitalícia e não precisa de renovação." };
     }
 
     const nowIso = now.toISOString();
     const isLifetimeKey = licenseKey.duration_days >= LIFETIME_DURATION_DAYS;
+    const durationHours = keyDurationHours(licenseKey.code, licenseKey.duration_days);
+    // Conta sem key começa a contar do zero; conta com key soma ao prazo atual.
+    const baseExpiresAt = keyless ? nowIso : license.expires_at;
     const newExpiresAt = isLifetimeKey
       ? null
-      : computeRedeemedExpiry(license.expires_at, licenseKey.duration_days, now);
+      : computeRedeemedExpiry(baseExpiresAt ?? nowIso, durationHours / 24, now);
     if (!isLifetimeKey && !newExpiresAt) {
       return { ok: false, message: "Não foi possível calcular a nova validade." };
     }
@@ -398,7 +407,11 @@ export async function redeemAccountKeyByToken(
 
     const { error: updateError } = await supabaseAdmin
       .from("license_users")
-      .update({ expires_at: newExpiresAt, updated_at: nowIso })
+      .update({
+        expires_at: newExpiresAt,
+        updated_at: nowIso,
+        ...(keyless ? { product: productForGame(keyGame) } : {}),
+      })
       .eq("id", license.id);
     if (updateError) {
       await licenseKeysTable<{ id: string }>()
@@ -407,12 +420,36 @@ export async function redeemAccountKeyByToken(
       return { ok: false, message: "Não foi possível aplicar a key. Tente novamente." };
     }
 
+    let nextToken: string | undefined;
+    let nextTokenExpiresAt: number | undefined;
+    if (keyless) {
+      // A conta sem key passa a ter o produto do jogo da key; o token antigo carrega
+      // outro produto e seria invalidado, então já emitimos uma sessão nova.
+      const issued = await issueAuthToken({
+        licenseId: license.id,
+        username: license.username,
+        hwid: WEB_SESSION_HWID,
+        passwordHash: license.password_hash,
+        product: authProductForProduct(productForGame(keyGame)),
+        ttlSeconds: WEB_SESSION_TTL_SECONDS,
+      });
+      nextToken = issued.token;
+      nextTokenExpiresAt = issued.expiresAt;
+    }
+
+    const addedLabel =
+      !isLifetimeKey && durationHours < 24
+        ? `${durationHours} ${durationHours === 1 ? "hora adicionada" : "horas adicionadas"}`
+        : `${licenseKey.duration_days} ${licenseKey.duration_days === 1 ? "dia adicionado" : "dias adicionados"}`;
     return {
       ok: true,
       message: isLifetimeKey
         ? "Key vitalícia resgatada! Sua licença não expira mais."
-        : `Key resgatada! ${licenseKey.duration_days} ${licenseKey.duration_days === 1 ? "dia adicionado" : "dias adicionados"} à sua licença.`,
+        : `Key resgatada! ${addedLabel} à sua licença.`,
       newExpiresAt,
+      ...(nextToken !== undefined && nextTokenExpiresAt !== undefined
+        ? { token: nextToken, expiresAt: nextTokenExpiresAt }
+        : {}),
     };
   } catch {
     return { ok: false, message: "Não foi possível resgatar a key. Tente novamente." };

@@ -79,16 +79,15 @@ function ClientLoginPage() {
           email: value,
           password,
         });
-        if (signInError || !data.user) throw new Error("E-mail ou senha inválidos.");
-        const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
-          _user_id: data.user.id,
-          _role: "admin",
-        });
-        if (roleError || !isAdmin) {
+        if (!signInError && data.user) {
+          const { data: isAdmin, error: roleError } = await supabase.rpc("has_role", {
+            _user_id: data.user.id,
+            _role: "admin",
+          });
+          if (!roleError && isAdmin) return { kind: "admin" as const };
           await supabase.auth.signOut();
-          throw new Error("Esta conta não é administrador.");
         }
-        return { kind: "admin" as const };
+        // E-mail também pode ser o usuário de uma conta do painel (sem ser admin do site).
       }
       const result = await runLogin({ data: { username: value, password } });
       if (!result.ok) throw new Error(result.message);

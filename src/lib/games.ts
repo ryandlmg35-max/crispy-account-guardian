@@ -5,6 +5,13 @@ export type GameId = "cs2" | "r6" | "bloodstrike";
 /** Valor gravado em `license_users.product`. */
 export type AuthProduct = "crispy" | "r6" | "bloodstrike";
 
+/** Produto sentinela de contas criadas sem key: login no site funciona, jogos/launcher ficam bloqueados até resgatar uma key. */
+export const KEYLESS_PRODUCT = "none";
+
+export function isKeylessProduct(product: string | null | undefined): boolean {
+  return (product ?? "").trim().toLowerCase() === KEYLESS_PRODUCT;
+}
+
 export const GAME_PRODUCTS: Record<GameId, AuthProduct> = {
   cs2: "crispy",
   r6: "r6",

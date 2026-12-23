@@ -1,3 +1,5 @@
+import { isKeylessProduct } from "./games";
+
 export const FREEZE_LIMIT = 3;
 export const FREEZE_LEDGER_PREFIX = "FRZ-";
 export const WEB_SESSION_HWID = "web-dashboard";
@@ -9,6 +11,8 @@ export type AccountOverview = {
   username: string;
   product: string;
   allGames?: boolean;
+  /** Conta com key (grátis ou paga) ativa: única que libera o download do launcher. */
+  hasKey: boolean;
   status: AccountStatus;
   isActive: boolean;
   isFrozen: boolean;
@@ -41,6 +45,18 @@ export type LauncherDownloadResult =
 
 export function freezeLedgerCode(licenseId: string, sequence: number): string {
   return `${FREEZE_LEDGER_PREFIX}${licenseId}-${sequence}`;
+}
+
+export function canDownloadLauncher(
+  input: { product: string; is_active: boolean; expires_at: string | null },
+  allAccess: boolean,
+  now: Date,
+): boolean {
+  if (allAccess) return true;
+  if (isKeylessProduct(input.product)) return false;
+  if (!input.is_active) return false;
+  if (input.expires_at && Date.parse(input.expires_at) <= now.getTime()) return false;
+  return true;
 }
 
 export function deriveAccountStatus(

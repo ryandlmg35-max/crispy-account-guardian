@@ -15,6 +15,9 @@ import {
   freeEmailLockCodeFor,
   freeLicenseKeyCodeForEmail,
   freePcLockCodeFor,
+  trialAccountMarkerCodeFor,
+  trialHwidLedgerCodeFor,
+  trialKeyMarkerCodeFor,
 } from "@/lib/free-keys.server";
 
 const SECRET = "test-free-key-secret";
@@ -100,6 +103,27 @@ describe("Crispy free key PC lock ledger", () => {
     const code = freePcLockCodeFor("v1|Win32|pt-BR|8|1920x1080x24x24|canvas|webgl", SECRET);
     expect(code.length).toBeGreaterThanOrEqual(8);
     expect(code.length).toBeLessThanOrEqual(64);
+  });
+
+  it("builds FRL ledger codes for trial keys, trial accounts and trial HWIDs", () => {
+    const key = freeLicenseKeyCodeForEmail("pessoa@exemplo.com", "cs2", SECRET);
+    const marker = trialKeyMarkerCodeFor(key, SECRET);
+    expect(marker).toMatch(/^FRL-K-[0-9a-f]{32}$/);
+    expect(trialKeyMarkerCodeFor(key.toLowerCase(), SECRET)).toBe(marker);
+    expect(trialKeyMarkerCodeFor("CRISPY-AAAA-BBBB-CCCC", SECRET)).not.toBe(marker);
+    expect(isFreeKeyLedgerCode(marker)).toBe(true);
+
+    const accountMarker = trialAccountMarkerCodeFor("7D6F7E2C-88B7-4E2A-9F27-3F0E5A1C2B3D");
+    expect(accountMarker).toBe("FRL-U-7d6f7e2c-88b7-4e2a-9f27-3f0e5a1c2b3d");
+    expect(accountMarker.length).toBeLessThanOrEqual(64);
+    expect(isFreeKeyLedgerCode(accountMarker)).toBe(true);
+
+    const hwid = trialHwidLedgerCodeFor("2D2DBDCE-FA1A-4769-B111-223344556677", SECRET);
+    expect(hwid).toMatch(/^FRL-H-[0-9a-f]{32}$/);
+    expect(trialHwidLedgerCodeFor("2d2dbdce-fa1a-4769-b111-223344556677", SECRET)).toBe(hwid);
+    expect(trialHwidLedgerCodeFor("outro-hwid", SECRET)).not.toBe(hwid);
+    expect(isFreeKeyLedgerCode(hwid)).toBe(true);
+    expect(() => trialHwidLedgerCodeFor("   ", SECRET)).toThrow();
   });
 
   it("marks FRL ledger codes as internal and normal keys as public", () => {

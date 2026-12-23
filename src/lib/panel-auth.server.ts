@@ -3,12 +3,16 @@ import { z } from "zod";
 import {
   authProductForProduct,
   gameIdFromProduct,
+  isKeylessProduct,
   productForPanelGame,
   type AuthProduct,
   type GameId,
 } from "@/lib/games";
 import { isAllAccessUsername, isRetiredLegacyUsername } from "@/lib/panel-access";
 import { buildPanelManifest, type PanelManifest } from "@/lib/launcher-ticket.server";
+
+const NO_KEY_MESSAGE =
+  "Sua conta ainda não tem key ativa. Resgate uma key grátis ou paga no site para liberar o launcher.";
 
 /** `hwid` fixo do launcher desktop (não vincula o HWID do cheat CS2 nem a sessão web). */
 export const PANEL_CLIENT_HWID = "panel-client";
@@ -130,6 +134,9 @@ async function resolvePanelToken(
     ) {
       return { ok: false, message: "Sessão inválida. Entre novamente.", status: 401 };
     }
+    if (isKeylessProduct(license.product) && !isAllAccessUsername(license.username)) {
+      return { ok: false, message: NO_KEY_MESSAGE, status: 403 };
+    }
     const product = authProductForProduct(license.product);
     if (product !== payload.prd) {
       return {
@@ -204,6 +211,9 @@ export async function performPanelLogin(
         message: "Conta desativada. Entre em contato com o suporte.",
         status: 200,
       };
+    }
+    if (isKeylessProduct(license.product) && !isAllAccessUsername(license.username)) {
+      return { ok: false, message: NO_KEY_MESSAGE, status: 200 };
     }
     if (license.expires_at && Date.parse(license.expires_at) <= Date.now()) {
       return {
@@ -370,6 +380,15 @@ export async function issuePanelCs2Session(
         "Este HWID não está vinculado à sua conta. Peça o reset do HWID no painel admin ou no suporte.",
       status: 403,
     };
+  }
+  // Conta de key grátis: um único PC pode usar o cheat (outra conta trial no mesmo HWID é
+  // recusada). O bloqueio vem do HWID do launcher, não do fingerprint do navegador.
+  {
+    const { enforceTrialHwidSlot } = await import("@/lib/free-keys.server");
+    const trialSlot = await enforceTrialHwidSlot(account.license.id, hwid);
+    if (!trialSlot.ok) {
+      return { ok: false, message: trialSlot.message, status: 403 };
+    }
   }
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

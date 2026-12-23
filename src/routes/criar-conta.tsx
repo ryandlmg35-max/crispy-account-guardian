@@ -21,13 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getDeviceFingerprint } from "@/lib/device-identity";
 import { claimFreeLicenseKey } from "@/lib/free-keys.functions";
-import {
-  detectGameFromKeyInput,
-  gameById,
-  gameFromKeyCode,
-  normalizeGameKey,
-  type GameId,
-} from "@/lib/games";
+import { detectGameFromKeyInput, gameById, type GameId } from "@/lib/games";
 import { registerWithLicenseKey } from "@/lib/registration.functions";
 
 export const Route = createFileRoute("/criar-conta")({
@@ -53,7 +47,7 @@ export const Route = createFileRoute("/criar-conta")({
 type CreatedAccount = {
   username: string;
   expiresAt: string | null;
-  game: "cs2" | "r6" | "bloodstrike";
+  game: GameId | null;
 };
 
 function formatExpiration(value: string | null): string {
@@ -149,7 +143,7 @@ function CreateAccountPage() {
       return {
         username: result.username,
         expiresAt: result.expiresAt,
-        game: gameFromKeyCode(normalizeGameKey(licenseKey)),
+        game: result.game,
       };
     },
     onSuccess: (result) => {
@@ -181,7 +175,6 @@ function CreateAccountPage() {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
-    if (!licenseKey.trim()) return setError("Informe a key de ativação.");
     if (!/^[A-Za-z0-9_.@+-]{2,64}$/.test(username.trim())) {
       return setError(
         "Usuário inválido. Use letras, números, ponto, hífen, sublinhado, @ ou + (pode ser seu e-mail).",
@@ -205,27 +198,38 @@ function CreateAccountPage() {
             <strong className="text-foreground">{created.username}</strong> e sua senha.
           </p>
           <div className="mt-4 flex justify-center">
-            {(() => {
-              const game = gameById(created.game);
-              return (
-                <span
-                  className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold"
-                  style={{
-                    borderColor: `${game.accent}55`,
-                    backgroundColor: game.accentSoft,
-                    color: game.accent,
-                  }}
-                >
-                  Jogo liberado: {game.name}
-                </span>
-              );
-            })()}
+            {created.game ? (
+              (() => {
+                const game = gameById(created.game);
+                return (
+                  <span
+                    className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold"
+                    style={{
+                      borderColor: `${game.accent}55`,
+                      backgroundColor: game.accentSoft,
+                      color: game.accent,
+                    }}
+                  >
+                    Jogo liberado: {game.name}
+                  </span>
+                );
+              })()
+            ) : (
+              <span className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                <KeyRound className="size-3.5" /> Conta sem key — resgate uma key para liberar o
+                launcher
+              </span>
+            )}
           </div>
           <div className="cl-tile mt-6 text-left">
             <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
               Validade
             </div>
-            <div className="mt-1 text-sm font-bold">{formatExpiration(created.expiresAt)}</div>
+            <div className="mt-1 text-sm font-bold">
+              {created.game
+                ? formatExpiration(created.expiresAt)
+                : "Sem key ativa — resgate uma key grátis ou paga no painel"}
+            </div>
           </div>
           <Button asChild size="lg" className="mt-6 h-12 w-full font-bold">
             <Link to="/entrar">
@@ -242,7 +246,8 @@ function CreateAccountPage() {
             Criar conta
           </h1>
           <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
-            Ative sua key para criar seu acesso em menos de um minuto.
+            Crie sua conta com ou sem key. Com uma key o jogo libera na hora; sem key você entra
+            no painel e resgata uma key grátis ou paga para liberar o launcher.
           </p>
 
           <div className="cl-tile mt-5">
@@ -368,7 +373,7 @@ function CreateAccountPage() {
           <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="activation-key">Key de ativação</Label>
+                <Label htmlFor="activation-key">Key de ativação (opcional)</Label>
                 {detectedDef ? (
                   <span
                     className="rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em]"
@@ -390,10 +395,11 @@ function CreateAccountPage() {
                 id="activation-key"
                 value={licenseKey}
                 onChange={(event) => setLicenseKey(event.target.value)}
-                placeholder={detectedDef ? detectedDef.keyExample : "CRISPY-XXXX-XXXX-XXXX"}
+                placeholder={
+                  detectedDef ? detectedDef.keyExample : "Opcional — deixe vazio para criar sem key"
+                }
                 autoComplete="off"
                 spellCheck={false}
-                required
                 className="h-12 font-mono uppercase tracking-[0.06em]"
               />
               {detectedDef ? (
