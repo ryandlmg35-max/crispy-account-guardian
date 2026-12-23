@@ -30,7 +30,7 @@ Código em `launcher/crispy_launcher.py` + `launcher/ui/` (veja `launcher/README
      - **R6**: baixa/atualiza `CrispyR6Bypass.exe` e o pacote `rcsr6.zip` (Dropbox, valida SHA-256), extrai o `RCSR6.exe` em `%LOCALAPPDATA%\CrispyLauncher\r6\game` e executa o bypass via `ShellExecuteW("runas")` (UAC) passando `--expires-at <licenseExpiresAt>`; o bypass inicia o RCSR6 direto no menu e **fecha o RCSR6 automaticamente quando a licença expira** (watchdog + `check` do KeyAuth falso retornando falha); se a licença já estiver expirada, nem abre o R6.
   6. **Minha conta** mostra usuário, key ativa, expiração e status; **Configurações** mostra servidor, versão e pasta de downloads.
 - O launcher também continua aceitando `crispy://launch?ticket=...` / `--ticket` e registra o protocolo `crispy://` em `HKCU\Software\Classes\crispy` a cada execução (para o botão **Iniciar R6** do site).
-- Contas com acesso total vêm exclusivamente de `ALL_ACCESS_USERNAMES` (lista separada por vírgula no ambiente, sem default e sem usuário/senha hardcoded no código). Sem a variável, ninguém tem acesso total. Essas contas veem todos os cards do launcher **LIBERADO**, o painel `/conta` mostra os jogos desbloqueados e tanto o CS2 (sessão assinada) quanto o R6 (manifesto/ticket) funcionam independente do produto original da key.
+- Acesso total é exclusivo do e-mail do dono (`ryandlmg35@gmail.com`), fixo em `src/lib/panel-access.ts`: não há variável de ambiente nem senha no código. A conta precisa existir em `license_users` com senha própria. Essa conta vê todos os cards do launcher **LIBERADO**, o painel `/conta` mostra os jogos desbloqueados e tanto o CS2 (sessão assinada) quanto o R6 (manifesto/ticket) funcionam independente do produto original da key.
 - O app usa `PANEL_CLIENT_HWID = "panel-client"` no token do painel, sem interferir no HWID do cheat CS2.
 - Tokens assinados carregam `exp` (rejeitado no relógio ao expirar) e a claim `phv` (impressão digital do hash de senha): trocar/resetar a senha invalida imediatamente todas as sessões antigas.
 - `POST /api/public/panel/session` vincula o HWID do CS2 uma única vez (write-once): se a conta já tem outro HWID, devolve 403 e a troca exige reset no painel admin (`resetLicenseHwid`).
@@ -60,7 +60,6 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 
 | Variável             | Default                                          | Observação                                                                      |
 | -------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `ALL_ACCESS_USERNAMES` | vazio (ninguém)                                  | Usernames com acesso total a todos os jogos, separados por vírgula.              |
 | `LAUNCHER_SECRET`    | fallback service role                           | Recomendado definir um valor próprio e estável em produção.                     |
 | `TURNSTILE_SECRET_KEY` | opcional                                        | Quando definido, o resgate grátis exige o token do Turnstile. Sem ele, segue só com rate limit. |
 | `PRIVATE_DOWNLOADS_BUCKET` | vazio (mantém URLs estáticas)               | Bucket privado do Supabase Storage com os arquivos de `downloads/`. Quando definido, o manifesto entrega URLs assinadas de 5 min via `/api/public/download`. |
@@ -80,7 +79,7 @@ Erros de licença (conta desativada, expirada ou congelada) retornam `ok: false`
 ## Para funcionar em produção
 
 1. O pacote `rcsr6.zip` já está publicado no Dropbox (link padrão em `src/lib/launcher-ticket.server.ts`, com `dl=1`, e SHA-256 embutido). Se trocar de host, defina `R6_PACKAGE_URL`/`R6_PACKAGE_SHA256`/`R6_PACKAGE_VERSION` no ambiente do Lovable. O ZIP pode ter os arquivos na raiz ou dentro de uma subpasta `macro/`.
-2. Opcional (recomendado para endurecer): `LAUNCHER_SECRET`, `FREE_KEY_SECRET`, `PAID_KEY_SECRET`, `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY` e `ALL_ACCESS_USERNAMES`. Sem eles o site usa os fallbacks/limites já existentes.
+2. Opcional (recomendado para endurecer): `LAUNCHER_SECRET`, `FREE_KEY_SECRET`, `PAID_KEY_SECRET`, `TURNSTILE_SECRET_KEY` + `VITE_TURNSTILE_SITE_KEY`. Sem eles o site usa os fallbacks/limites já existentes.
 3. Para proteger os binários: criar um bucket privado no Supabase Storage (ex.: `crispy-private`), subir os arquivos de `public/downloads/` mantendo os caminhos relativos e definir `PRIVATE_DOWNLOADS_BUCKET` + `DOWNLOAD_SIGNING_SECRET`. Enquanto o bucket não existir, o manifesto continua apontando para `/downloads/...` (compatibilidade com launchers antigos).
 4. Fazer **Publish / Update** no Lovable depois do push.
 4. Testar: gerar uma key no admin → criar conta em `/criar-conta` com essa key → em `/conta`, baixar o **CrispyLauncher.exe** → abrir, entrar com usuário/senha do site → o jogo da conta aparece liberado e os outros bloqueados → clicar no jogo liberado → **Injetar** → CS2 baixa o `Crispy.exe` e conecta direto ao jogo com a key da conta, sem pedir login novamente; R6 baixa pacote + bypass, pede UAC e abre o RCSR6.

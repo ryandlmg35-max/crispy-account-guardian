@@ -121,15 +121,15 @@ function SetupPage() {
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  minLength={8}
+                  minLength={6}
                   maxLength={128}
                   required
                   autoComplete="new-password"
                   className="h-11"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Use pelo menos 8 caracteres. Prefira uma senha longa e exclusiva, sem sequências
-                  ou senhas comuns.
+                  Use pelo menos 6 caracteres. Essa mesma senha vale para o painel e para o
+                  launcher, com o seu e-mail como usuário.
                 </p>
               </div>
               <div className="space-y-2">

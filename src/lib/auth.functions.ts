@@ -4,7 +4,7 @@ import { getSetupCreationError } from "./setup-error";
 
 const setupSchema = z.object({
   email: z.string().trim().email().max(255),
-  password: z.string().min(8).max(128),
+  password: z.string().min(6).max(128),
   setupKey: z.string().min(1).max(256),
 });
 
@@ -60,6 +60,43 @@ export const setupAdmin = createServerFn({ method: "POST" })
     if (roleError) {
       await admin.auth.admin.deleteUser(created.user.id);
       return { ok: false as const, message: "O administrador já foi configurado." };
+    }
+
+    // Mesmo e-mail e senha funcionam também no login do launcher/painel do cheat.
+    try {
+      const { hashPassword } = await import("./password.server");
+      const emailLower = data.email.trim().toLowerCase();
+      const passwordHash = await hashPassword(data.password);
+      const existing = await admin
+        .from("license_users")
+        .select("id")
+        .eq("username_normalized", emailLower)
+        .maybeSingle();
+      if (existing.error) throw existing.error;
+      if (existing.data) {
+        const updated = await admin
+          .from("license_users")
+          .update({ password_hash: passwordHash, is_active: true })
+          .eq("id", existing.data.id);
+        if (updated.error) throw updated.error;
+      } else {
+        const inserted = await admin.from("license_users").insert({
+          username: data.email.trim(),
+          username_normalized: emailLower,
+          password_hash: passwordHash,
+          product: "crispy",
+          is_active: true,
+          expires_at: null,
+        });
+        if (inserted.error) throw inserted.error;
+      }
+    } catch {
+      await admin.from("user_roles").delete().eq("user_id", created.user.id);
+      await admin.auth.admin.deleteUser(created.user.id);
+      return {
+        ok: false as const,
+        message: "Não foi possível criar a conta do painel. Tente novamente.",
+      };
     }
 
     return { ok: true as const };

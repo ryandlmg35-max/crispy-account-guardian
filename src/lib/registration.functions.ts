@@ -15,8 +15,8 @@ const registerSchema = z.object({
     .string()
     .trim()
     .min(2)
-    .max(32)
-    .regex(/^[A-Za-z0-9_.-]+$/),
+    .max(64)
+    .regex(/^[A-Za-z0-9_.@+-]+$/),
   password: z.string().min(6).max(256),
 });
 

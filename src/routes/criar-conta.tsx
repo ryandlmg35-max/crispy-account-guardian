@@ -182,8 +182,10 @@ function CreateAccountPage() {
     event.preventDefault();
     setError("");
     if (!licenseKey.trim()) return setError("Informe a key de ativação.");
-    if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username.trim())) {
-      return setError("Usuário inválido. Use letras, números, ponto, hífen ou sublinhado.");
+    if (!/^[A-Za-z0-9_.@+-]{2,64}$/.test(username.trim())) {
+      return setError(
+        "Usuário inválido. Use letras, números, ponto, hífen, sublinhado, @ ou + (pode ser seu e-mail).",
+      );
     }
     if (password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres.");
     if (password !== confirmPassword) return setError("As senhas não são iguais.");
@@ -405,13 +407,13 @@ function CreateAccountPage() {
               ) : null}
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor="create-username">Usuário</Label>
+              <Label htmlFor="create-username">Usuário ou e-mail</Label>
               <Input
                 id="create-username"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
-                placeholder="Seu nome de usuário"
-                maxLength={32}
+                placeholder="Seu usuário ou e-mail"
+                maxLength={64}
                 autoComplete="username"
                 required
                 className="h-12"
