@@ -42,7 +42,7 @@ const DAILY_PLAN: CrispyPlan = {
   name: "Diário",
   durationDays: 1,
   durationLabel: "1 dia",
-  priceCents: 990,
+  priceCents: 495,
   tagline: "Pra testar na prática ou jogar só hoje.",
   highlights: [
     "Acesso completo por 1 dia",
@@ -57,7 +57,7 @@ const WEEKLY_PLAN: CrispyPlan = {
   name: "Semanal",
   durationDays: 7,
   durationLabel: "7 dias",
-  priceCents: 3490,
+  priceCents: 1745,
   tagline: "A semana inteira sem precisar renovar todo dia.",
   badge: "Mais popular",
   featured: true,
@@ -74,7 +74,7 @@ const MONTHLY_PLAN: CrispyPlan = {
   name: "Mensal",
   durationDays: 30,
   durationLabel: "30 dias",
-  priceCents: 8990,
+  priceCents: 4495,
   tagline: "O menor custo por dia pra quem joga sempre.",
   badge: "Melhor valor",
   highlights: [

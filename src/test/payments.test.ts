@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+﻿import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   handleMercadoPagoWebhook,
@@ -86,7 +86,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function approvedPayment(orderId: string, amount = 34.9) {
+function approvedPayment(orderId: string, amount = 17.45) {
   return {
     id: 555,
     status: "approved",
@@ -283,7 +283,7 @@ describe("Crispy Pix server flow", () => {
       const url = requestUrl(input);
       if (url === "https://api.mercadopago.com/v1/payments" && init?.method === "POST") {
         const body = JSON.parse(String(init.body)) as Record<string, unknown>;
-        expect(body["transaction_amount"]).toBe(34.9);
+        expect(body["transaction_amount"]).toBe(17.45);
         expect(body["payment_method_id"]).toBe("pix");
         expect(String(body["description"])).toContain("Semanal");
         expect(body["external_reference"]).toEqual(expect.any(String));
@@ -301,7 +301,7 @@ describe("Crispy Pix server flow", () => {
           id: 555,
           status: "pending",
           external_reference: createdOrder,
-          transaction_amount: 34.9,
+          transaction_amount: 17.45,
           metadata: { plan_id: "weekly", order_id: createdOrder },
           point_of_interaction: {
             transaction_data: {
@@ -324,7 +324,7 @@ describe("Crispy Pix server flow", () => {
     if (!result.ok) return;
     expect(isValidPurchaseOrderId(result.orderId)).toBe(true);
     expect(result.orderId).toBe(createdOrder);
-    expect(result.amountCents).toBe(3490);
+    expect(result.amountCents).toBe(1745);
     expect(result.qrCode).toBe("PIX-COPIA-COLA");
     expect(result.qrCodeBase64).toBe("AAAA");
     expect(result.ticketUrl).toBe("https://mp.test/ticket");
@@ -435,7 +435,7 @@ describe("Crispy Pix server flow", () => {
               id: 555,
               status: "pending",
               external_reference: ORDER_ID,
-              transaction_amount: 34.9,
+              transaction_amount: 17.45,
               metadata: { plan_id: "weekly" },
               point_of_interaction: {
                 transaction_data: {
@@ -458,7 +458,7 @@ describe("Crispy Pix server flow", () => {
     if (result.status === "pending") {
       expect(result.qrCode).toBe("PIX-PENDING");
       expect(result.planId).toBe("weekly");
-      expect(result.amountCents).toBe(3490);
+      expect(result.amountCents).toBe(1745);
     }
     expect(licenseStore.size).toBe(0);
   });
@@ -481,7 +481,7 @@ describe("Crispy Pix server flow", () => {
       if (result.ok && result.status === "approved") {
         expect(result.key).toBe(expectedKey);
         expect(result.durationDays).toBe(7);
-        expect(result.amountCents).toBe(3490);
+        expect(result.amountCents).toBe(1745);
       } else {
         expect.unreachable();
       }

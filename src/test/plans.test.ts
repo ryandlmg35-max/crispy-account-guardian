@@ -26,13 +26,13 @@ describe("Crispy plans", () => {
   });
 
   it("formats prices in BRL and per-day values", () => {
-    expect(formatBRL(990)).toBe("R$ 9,90");
-    expect(planPriceLabel(findCrispyPlan("daily"))).toBe("R$ 9,90");
-    expect(planPriceLabel(findCrispyPlan("weekly"))).toBe("R$ 34,90");
-    expect(planPriceLabel(findCrispyPlan("monthly"))).toBe("R$ 89,90");
-    expect(planPerDayCents(findCrispyPlan("daily"))).toBe(990);
-    expect(planPerDayLabel(findCrispyPlan("weekly"))).toBe("R$ 4,99/dia");
-    expect(planPerDayLabel(findCrispyPlan("monthly"))).toBe("R$ 3,00/dia");
+    expect(formatBRL(495)).toBe("R$ 4,95");
+    expect(planPriceLabel(findCrispyPlan("daily"))).toBe("R$ 4,95");
+    expect(planPriceLabel(findCrispyPlan("weekly"))).toBe("R$ 17,45");
+    expect(planPriceLabel(findCrispyPlan("monthly"))).toBe("R$ 44,95");
+    expect(planPerDayCents(findCrispyPlan("daily"))).toBe(495);
+    expect(planPerDayLabel(findCrispyPlan("weekly"))).toBe("R$ 2,49/dia");
+    expect(planPerDayLabel(findCrispyPlan("monthly"))).toBe("R$ 1,50/dia");
   });
 
   it("computes savings against the daily plan", () => {
@@ -42,7 +42,7 @@ describe("Crispy plans", () => {
   });
 
   it("builds a copyable summary for the selected plan", () => {
-    expect(planSummary(findCrispyPlan("weekly"))).toBe("Crispy Semanal — R$ 34,90 — 7 dias");
+    expect(planSummary(findCrispyPlan("weekly"))).toBe("Crispy Semanal — R$ 17,45 — 7 dias");
   });
 });
 

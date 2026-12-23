@@ -7,7 +7,7 @@ do jogo (`CRISPY-…`, `R6-…` ou `BS-…`) automaticamente na página `/compra
 
 | Jogo        | Prefixo da key | Planos                                                                                          |
 | ----------- | -------------- | ----------------------------------------------------------------------------------------------- |
-| CS2         | `CRISPY`       | Diário 1 dia (R$ 9,90), Semanal 7 dias (R$ 34,90), Mensal 30 dias (R$ 89,90)                  |
+| CS2         | `CRISPY`       | Diário 1 dia (R$ 4,95), Semanal 7 dias (R$ 17,45), Mensal 30 dias (R$ 44,95)                  |
 | R6          | `R6`           | 1 Dia (R$ 10,00), 7 Dias (R$ 20,00), 30 Dias (R$ 40,00), 90 Dias (R$ 70,00), 180 Dias (R$ 110,00), 365 Dias (R$ 200,00) |
 | BloodStrike | `BS`           | Diário 1 dia (R$ 4,00), Semanal 7 dias (R$ 10,00), Mensal 30 dias (R$ 25,00), Lifetime (R$ 50,00) |
 
