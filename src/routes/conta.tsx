@@ -92,7 +92,7 @@ const TABS: Array<{ key: TabKey; label: string }> = [
   { key: "perfil", label: "Conta" },
 ];
 
-const ADMIN_TABS: TabKey[] = ["jogos", "download", "noticias", "perfil"];
+const ADMIN_TABS: TabKey[] = ["jogos", "planos", "download", "noticias", "perfil"];
 
 function formatDate(value: string | null, includeTime = false): string {
   if (!value) return "—";
@@ -468,7 +468,6 @@ function AccountPage() {
   return (
     <div className="flex min-h-screen flex-col bg-[#07162c]">
       <ClientHeader
-        logoTo="/conta"
         right={
           <>
             <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-[#081b36] px-3 py-1.5 text-xs font-semibold sm:flex">
@@ -566,6 +565,7 @@ function AccountPage() {
               launchBusy={launchMutation.isPending}
               onLaunchR6={launchR6}
               onOpenDownloads={() => setActiveTab("download")}
+              onOpenPlans={() => setActiveTab("planos")}
             />
           ) : null}
 
@@ -936,9 +936,9 @@ function AccountPage() {
             </div>
           ) : null}
 
-          {activeTab === "planos" && !isAdmin ? (
+          {activeTab === "planos" ? (
             <ClientPlansPanel
-              canRedeem
+              canRedeem={!isAdmin}
               accountGameId={accountGame.id}
               onGoToRedeem={() => setActiveTab("resgate")}
             />

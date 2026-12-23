@@ -26,8 +26,7 @@ async function hasAdminSession(): Promise<boolean> {
   }
 }
 
-export function StoreHeader() {
-  const [menuOpen, setMenuOpen] = useState(false);
+function useStoreSession(): boolean {
   const [hasSession, setHasSession] = useState(false);
 
   useEffect(() => {
@@ -52,6 +51,13 @@ export function StoreHeader() {
       subscription.unsubscribe();
     };
   }, []);
+
+  return hasSession;
+}
+
+export function StoreHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const hasSession = useStoreSession();
 
   return (
     <header className="st-header">
@@ -135,6 +141,8 @@ export function StoreHeader() {
 }
 
 export function StoreFooter() {
+  const hasSession = useStoreSession();
+
   return (
     <footer className="st-footer">
       <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
@@ -171,16 +179,26 @@ export function StoreFooter() {
                 Conta
               </h2>
               <ul className="mt-3 space-y-2 text-sm">
-                <li>
-                  <Link to="/entrar" className="st-footer-link">
-                    Entrar
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/criar-conta" className="st-footer-link">
-                    Criar conta
-                  </Link>
-                </li>
+                {hasSession ? (
+                  <li>
+                    <Link to="/conta" className="st-footer-link">
+                      Minha conta
+                    </Link>
+                  </li>
+                ) : (
+                  <>
+                    <li>
+                      <Link to="/entrar" className="st-footer-link">
+                        Entrar
+                      </Link>
+                    </li>
+                    <li>
+                      <Link to="/criar-conta" className="st-footer-link">
+                        Criar conta
+                      </Link>
+                    </li>
+                  </>
+                )}
                 <li>
                   <Link to="/conta" className="st-footer-link">
                     Área do cliente

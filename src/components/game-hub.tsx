@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Gamepad2, LockKeyhole, Play } from "lucide-react";
+import { AlertTriangle, Check, Crown, Gamepad2, LockKeyhole, Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { AccountOverview } from "@/lib/account-model";
@@ -11,6 +11,7 @@ type GameHubProps = {
   launchBusy: boolean;
   onLaunchR6: () => void;
   onOpenDownloads: () => void;
+  onOpenPlans: () => void;
 };
 
 const STATUS_NOTICE = {
@@ -25,6 +26,7 @@ export function GameHub({
   launchBusy,
   onLaunchR6,
   onOpenDownloads,
+  onOpenPlans,
 }: GameHubProps) {
   const accountGameId = gameIdFromProduct(account.product) ?? "cs2";
   const accountGame = GAMES.find((game) => game.id === accountGameId);
@@ -73,6 +75,7 @@ export function GameHub({
             launchBusy={launchBusy}
             onLaunchR6={onLaunchR6}
             onOpenDownloads={onOpenDownloads}
+            onOpenPlans={onOpenPlans}
           />
         ))}
       </div>
@@ -100,6 +103,7 @@ function GameCard({
   launchBusy,
   onLaunchR6,
   onOpenDownloads,
+  onOpenPlans,
 }: {
   game: GameDefinition;
   unlocked: boolean;
@@ -108,6 +112,7 @@ function GameCard({
   launchBusy: boolean;
   onLaunchR6: () => void;
   onOpenDownloads: () => void;
+  onOpenPlans: () => void;
 }) {
   const playable = unlocked && (!blocked || isAdmin);
   return (
@@ -200,9 +205,23 @@ function GameCard({
               </Button>
             </>
           ) : (
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <LockKeyhole className="size-3.5" /> {game.lockedHint} — resgate na aba Resgatar key
-            </span>
+            <>
+              <Button
+                type="button"
+                className="h-11 px-5 font-bold"
+                onClick={onOpenPlans}
+              >
+                <Crown className="size-4" /> Ver planos
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 px-5 font-semibold"
+                onClick={onOpenDownloads}
+              >
+                <Play className="size-4" /> Abrir no launcher
+              </Button>
+            </>
           )}
         </div>
       </div>

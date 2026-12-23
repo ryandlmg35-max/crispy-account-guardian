@@ -6,10 +6,10 @@ import { LandingPlanDialog } from "@/components/landing-plan-dialog";
 import { StoreFooter, StoreHeader } from "@/components/store-chrome";
 import { Button } from "@/components/ui/button";
 import {
-  CRISPY_PLANS,
   planPerDayLabel,
   planPriceLabel,
   planSavingsPercent,
+  plansForGame,
   type CrispyPlan,
 } from "@/lib/plans";
 import { availableStoreGame, findStoreGame, STORE_GAMES, type StoreGame } from "@/lib/store-games";
@@ -38,8 +38,8 @@ const CS2_STEPS: Step[] = [
 
 const R6_STEPS: Step[] = [
   {
-    title: "Ative a key R6 na sua conta",
-    text: "Crie a conta com a key R6-XXXX-XXXX-XXXX ou entre e resgate na área do cliente. O Rainbow Six Siege fica liberado no launcher.",
+    title: "Garanta sua key R6",
+    text: "Escolha um plano acima e pague via Pix, ou use uma key R6-XXXX-XXXX-XXXX. Crie a conta com a key ou entre e resgate na área do cliente — o Rainbow Six Siege fica liberado no launcher.",
   },
   {
     title: "Abra o CrispyLauncher.exe",
@@ -53,8 +53,8 @@ const R6_STEPS: Step[] = [
 
 const BLOODSTRIKE_STEPS: Step[] = [
   {
-    title: "Ative a key BloodStrike na sua conta",
-    text: "Crie a conta com a key BS-XXXX-XXXX-XXXX ou entre e resgate na área do cliente. O BloodStrike fica liberado no launcher.",
+    title: "Garanta sua key BloodStrike",
+    text: "Escolha um plano acima e pague via Pix, ou use uma key BS-XXXX-XXXX-XXXX. Crie a conta com a key ou entre e resgate na área do cliente — o BloodStrike fica liberado no launcher.",
   },
   {
     title: "Abra o CrispyLauncher.exe",
@@ -143,21 +143,37 @@ function FeaturesPanel({ game }: { game: StoreGame }) {
   );
 }
 
-function Cs2Plans({ onSelectPlan }: { onSelectPlan: (plan: CrispyPlan) => void }) {
+function GamePlans({
+  game,
+  onSelectPlan,
+}: {
+  game: StoreGame;
+  onSelectPlan: (plan: CrispyPlan) => void;
+}) {
+  if (!game.gameId) return null;
+  const plans = plansForGame(game.gameId);
+  const isCs2 = game.gameId === "cs2";
+
   return (
     <section id="planos" className="scroll-mt-24 pt-12">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <p className="st-eyebrow">Planos</p>
         <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
-          Planos do Crispy CS2
+          Planos do Crispy {game.short}
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Todos os planos liberam o cheat completo. O que muda é só quanto tempo você fica com o
-          acesso.
+          {isCs2
+            ? "Todos os planos liberam o cheat completo. O que muda é só quanto tempo você fica com o acesso."
+            : `Planos do ${game.name} com pagamento via Pix. Todos liberam o cheat completo; o que muda é só a duração e o preço.`}
         </p>
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {CRISPY_PLANS.map((plan) => {
+        <div
+          className={cn(
+            "mt-6 grid gap-4",
+            plans.length > 3 ? "md:grid-cols-2 xl:grid-cols-3" : "md:grid-cols-3",
+          )}
+        >
+          {plans.map((plan) => {
             const savings = planSavingsPercent(plan);
             return (
               <article
@@ -258,11 +274,11 @@ function KeyAccess({
   intro: string;
 }) {
   return (
-    <section id="planos" className="scroll-mt-24 pt-12">
+    <section id="acesso" className="scroll-mt-24 pt-12">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <p className="st-eyebrow">Acesso</p>
+        <p className="st-eyebrow">Ativação por key</p>
         <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
-          Libere o Crispy {gameName}
+          Ativar o Crispy {gameName} com key
         </h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{intro}</p>
 
@@ -417,29 +433,26 @@ export function GameDetailPage({ gameId }: { gameId: string }) {
       <main>
         <GameTop game={game} />
         <FeaturesPanel game={game} />
-        {isCs2 ? (
-          <Cs2Plans onSelectPlan={setSelectedPlan} />
-        ) : isR6 ? (
+        <GamePlans game={game} onSelectPlan={setSelectedPlan} />
+        {isR6 ? (
           <KeyAccess
             keyExample="R6-XXXX-XXXX-XXXX"
             gameName="R6"
-            intro="O Rainbow Six Siege é liberado por uma key R6 na sua conta Crispy."
+            intro="O Rainbow Six Siege também pode ser liberado por uma key R6 na sua conta Crispy."
           />
-        ) : (
+        ) : !isCs2 ? (
           <KeyAccess
             keyExample="BS-XXXX-XXXX-XXXX"
             gameName="BloodStrike"
-            intro="O BloodStrike é liberado por uma key BS na sua conta Crispy."
+            intro="O BloodStrike também pode ser liberado por uma key BS na sua conta Crispy."
           />
-        )}
+        ) : null}
         <StepsSection steps={steps} title="Da key ao primeiro round" />
       </main>
 
       <StoreFooter />
 
-      {isCs2 ? (
-        <LandingPlanDialog plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
-      ) : null}
+      <LandingPlanDialog plan={selectedPlan} onClose={() => setSelectedPlan(null)} />
     </div>
   );
 }

@@ -102,6 +102,7 @@ export function LandingPlanDialog({
             </div>
             <DialogTitle className="text-2xl font-extrabold tracking-[-0.03em]">
               Plano {plan.name}
+              {plan.game !== "cs2" ? ` · ${plan.game === "r6" ? "R6" : "BloodStrike"}` : ""}
             </DialogTitle>
             <DialogDescription className="text-sm leading-5 text-muted-foreground">
               {plan.tagline}
@@ -111,7 +112,7 @@ export function LandingPlanDialog({
           <div className="glass-inset flex items-center justify-between gap-4 p-4">
             <div>
               <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                {plan.durationLabel} de acesso completo
+                {plan.lifetime ? "Acesso vitalício" : `${plan.durationLabel} de acesso completo`}
               </div>
               <div className="mt-1 text-2xl font-extrabold tracking-[-0.04em] text-primary">
                 {planPriceLabel(plan)}
