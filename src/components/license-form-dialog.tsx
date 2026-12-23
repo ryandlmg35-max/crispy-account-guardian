@@ -78,10 +78,10 @@ export function LicenseFormDialog({
     event.preventDefault();
     setError("");
     if (!username.trim()) return setError("Informe o nome de usuário.");
-    if (!license && password.length < 8)
-      return setError("A senha deve ter pelo menos 8 caracteres.");
-    if (password && password.length < 8)
-      return setError("A nova senha deve ter pelo menos 8 caracteres.");
+    if (!license && password.length < 6)
+      return setError("A senha deve ter pelo menos 6 caracteres.");
+    if (password && password.length < 6)
+      return setError("A nova senha deve ter pelo menos 6 caracteres.");
     save.mutate();
   };
 

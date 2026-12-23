@@ -17,7 +17,7 @@ const registerSchema = z.object({
     .min(2)
     .max(32)
     .regex(/^[A-Za-z0-9_.-]+$/),
-  password: z.string().min(8).max(256),
+  password: z.string().min(6).max(256),
 });
 
 export const registerWithLicenseKey = createServerFn({ method: "POST" })
@@ -44,7 +44,7 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
       };
     }
     if (data.username.trim().toLowerCase() === "principal") {
-      return { ok: false, message: "Não foi possível criar a conta. Verifique os dados e tente novamente." };
+      return { ok: false, message: "Este nome de usuário não está disponível. Escolha outro." };
     }
 
     const keyResult = await licenseKeysTable<LicenseKeyRecord>()
@@ -99,11 +99,11 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
       .single();
 
     if (insertResult.error || !insertResult.data) {
-      // Resposta genérica: não revela se o nome de usuário já existe.
-      return {
-        ok: false,
-        message: "Não foi possível criar a conta. Verifique os dados e tente novamente.",
-      };
+      if (insertResult.error?.code === "23505") {
+        return { ok: false, message: "Este nome de usuário já está cadastrado. Escolha outro." };
+      }
+      console.error("[register] insert failed", insertResult.error?.code ?? "unknown_error");
+      return { ok: false, message: "Não foi possível criar a conta. Tente novamente." };
     }
 
     const userId = insertResult.data.id;

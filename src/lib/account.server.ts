@@ -275,8 +275,8 @@ export async function changeAccountPasswordByToken(
 ): Promise<AccountActionResult> {
   const verified = await verifyWebSession(token);
   if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
-  if (newPassword.length < 8 || newPassword.length > 256) {
-    return { ok: false, message: "A nova senha deve ter entre 8 e 256 caracteres." };
+  if (newPassword.length < 6 || newPassword.length > 256) {
+    return { ok: false, message: "A nova senha deve ter entre 6 e 256 caracteres." };
   }
   if (currentPassword === newPassword) {
     return { ok: false, message: "A nova senha precisa ser diferente da senha atual." };

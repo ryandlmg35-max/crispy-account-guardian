@@ -21,7 +21,7 @@ const accountTokenSchema = z.object({
 const changePasswordSchema = z.object({
   token: z.string().min(16).max(4096),
   currentPassword: z.string().min(1).max(256),
-  newPassword: z.string().min(8).max(256),
+  newPassword: z.string().min(6).max(256),
 });
 
 const redeemKeySchema = z.object({

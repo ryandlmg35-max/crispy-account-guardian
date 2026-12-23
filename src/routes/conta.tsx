@@ -410,8 +410,8 @@ function AccountPage() {
     event.preventDefault();
     setPasswordError("");
     if (!currentPassword) return setPasswordError("Informe sua senha atual.");
-    if (newPassword.length < 8)
-      return setPasswordError("A nova senha deve ter pelo menos 8 caracteres.");
+    if (newPassword.length < 6)
+      return setPasswordError("A nova senha deve ter pelo menos 6 caracteres.");
     if (newPassword !== confirmNewPassword)
       return setPasswordError("As senhas novas não são iguais.");
     passwordMutation.mutate({ currentPassword, newPassword });

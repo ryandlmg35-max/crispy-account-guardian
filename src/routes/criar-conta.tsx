@@ -2,7 +2,16 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, CheckCircle2, Copy, Gift, KeyRound, LoaderCircle } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Copy,
+  Eye,
+  EyeOff,
+  Gift,
+  KeyRound,
+  LoaderCircle,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { AuthShell, ClientFooter } from "@/components/client-chrome";
@@ -69,6 +78,7 @@ function CreateAccountPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const detectedGame = detectGameFromKeyInput(licenseKey);
@@ -175,7 +185,7 @@ function CreateAccountPage() {
     if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username.trim())) {
       return setError("Usuário inválido. Use letras, números, ponto, hífen ou sublinhado.");
     }
-    if (password.length < 8) return setError("A senha deve ter pelo menos 8 caracteres.");
+    if (password.length < 6) return setError("A senha deve ter pelo menos 6 caracteres.");
     if (password !== confirmPassword) return setError("As senhas não são iguais.");
     createAccount.mutate();
   };
@@ -409,31 +419,51 @@ function CreateAccountPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="create-password">Senha</Label>
-              <Input
-                id="create-password"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Mínimo de 6 caracteres"
-                maxLength={256}
-                autoComplete="new-password"
-                required
-                className="h-12"
-              />
+              <div className="relative">
+                <Input
+                  id="create-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Mínimo de 6 caracteres"
+                  maxLength={256}
+                  autoComplete="new-password"
+                  required
+                  className="h-12 pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="create-password-confirm">Confirmar senha</Label>
-              <Input
-                id="create-password-confirm"
-                type="password"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-                placeholder="Repita a senha"
-                maxLength={256}
-                autoComplete="new-password"
-                required
-                className="h-12"
-              />
+              <div className="relative">
+                <Input
+                  id="create-password-confirm"
+                  type={showPassword ? "text" : "password"}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Repita a senha"
+                  maxLength={256}
+                  autoComplete="new-password"
+                  required
+                  className="h-12 pr-11"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((value) => !value)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
             </div>
             {error ? (
               <p
