@@ -63,7 +63,9 @@ function SetupPage() {
       {setup.hasAdmin ? (
         <section className="cl-card p-6 text-center sm:p-8">
           <CheckCircle2 className="mx-auto size-10 text-primary" />
-          <h1 className="mt-4 text-2xl font-extrabold tracking-[-0.03em]">Configuração concluída</h1>
+          <h1 className="mt-4 text-2xl font-extrabold tracking-[-0.03em]">
+            Configuração concluída
+          </h1>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             O administrador único já está configurado. Use o login para acessar o painel.
           </p>

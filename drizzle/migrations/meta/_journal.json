@@ -15,6 +15,13 @@
       "when": 1797785211269,
       "tag": "0001_create_license_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798037347799,
+      "tag": "0002_protect_crispy_downloads_bucket",
+      "breakpoints": true
     }
   ]
 }

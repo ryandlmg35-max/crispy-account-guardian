@@ -41,6 +41,8 @@ import {
   freezeAccount,
   getAccountOverview,
   redeemAccountKey,
+  requestAdminLauncherDownload,
+  requestLauncherDownload,
   unfreezeAccount,
 } from "@/lib/account.functions";
 import type { AccountOverview, AccountStatus } from "@/lib/account-model";
@@ -74,14 +76,7 @@ export const Route = createFileRoute("/conta")({
   component: AccountPage,
 });
 
-type TabKey =
-  | "jogos"
-  | "licenca"
-  | "planos"
-  | "resgate"
-  | "download"
-  | "noticias"
-  | "perfil";
+type TabKey = "jogos" | "licenca" | "planos" | "resgate" | "download" | "noticias" | "perfil";
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: "jogos", label: "Jogos" },
@@ -129,7 +124,10 @@ function statusMeta(status: AccountStatus): { label: string; className: string }
         className: "border-destructive/30 bg-destructive/10 text-destructive",
       };
     case "inactive":
-      return { label: "Desativada", className: "border-white/12 bg-white/[0.05] text-muted-foreground" };
+      return {
+        label: "Desativada",
+        className: "border-white/12 bg-white/[0.05] text-muted-foreground",
+      };
   }
 }
 
@@ -197,6 +195,8 @@ function AccountPage() {
   const runUnfreeze = useServerFn(unfreezeAccount);
   const runRedeem = useServerFn(redeemAccountKey);
   const runLaunchTicket = useServerFn(requestR6LaunchTicket);
+  const runLauncherDownload = useServerFn(requestLauncherDownload);
+  const runAdminLauncherDownload = useServerFn(requestAdminLauncherDownload);
 
   useEffect(() => {
     let cancelled = false;
@@ -345,6 +345,32 @@ function AccountPage() {
       setRedeemError(error instanceof Error ? error.message : "Não foi possível resgatar a key."),
   });
 
+  const launcherDownloadMutation = useMutation({
+    mutationFn: async () => {
+      if (token) return runLauncherDownload({ data: { token } });
+      if (adminEmail) return runAdminLauncherDownload({ data: {} });
+      throw new Error("Sessão expirada. Entre novamente.");
+    },
+    onSuccess: (result) => {
+      if (!result.ok) {
+        if (result.sessionExpired) return expireSession(result.message);
+        toast.error(result.message);
+        return;
+      }
+      const anchor = document.createElement("a");
+      anchor.href = result.url;
+      anchor.download = LAUNCHER_DOWNLOAD.fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      toast.success("Download autorizado. O link expira em 5 minutos.");
+    },
+    onError: (error) =>
+      toast.error(
+        error instanceof Error ? error.message : "Não foi possível autorizar o download.",
+      ),
+  });
+
   const launchMutation = useMutation({
     mutationFn: async () => {
       if (!token) throw new Error("Sessão expirada. Entre novamente.");
@@ -471,9 +497,7 @@ function AccountPage() {
   const freezeDots = isAdmin
     ? []
     : Array.from({ length: account.freezeLimit }, (_, index) => index < account.freezeCount);
-  const visibleTabs = isAdmin
-    ? TABS.filter((tab) => ADMIN_TABS.includes(tab.key))
-    : TABS;
+  const visibleTabs = isAdmin ? TABS.filter((tab) => ADMIN_TABS.includes(tab.key)) : TABS;
 
   return (
     <div className="flex min-h-screen flex-col bg-[#07162c]">
@@ -589,7 +613,9 @@ function AccountPage() {
                       Dados vinculados à sua conta Crispy
                     </p>
                   </div>
-                  <Badge className={cn("border px-2.5 py-0.5 text-[11px] font-bold", status.className)}>
+                  <Badge
+                    className={cn("border px-2.5 py-0.5 text-[11px] font-bold", status.className)}
+                  >
                     {status.label}
                   </Badge>
                 </div>
@@ -721,7 +747,9 @@ function AccountPage() {
                   Enquanto a licença estiver congelada, o tempo restante não é descontado e o login
                   no Crispy.exe fica bloqueado. Ao descongelar, todo o tempo que passou congelada é
                   devolvido ao seu prazo. Você pode fazer isso até{" "}
-                  <strong className="text-foreground">{account.freezeLimit} vezes por licença</strong>
+                  <strong className="text-foreground">
+                    {account.freezeLimit} vezes por licença
+                  </strong>
                   ; cada congelamento conta mesmo depois de descongelado.
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -904,6 +932,8 @@ function AccountPage() {
             <DownloadsPanel
               unlockedGameId={isAdmin || account.allGames ? "all" : accountGame.id}
               launchBusy={launchMutation.isPending}
+              downloadBusy={launcherDownloadMutation.isPending}
+              onDownloadLauncher={() => launcherDownloadMutation.mutate()}
               onLaunchR6={launchR6}
               copiedHash={copiedHash}
               onCopyHash={() => void copyHash()}
@@ -932,10 +962,7 @@ function AccountPage() {
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{entry.summary}</p>
                   <ul className="mt-4 space-y-2">
                     {entry.items.map((item) => (
-                      <li
-                        key={item}
-                        className="flex gap-2.5 text-sm leading-6 text-foreground/85"
-                      >
+                      <li key={item} className="flex gap-2.5 text-sm leading-6 text-foreground/85">
                         <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
                         {item}
                       </li>
@@ -1073,10 +1100,7 @@ function AccountPage() {
                     "O tempo da key é somado à sua validade atual (ou contado a partir de agora, se a licença estiver expirada).",
                     "O congelamento continua funcionando normalmente depois do resgate: o prazo adicional também fica pausado enquanto a licença estiver congelada.",
                   ].map((rule) => (
-                    <li
-                      key={rule}
-                      className="flex gap-2.5 text-sm leading-6 text-muted-foreground"
-                    >
+                    <li key={rule} className="flex gap-2.5 text-sm leading-6 text-muted-foreground">
                       <span className="mt-2 size-1.5 shrink-0 rounded-full bg-primary" />
                       {rule}
                     </li>
@@ -1123,12 +1147,16 @@ function InfoTile({
 function DownloadsPanel({
   unlockedGameId,
   launchBusy,
+  downloadBusy,
+  onDownloadLauncher,
   onLaunchR6,
   copiedHash,
   onCopyHash,
 }: {
   unlockedGameId: "cs2" | "r6" | "bloodstrike" | "all";
   launchBusy: boolean;
+  downloadBusy: boolean;
+  onDownloadLauncher: () => void;
   onLaunchR6: () => void;
   copiedHash: boolean;
   onCopyHash: () => void;
@@ -1152,19 +1180,23 @@ function DownloadsPanel({
                 {LAUNCHER_DOWNLOAD.fileName}
               </h2>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Um menu só para Counter-Strike 2, Rainbow Six Siege e BloodStrike. Entre com a
-                conta do site, o launcher confere no servidor se sua key está ativa para cada jogo,
-                libera o jogo e mostra o botão Injetar com o tutorial de injeção. Os cheats de cada
-                jogo são baixados pelo próprio launcher.
+                Um menu só para Counter-Strike 2, Rainbow Six Siege e BloodStrike. Entre com a conta
+                do site, o launcher confere no servidor se sua key está ativa para cada jogo, libera
+                o jogo e mostra o botão Injetar com o tutorial de injeção. Os cheats de cada jogo
+                são baixados pelo próprio launcher.
               </p>
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             {accountUnlocked ? (
-              <Button asChild className="h-11 px-5 font-bold">
-                <a href={LAUNCHER_DOWNLOAD.href} download={LAUNCHER_DOWNLOAD.fileName}>
-                  <Download /> Baixar {LAUNCHER_DOWNLOAD.fileName}
-                </a>
+              <Button
+                type="button"
+                className="h-11 px-5 font-bold"
+                disabled={downloadBusy}
+                onClick={onDownloadLauncher}
+              >
+                {downloadBusy ? <LoaderCircle className="animate-spin" /> : <Download />}
+                Baixar {LAUNCHER_DOWNLOAD.fileName}
               </Button>
             ) : (
               <Button type="button" variant="outline" disabled className="h-11 px-5 font-semibold">

@@ -106,10 +106,7 @@ export type FortnitePanelManifest = {
 };
 
 export type PanelManifest =
-  | Cs2PanelManifest
-  | R6PanelManifest
-  | BloodstrikePanelManifest
-  | FortnitePanelManifest;
+  Cs2PanelManifest | R6PanelManifest | BloodstrikePanelManifest | FortnitePanelManifest;
 
 export type LauncherTicketResult =
   | {

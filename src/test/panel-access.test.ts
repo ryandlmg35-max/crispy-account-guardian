@@ -1,6 +1,10 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { isAllAccessUsername } from "@/lib/panel-access";
+
+beforeEach(() => {
+  delete process.env["ALL_ACCESS_USERNAMES"];
+});
 
 afterEach(() => {
   delete process.env["ALL_ACCESS_USERNAMES"];

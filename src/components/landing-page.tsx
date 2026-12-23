@@ -96,7 +96,11 @@ function GameCard({ game }: { game: StoreGame }) {
 
   if (!available || !game.gameId) {
     return (
-      <article className="st-card" data-status="soon" style={{ "--accent": game.accent } as CSSProperties}>
+      <article
+        className="st-card"
+        data-status="soon"
+        style={{ "--accent": game.accent } as CSSProperties}
+      >
         {media}
       </article>
     );
@@ -128,8 +132,7 @@ export function LandingPage() {
               O cheat certo para <span className="text-shine">cada partida.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-              Aimbot, ESP e macros direto ao ponto. Escolha o seu jogo para ver o cheat e os
-              planos.
+              Aimbot, ESP e macros direto ao ponto. Escolha o seu jogo para ver o cheat e os planos.
             </p>
             <div className="mt-8 flex justify-center">
               <Button asChild size="lg" className="h-12 px-7 font-bold">

@@ -16,9 +16,7 @@ function toHex(bytes: Uint8Array): string {
 function rateLimitKey(): string {
   // Usa o mesmo segredo das keys grátis quando disponível; fallback para service role.
   return (
-    process.env["FREE_KEY_SECRET"]?.trim() ||
-    process.env["SUPABASE_SERVICE_ROLE_KEY"]?.trim() ||
-    ""
+    process.env["FREE_KEY_SECRET"]?.trim() || process.env["SUPABASE_SERVICE_ROLE_KEY"]?.trim() || ""
   );
 }
 
@@ -29,7 +27,10 @@ export function rateLimitCode(
   nowMs: number = Date.now(),
 ): { prefix: string; window: number } {
   const bucket = Math.floor(nowMs / Math.max(1, windowSeconds) / 1000);
-  const scopePart = scope.replace(/[^a-z0-9-]/gi, "").slice(0, 10).toLowerCase();
+  const scopePart = scope
+    .replace(/[^a-z0-9-]/gi, "")
+    .slice(0, 10)
+    .toLowerCase();
   const digest = toHex(
     hmac(sha256, encoder.encode(rateLimitKey()), encoder.encode(`${scope}:${key}`)),
   ).slice(0, RATE_LIMIT_DIGEST_LENGTH);
