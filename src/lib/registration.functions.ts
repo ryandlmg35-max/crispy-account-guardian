@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { isFreeKeyLedgerCode } from "./free-key-model";
+import { isFreeKeyLedgerCode, keyDurationHours } from "./free-key-model";
 import { gameFromKeyCode, normalizeGameKey, productForGame } from "./games";
 import type { LicenseKeyRecord, RegisterWithKeyResult } from "./license-key-model";
 
@@ -48,9 +48,8 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
     }
 
     const now = new Date();
-    const expiresAt = new Date(
-      now.getTime() + licenseKey.duration_days * 24 * 60 * 60 * 1000,
-    ).toISOString();
+    const durationHours = keyDurationHours(licenseKey.code, licenseKey.duration_days);
+    const expiresAt = new Date(now.getTime() + durationHours * 60 * 60 * 1000).toISOString();
 
     const [{ hashPassword }, { supabaseAdmin }] = await Promise.all([
       import("./password.server"),

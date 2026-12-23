@@ -36,7 +36,7 @@ const HOME_FAQ = [
   {
     question: "Posso testar antes de comprar?",
     answer:
-      "Sim. A criação de conta libera 1 dia grátis por computador, sem cartão e sem assinatura.",
+      "Sim. Na criação de conta você escolhe o jogo e libera uma key grátis por computador, sem cartão e sem assinatura: 1 dia no CS2 e 3 horas no Rainbow Six Siege e no BloodStrike.",
   },
   {
     question: "Como ativo a key?",

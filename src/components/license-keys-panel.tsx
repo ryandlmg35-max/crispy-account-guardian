@@ -50,6 +50,7 @@ import {
   type LicenseKeyStatusFilter,
 } from "@/lib/license-key-model";
 import { gameById, gameFromKeyCode } from "@/lib/games";
+import { isThreeHourFreeKeyCode } from "@/lib/free-key-model";
 import { getKeysDashboardData, revokeLicenseKey } from "@/lib/keys.functions";
 
 function formatDate(value: string | null, includeTime = false): string {
@@ -302,7 +303,9 @@ export function LicenseKeysPanel() {
                         <KeyStatus licenseKey={licenseKey} />
                       </TableCell>
                       <TableCell className="text-xs">
-                        {formatDurationDays(licenseKey.duration_days)}
+                        {isThreeHourFreeKeyCode(licenseKey.code)
+                          ? "3 horas"
+                          : formatDurationDays(licenseKey.duration_days)}
                       </TableCell>
                       <TableCell className="text-xs">
                         {licenseKey.expires_at ? formatDate(licenseKey.expires_at) : "Sem prazo"}

@@ -230,15 +230,16 @@ function Cs2Plans({ onSelectPlan }: { onSelectPlan: (plan: CrispyPlan) => void }
               <Gift className="size-5" />
             </span>
             <div>
-              <div className="text-sm font-bold">Ainda não quer comprar? Teste 1 dia grátis.</div>
+              <div className="text-sm font-bold">Ainda não quer comprar? Teste grátis.</div>
               <div className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                1 dia grátis por PC, sem cartão — a key de teste sai na criação de conta.
+                1 dia grátis no CS2 e 3 horas no R6 e no BloodStrike, sem cartão — a key de teste sai
+                na criação de conta.
               </div>
             </div>
           </div>
           <Button asChild variant="outline" className="h-10 shrink-0 font-semibold">
             <Link to="/criar-conta">
-              <Gift /> Key grátis de 1 dia
+              <Gift /> Pegar key grátis
             </Link>
           </Button>
         </div>
@@ -278,6 +279,13 @@ function KeyAccess({
             <li className="flex gap-3">
               <Check className="mt-1 size-4 shrink-0 text-primary" />
               <span>Já tem conta? Resgate a key na área do cliente.</span>
+            </li>
+            <li className="flex gap-3">
+              <Check className="mt-1 size-4 shrink-0 text-primary" />
+              <span>
+                Quer testar antes? Na criação de conta você escolhe o jogo e pega uma key grátis:
+                3 horas no {gameName}.
+              </span>
             </li>
             <li className="flex gap-3">
               <Check className="mt-1 size-4 shrink-0 text-primary" />

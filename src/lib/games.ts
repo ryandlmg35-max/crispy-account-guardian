@@ -159,6 +159,13 @@ const KEY_BODY_LENGTH = 12;
 
 export function normalizeGameKey(raw: string): string {
   const compact = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  for (const prefix of ["R6H", "BSH"]) {
+    if (compact.startsWith(prefix)) {
+      const body = compact.slice(prefix.length);
+      if (body.length !== KEY_BODY_LENGTH) return compact;
+      return `${prefix}-${body.slice(0, 4)}-${body.slice(4, 8)}-${body.slice(8, 12)}`;
+    }
+  }
   if (compact.startsWith("R6")) {
     const body = compact.slice(2);
     if (body.length !== KEY_BODY_LENGTH) return compact;

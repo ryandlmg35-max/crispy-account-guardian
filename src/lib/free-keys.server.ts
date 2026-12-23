@@ -1,9 +1,15 @@
 import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 
+import type { GameId } from "./games";
 import {
+  emailLedgerCode,
   formatFreeKeyFromDigest,
   FREE_KEY_DURATION_DAYS,
+  freeKeyDurationHoursForGame,
+  freeKeyDurationLabelForGame,
+  freeKeyPrefixForGame,
+  isFreeKeyGame,
   normalizeFreeKeyEmail,
   pcLedgerCode,
   type FreeKeyClaimInput,
@@ -34,17 +40,19 @@ function hmacHex(secret: string, value: string): string {
 
 // O código é derivado do e-mail normalizado. O UNIQUE de license_keys.code
 // garante um único resgate por e-mail sem precisar alterar o schema.
+// CS2 mantém o domínio antigo para que keys já resgatadas continuem travando o e-mail.
 export function freeLicenseKeyCodeForEmail(
   email: string,
+  game: GameId = "cs2",
   secret: string = freeKeySecret(),
 ): string {
   const normalized = normalizeFreeKeyEmail(email);
-  const digest = hmac(
-    sha256,
-    encoder.encode(secret),
-    encoder.encode(`${FREE_KEY_DOMAIN}:${normalized}`),
-  );
-  return formatFreeKeyFromDigest(digest);
+  const domainInput =
+    game === "cs2"
+      ? `${FREE_KEY_DOMAIN}:${normalized}`
+      : `${FREE_KEY_DOMAIN}:${game}:${normalized}`;
+  const digest = hmac(sha256, encoder.encode(secret), encoder.encode(domainInput));
+  return formatFreeKeyFromDigest(digest, freeKeyPrefixForGame(game));
 }
 
 // Trava de 1 resgate por PC: hash HMAC do fingerprint estável do navegador.
@@ -58,6 +66,16 @@ export function freePcLockCodeFor(
   if (!fingerprint) throw new Error("FINGERPRINT_MISSING");
   const hash = hmacHex(secret, `${FREE_KEY_DOMAIN}:pc:${fingerprint}`).slice(0, PC_HASH_HEX_LENGTH);
   return pcLedgerCode(hash);
+}
+
+// Trava de 1 resgate por e-mail entre todos os jogos (FRL-E- fica oculto no admin).
+export function freeEmailLockCodeFor(email: string, secret: string = freeKeySecret()): string {
+  const normalized = normalizeFreeKeyEmail(email);
+  const hash = hmacHex(secret, `${FREE_KEY_DOMAIN}:email:${normalized}`).slice(
+    0,
+    PC_HASH_HEX_LENGTH,
+  );
+  return emailLedgerCode(hash);
 }
 
 export function turnstileConfigured(): boolean {
@@ -85,9 +103,9 @@ async function verifyTurnstileToken(token: string, ip?: string): Promise<boolean
   }
 }
 
-async function reservePcLock(code: string): Promise<"reserved" | "taken" | "error"> {
+async function reserveLedger(code: string, durationDays: number): Promise<"reserved" | "taken" | "error"> {
   const { error } = await licenseKeysTable<{ code: string }>()
-    .insert({ code, duration_days: FREE_KEY_DURATION_DAYS, expires_at: null })
+    .insert({ code, duration_days: durationDays, expires_at: null })
     .select("code")
     .single();
   if (!error) return "reserved";
@@ -95,24 +113,34 @@ async function reservePcLock(code: string): Promise<"reserved" | "taken" | "erro
   return "error";
 }
 
-async function releasePcLock(code: string): Promise<void> {
+async function releaseLedger(code: string): Promise<void> {
   try {
     await licenseKeysTable<{ code: string }>().delete().eq("code", code);
   } catch {
-    // Falha de limpeza não pode liberar o PC indevidamente.
+    // Falha de limpeza não pode liberar o e-mail/PC indevidamente.
   }
 }
 
 export async function claimFreeLicenseKeyForEmail(
   input: FreeKeyClaimInput,
 ): Promise<FreeKeyClaimResult> {
+  const requestedGame = (input.game ?? "cs2").trim().toLowerCase();
+  if (!isFreeKeyGame(requestedGame)) {
+    return { ok: false, message: "Escolha um jogo válido para a key grátis." };
+  }
+  const game: GameId = requestedGame;
+
   let secret: string;
   let code: string;
+  let legacyCs2Code: string;
   let pcCode: string;
+  let emailCode: string;
   try {
     secret = freeKeySecret();
-    code = freeLicenseKeyCodeForEmail(input.email, secret);
+    code = freeLicenseKeyCodeForEmail(input.email, game, secret);
+    legacyCs2Code = freeLicenseKeyCodeForEmail(input.email, "cs2", secret);
     pcCode = freePcLockCodeFor(input.deviceFingerprint, secret);
+    emailCode = freeEmailLockCodeFor(input.email, secret);
   } catch {
     return { ok: false, message: "Serviço temporariamente indisponível." };
   }
@@ -128,19 +156,51 @@ export async function claimFreeLicenseKeyForEmail(
     }
   }
 
-  const { data: existing, error: existingError } = await licenseKeysTable<{ code: string }>()
+  const { data: existingEmailLock, error: emailLockError } = await licenseKeysTable<{
+    code: string;
+  }>()
+    .select("code")
+    .eq("code", emailCode)
+    .maybeSingle();
+  if (emailLockError) {
+    return { ok: false, message: "Não foi possível liberar a key grátis agora. Tente novamente." };
+  }
+  const legacyCheckCode = game === "cs2" ? code : legacyCs2Code;
+  const { data: existingLegacyKey, error: legacyError } = await licenseKeysTable<{
+    code: string;
+  }>()
+    .select("code")
+    .eq("code", legacyCheckCode)
+    .maybeSingle();
+  if (legacyError) {
+    return { ok: false, message: "Não foi possível liberar a key grátis agora. Tente novamente." };
+  }
+  if (existingEmailLock || existingLegacyKey) {
+    return { ok: false, message: "Este e-mail já resgatou uma key gratuita." };
+  }
+
+  const { data: existingCode, error: existingError } = await licenseKeysTable<{ code: string }>()
     .select("code")
     .eq("code", code)
     .maybeSingle();
   if (existingError) {
     return { ok: false, message: "Não foi possível liberar a key grátis agora. Tente novamente." };
   }
-  if (existing) {
+  if (existingCode) {
     return { ok: false, message: "Este e-mail já resgatou uma key gratuita." };
   }
 
-  const pcReservation = await reservePcLock(pcCode);
+  const emailReservation = await reserveLedger(emailCode, FREE_KEY_DURATION_DAYS);
+  if (emailReservation !== "reserved") {
+    if (emailReservation === "taken") {
+      return { ok: false, message: "Este e-mail já resgatou uma key gratuita." };
+    }
+    return { ok: false, message: "Não foi possível liberar a key grátis agora. Tente novamente." };
+  }
+
+  const pcReservation = await reserveLedger(pcCode, FREE_KEY_DURATION_DAYS);
   if (pcReservation !== "reserved") {
+    await releaseLedger(emailCode);
     if (pcReservation === "taken") {
       return {
         ok: false,
@@ -151,13 +211,16 @@ export async function claimFreeLicenseKeyForEmail(
   }
 
   try {
+    // duration_days fica 1 (constraint do banco); a key de 3 horas é reconhecida pelo
+    // prefixo R6H-/BSH- no cadastro (isThreeHourFreeKeyCode/keyDurationHours).
     const { data: insertedKey, error: insertError } = await licenseKeysTable<{ code: string }>()
       .insert({ code, duration_days: FREE_KEY_DURATION_DAYS, expires_at: null })
       .select("code")
       .single();
 
     if (insertError || !insertedKey) {
-      await releasePcLock(pcCode);
+      await releaseLedger(pcCode);
+      await releaseLedger(emailCode);
       if (insertError?.code === "23505") {
         return { ok: false, message: "Este e-mail já resgatou uma key gratuita." };
       }
@@ -167,9 +230,17 @@ export async function claimFreeLicenseKeyForEmail(
       };
     }
 
-    return { ok: true, key: insertedKey.code, durationDays: FREE_KEY_DURATION_DAYS };
+    return {
+      ok: true,
+      key: insertedKey.code,
+      game,
+      durationDays: FREE_KEY_DURATION_DAYS,
+      durationHours: freeKeyDurationHoursForGame(game),
+      durationLabel: freeKeyDurationLabelForGame(game),
+    };
   } catch {
-    await releasePcLock(pcCode);
+    await releaseLedger(pcCode);
+    await releaseLedger(emailCode);
     return { ok: false, message: "Não foi possível liberar a key grátis agora. Tente novamente." };
   }
 }

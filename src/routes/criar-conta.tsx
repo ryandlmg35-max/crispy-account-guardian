@@ -19,7 +19,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getDeviceFingerprint } from "@/lib/device-identity";
 import { claimFreeLicenseKey } from "@/lib/free-keys.functions";
-import { detectGameFromKeyInput, gameById, gameFromKeyCode, normalizeGameKey } from "@/lib/games";
+import {
+  detectGameFromKeyInput,
+  gameById,
+  gameFromKeyCode,
+  normalizeGameKey,
+  type GameId,
+} from "@/lib/games";
 import { registerWithLicenseKey } from "@/lib/registration.functions";
 
 export const Route = createFileRoute("/criar-conta")({
@@ -50,7 +56,11 @@ function formatExpiration(value: string): string {
 
 function CreateAccountPage() {
   const [freeEmail, setFreeEmail] = useState("");
+  const [freeGame, setFreeGame] = useState<GameId>("cs2");
   const [freeKey, setFreeKey] = useState("");
+  const [freeKeyInfo, setFreeKeyInfo] = useState<{ game: GameId; durationLabel: string } | null>(
+    null,
+  );
   const [freeKeyError, setFreeKeyError] = useState("");
   const [copiedFreeKey, setCopiedFreeKey] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -63,7 +73,8 @@ function CreateAccountPage() {
   const [created, setCreated] = useState<CreatedAccount | null>(null);
   const detectedGame = detectGameFromKeyInput(licenseKey);
   const detectedDef = detectedGame ? gameById(detectedGame) : null;
-  const specialDetected = detectedGame === "r6" || detectedGame === "bloodstrike";
+  const freeGameDef = gameById(freeGame);
+  const freeDurationFor = (game: GameId) => (game === "cs2" ? "1 dia grátis" : "3 horas grátis");
   const turnstileSiteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY ?? "").trim();
   const register = useServerFn(registerWithLicenseKey);
   const claimFreeKey = useServerFn(claimFreeLicenseKey);
@@ -90,6 +101,7 @@ function CreateAccountPage() {
         data: {
           email,
           deviceFingerprint: getDeviceFingerprint(),
+          game: freeGame,
           turnstileToken,
         },
       });
@@ -99,10 +111,11 @@ function CreateAccountPage() {
     onSuccess: (result) => {
       setLicenseKey(result.key);
       setFreeKey(result.key);
+      setFreeKeyInfo({ game: result.game, durationLabel: result.durationLabel });
       setFreeKeyError("");
       setError("");
       setCopiedFreeKey(false);
-      toast.success("Key grátis de 1 dia liberada!");
+      toast.success(`Key grátis de ${result.durationLabel} liberada!`);
     },
     onSettled: () => {
       setTurnstileToken("");
@@ -110,6 +123,7 @@ function CreateAccountPage() {
     },
     onError: (cause) => {
       setFreeKey("");
+      setFreeKeyInfo(null);
       setFreeKeyError(
         cause instanceof Error ? cause.message : "Não foi possível liberar a key grátis.",
       );
@@ -219,109 +233,123 @@ function CreateAccountPage() {
             Ative sua key para criar seu acesso em menos de um minuto.
           </p>
 
-          {specialDetected ? (
-            <div className="mt-5 flex gap-3 rounded-xl border border-warning/35 bg-warning/10 p-4 text-sm">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-warning/20 font-mono text-xs font-black text-warning">
-                {detectedGame === "r6" ? "R6" : "BS"}
+          <div className="cl-tile mt-5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="grid size-8 place-items-center rounded-lg bg-primary/15 text-primary">
+                <Gift className="size-4" />
               </span>
-              <div>
-                <div className="font-bold text-foreground">
-                  {detectedGame === "r6" ? "Key R6 detectada" : "Key BloodStrike detectada"}
-                </div>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  {detectedGame === "r6"
-                    ? "Esta key cria uma conta do Rainbow Six Siege com aimbot + macro. O teste grátis de 1 dia vale apenas para o CS2."
-                    : "Esta key cria uma conta do BloodStrike com aimbot + ESP. O teste grátis de 1 dia vale apenas para o CS2."}
-                </p>
+              <div className="text-sm font-bold text-foreground">
+                Teste grátis — escolha o jogo
               </div>
+              <span className="ml-auto rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-primary">
+                Grátis
+              </span>
             </div>
-          ) : (
-            <div className="cl-tile mt-5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="grid size-8 place-items-center rounded-lg bg-primary/15 text-primary">
-                  <Gift className="size-4" />
-                </span>
-                <div className="text-sm font-bold text-foreground">Key grátis de 1 dia</div>
-                <span className="ml-auto rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-primary">
-                  Grátis
-                </span>
-              </div>
-              <p className="mt-2.5 text-xs leading-5 text-muted-foreground">
-                Informe um e-mail que ainda não resgatou a key gratuita. Cada e-mail e cada PC
-                liberam uma única key de 1 dia; depois, só com key paga.
-              </p>
-              <form onSubmit={claimFreeKeySubmit} className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <Input
-                  id="free-key-email"
-                  type="email"
-                  aria-label="E-mail para key grátis"
-                  value={freeEmail}
-                  onChange={(event) => setFreeEmail(event.target.value)}
-                  placeholder="seu@email.com"
-                  autoComplete="email"
-                  maxLength={254}
-                  disabled={freeKeyClaim.isPending}
-                  className="h-11"
+            <p className="mt-2.5 text-xs leading-5 text-muted-foreground">
+              Escolha o jogo e informe um e-mail que ainda não resgatou a key gratuita. Cada e-mail
+              e cada PC liberam uma única key grátis:{" "}
+              <strong className="text-foreground">1 dia no CS2</strong> e{" "}
+              <strong className="text-foreground">3 horas no R6 e no BloodStrike</strong>.
+            </p>
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {[gameById("cs2"), gameById("r6"), gameById("bloodstrike")].map((option) => {
+                const selected = freeGame === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setFreeGame(option.id)}
+                    aria-pressed={selected}
+                    disabled={freeKeyClaim.isPending}
+                    className="flex cursor-pointer flex-col items-start gap-0.5 rounded-xl border p-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60"
+                    style={
+                      selected
+                        ? {
+                            borderColor: `${option.accent}88`,
+                            backgroundColor: option.accentSoft,
+                          }
+                        : { borderColor: "rgba(255,255,255,0.1)", backgroundColor: "rgba(255,255,255,0.03)" }
+                    }
+                  >
+                    <span className="text-xs font-bold text-foreground">{option.name}</span>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+                      {freeDurationFor(option.id)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <form onSubmit={claimFreeKeySubmit} className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <Input
+                id="free-key-email"
+                type="email"
+                aria-label="E-mail para key grátis"
+                value={freeEmail}
+                onChange={(event) => setFreeEmail(event.target.value)}
+                placeholder="seu@email.com"
+                autoComplete="email"
+                maxLength={254}
+                disabled={freeKeyClaim.isPending}
+                className="h-11"
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                disabled={freeKeyClaim.isPending}
+                className="h-11 shrink-0 font-bold"
+              >
+                {freeKeyClaim.isPending ? <LoaderCircle className="animate-spin" /> : <Gift />}
+                Pegar key de {freeGameDef.name}
+              </Button>
+            </form>
+            {turnstileSiteKey ? (
+              <div className="mt-3">
+                <TurnstileWidget
+                  siteKey={turnstileSiteKey}
+                  resetKey={turnstileReset}
+                  onToken={(token) => setTurnstileToken(token ?? "")}
                 />
-                <Button
-                  type="submit"
-                  variant="secondary"
-                  disabled={freeKeyClaim.isPending}
-                  className="h-11 shrink-0 font-bold"
-                >
-                  {freeKeyClaim.isPending ? (
-                    <LoaderCircle className="animate-spin" />
-                  ) : (
-                    <Gift />
-                  )}
-                  Pegar key
-                </Button>
-              </form>
-              {turnstileSiteKey ? (
-                <div className="mt-3">
-                  <TurnstileWidget
-                    siteKey={turnstileSiteKey}
-                    resetKey={turnstileReset}
-                    onToken={(token) => setTurnstileToken(token ?? "")}
-                  />
+              </div>
+            ) : null}
+            {freeKeyError ? (
+              <p
+                role="alert"
+                className="mt-2.5 rounded-xl border border-destructive/35 bg-destructive/12 px-3 py-2 text-xs text-destructive"
+              >
+                {freeKeyError}
+              </p>
+            ) : null}
+            {freeKey ? (
+              <div className="mt-3 rounded-xl border border-success/35 bg-success/10 p-3.5">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-success">
+                  Sua key grátis de {freeKeyInfo ? gameById(freeKeyInfo.game).name : freeGameDef.name}{" "}
+                  — {freeKeyInfo?.durationLabel ?? freeDurationFor(freeGame).replace(" grátis", "")}
                 </div>
-              ) : null}
-              {freeKeyError ? (
-                <p
-                  role="alert"
-                  className="mt-2.5 rounded-xl border border-destructive/35 bg-destructive/12 px-3 py-2 text-xs text-destructive"
-                >
-                  {freeKeyError}
+                <div className="mt-2 flex items-center gap-2">
+                  <code className="min-w-0 flex-1 break-all font-mono text-sm font-bold text-foreground">
+                    {freeKey}
+                  </code>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void copyFreeKey()}
+                    className="shrink-0"
+                  >
+                    {copiedFreeKey ? <CheckCircle2 /> : <Copy />}
+                    {copiedFreeKey ? "Copiada" : "Copiar"}
+                  </Button>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">
+                  A key já foi preenchida abaixo. Ela libera{" "}
+                  {freeKeyInfo?.durationLabel ?? "o tempo de teste"} de acesso depois de criar a
+                  conta.
                 </p>
-              ) : null}
-              {freeKey ? (
-                <div className="mt-3 rounded-xl border border-success/35 bg-success/10 p-3.5">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-success">
-                    Sua key gratuita de 1 dia
-                  </div>
-                  <div className="mt-2 flex items-center gap-2">
-                    <code className="min-w-0 flex-1 break-all font-mono text-sm font-bold text-foreground">
-                      {freeKey}
-                    </code>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void copyFreeKey()}
-                      className="shrink-0"
-                    >
-                      {copiedFreeKey ? <CheckCircle2 /> : <Copy />}
-                      {copiedFreeKey ? "Copiada" : "Copiar"}
-                    </Button>
-                  </div>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    A key já foi preenchida abaixo. Ela libera 1 dia de acesso depois de criar a
-                    conta.
-                  </p>
-                </div>
-              ) : null}
-            </div>
-          )}
+              </div>
+            ) : null}
+          </div>
 
           <form onSubmit={submit} className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2">
