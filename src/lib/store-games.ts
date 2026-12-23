@@ -55,7 +55,7 @@ export const STORE_GAMES: StoreGame[] = [
       "Aimbot com predição de tiro e ESP completo de jogadores e itens. O BloodStrikePro abre como administrador, aguarda o BloodStrike.exe e injeta sozinho quando você abre o jogo.",
     features: [
       "Aimbot com FOV, suavização, predição de tiro e bind configurável",
-      "ESP de jogadores: caixas, bones, linha, vida, armadura, distância, nome e arma",
+      "ESP de jogadores em visual Neon: caixas, bones, linha, vida, armadura, distância, nome e arma",
       "ESP de itens e loot com distância máxima ajustável",
       "Menu no jogo com Insert e suporte a controle",
       "Injeção automática: abre como administrador, aguarda o BloodStrike.exe e injeta ao abrir o jogo",

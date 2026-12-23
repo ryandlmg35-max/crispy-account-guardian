@@ -114,8 +114,9 @@ describe("Game separation (CS2 vs R6)", () => {
         "https://exemplo.test/downloads/bloodstrike/BloodStrikePro_nokey.exe",
       );
       expect(bloodstrike.cheatSha256).toBe(
-        "b392ab75e92424852b7188e64b43ff00782ea60cd65bfd3d7915309013ed3e16",
+        "ed49e59961bed756645db38a0e754dc68bc42757e22b8527894fad43c1b00f60",
       );
+      expect(bloodstrike.cheatVersion).toBe("1.1");
     }
     const fortnite = buildPanelManifest(
       "fortnite",

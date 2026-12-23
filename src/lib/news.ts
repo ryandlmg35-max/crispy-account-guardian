@@ -11,6 +11,21 @@ export type NewsEntry = {
 
 export const NEWS_ENTRIES: NewsEntry[] = [
   {
+    id: "2026-12-23-bloodstrike-esp-neon",
+    date: "2026-12-23",
+    tag: "Atualização",
+    title: "BloodStrike: ESP renovado com visual Neon",
+    summary:
+      "O cheat de BloodStrike recebeu uma atualização completa no ESP, com leitura mais limpa, traços refinados e paleta neon de alto contraste. A nova versão já está disponível pelo CrispyLauncher.",
+    items: [
+      "Nova renderização do ESP com caixas e linhas de conexão mais finas e nítidas, mantendo a leitura clara em qualquer cenário.",
+      "Paleta neon de alto contraste aplicada a caixas, bones, linha, vida, armadura, distância, nome e arma.",
+      "ESP de itens e loot reorganizado, com prioridade visual e distância máxima ajustável.",
+      "Rastreamento mais estável e predição refinada para alvos em movimento.",
+      "Atualização entregue automaticamente: no CrispyLauncher, selecione BloodStrike e clique em Injetar — a nova versão é baixada e validada pelo hash antes de abrir.",
+    ],
+  },
+  {
     id: "2026-12-20-area-cliente",
     date: "2026-12-20",
     tag: "Atualização",

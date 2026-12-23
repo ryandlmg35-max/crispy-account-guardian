@@ -104,7 +104,7 @@ const BLOODSTRIKE_GAME: GameDefinition = {
   badge: "Novo",
   features: [
     "Aimbot com FOV, suavização, predição de tiro e bind configurável",
-    "ESP de jogadores com caixas, bones, linha, vida, armadura, distância, nome e arma",
+    "ESP de jogadores em visual Neon: caixas, bones, linha, vida, armadura, distância, nome e arma",
     "ESP de itens e loot com distância máxima ajustável",
     "Menu no jogo com Insert e suporte a controle",
     "Injeção automática: abre como administrador e aguarda o BloodStrike.exe",
