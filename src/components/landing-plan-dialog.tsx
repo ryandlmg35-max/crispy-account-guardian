@@ -180,9 +180,9 @@ export function LandingPlanDialog({
                 <strong className="text-foreground">
                   Sua compra fica vinculada à sua conta Crispy.
                 </strong>{" "}
-                Crie sua conta (grátis) ou entre na sua conta para gerar o Pix do plano{" "}
-                {plan.name} ({planPriceLabel(plan)}) e liberar o {gameById(plan.game).name} no
-                launcher. Sem conta, a key não tem onde ser ativada.
+                Crie sua conta (grátis) ou entre na sua conta para gerar o Pix do plano {plan.name}{" "}
+                ({planPriceLabel(plan)}) e liberar o {gameById(plan.game).name} no launcher. Sem
+                conta, a key não tem onde ser ativada.
               </div>
 
               {error ? (
@@ -218,9 +218,8 @@ export function LandingPlanDialog({
                   Ao entrar, o plano {plan.name} abre pronto na aba Planos para você pagar via Pix.
                 </li>
                 <li className="flex gap-2">
-                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                  A key {keyPrefix} aparece na página do pedido assim que o pagamento for
-                  confirmado.
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />A key {keyPrefix}{" "}
+                  aparece na página do pedido assim que o pagamento for confirmado.
                 </li>
               </ul>
             </div>
@@ -257,16 +256,8 @@ export function LandingPlanDialog({
                 </p>
               ) : null}
 
-              <Button
-                type="submit"
-                disabled={checkout.isPending}
-                className="h-12 w-full font-bold"
-              >
-                {checkout.isPending ? (
-                  <LoaderCircle className="animate-spin" />
-                ) : (
-                  <QrCode />
-                )}
+              <Button type="submit" disabled={checkout.isPending} className="h-12 w-full font-bold">
+                {checkout.isPending ? <LoaderCircle className="animate-spin" /> : <QrCode />}
                 Gerar Pix e comprar — {planPriceLabel(plan)}
               </Button>
 
@@ -277,8 +268,8 @@ export function LandingPlanDialog({
                   conta.
                 </li>
                 <li className="flex gap-2">
-                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                  A key {keyPrefix} aparece na página do pedido assim que o Pix for confirmado.
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />A key {keyPrefix}{" "}
+                  aparece na página do pedido assim que o Pix for confirmado.
                 </li>
                 <li className="flex gap-2">
                   <Check className="mt-0.5 size-3.5 shrink-0 text-primary" />

@@ -165,7 +165,8 @@ function PurchasePage() {
     data && data.ok && (data.status === "pending" || data.status === "approved")
       ? findPlanById(data.planId)
       : null;
-  const keyGameId = data && data.ok && data.status === "approved" ? gameFromKeyCode(data.key) : null;
+  const keyGameId =
+    data && data.ok && data.status === "approved" ? gameFromKeyCode(data.key) : null;
   const account = overviewQuery.data?.ok ? overviewQuery.data.account : null;
   const keyBelongsToAccountGame =
     !token ||

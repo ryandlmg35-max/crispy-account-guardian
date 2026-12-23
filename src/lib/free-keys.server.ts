@@ -104,7 +104,10 @@ async function verifyTurnstileToken(token: string, ip?: string): Promise<boolean
   }
 }
 
-async function reserveLedger(code: string, durationDays: number): Promise<"reserved" | "taken" | "error"> {
+async function reserveLedger(
+  code: string,
+  durationDays: number,
+): Promise<"reserved" | "taken" | "error"> {
   const { error } = await licenseKeysTable<{ code: string }>()
     .insert({ code, duration_days: durationDays, expires_at: null })
     .select("code")

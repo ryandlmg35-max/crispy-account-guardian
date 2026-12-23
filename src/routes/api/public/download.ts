@@ -1,9 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import {
-  createStorageSignedUrl,
-  verifyDownloadToken,
-} from "@/lib/download-gate.server";
+import { createStorageSignedUrl, verifyDownloadToken } from "@/lib/download-gate.server";
 import { publicJson } from "@/lib/public-auth.server";
 
 export const Route = createFileRoute("/api/public/download")({
@@ -13,7 +10,10 @@ export const Route = createFileRoute("/api/public/download")({
         const token = new URL(request.url).searchParams.get("token") ?? "";
         const verified = verifyDownloadToken(token);
         if (!verified.ok) {
-          return publicJson({ ok: false, message: "Link de download inválido ou expirado." }, verified.status);
+          return publicJson(
+            { ok: false, message: "Link de download inválido ou expirado." },
+            verified.status,
+          );
         }
         const objectPath = verified.path.replace(/^\/?downloads\//, "");
         const signed = await createStorageSignedUrl(objectPath);

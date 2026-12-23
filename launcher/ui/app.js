@@ -21,7 +21,7 @@
       wordmark: `<span class="wm wm-bloodstrike"><b>BLOOD</b><i>STRIKE</i></span>`,
       tutorial: [
         "Clique em Injetar. O launcher baixa o BloodStrikePro pelo site e confere o hash do arquivo.",
-        "Aceite o pedido de administrador (UAC): o BloodStrikePro abre sozinho e fica aguardando o jogo (\"Aguardando BloodStrike.exe...\"). Deixe a janela aberta.",
+        'Aceite o pedido de administrador (UAC): o BloodStrikePro abre sozinho e fica aguardando o jogo ("Aguardando BloodStrike.exe..."). Deixe a janela aberta.',
         "Abra o BloodStrike. Assim que o jogo inicia, o cheat injeta sozinho.",
         "No jogo, Insert abre/fecha o menu e ESC encerra o programa.",
       ],

@@ -2,14 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Copy,
-  Gift,
-  KeyRound,
-  LoaderCircle,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, Copy, Gift, KeyRound, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 
 import { AuthShell, ClientFooter } from "@/components/client-chrome";
@@ -245,9 +238,7 @@ function CreateAccountPage() {
               <span className="grid size-8 place-items-center rounded-lg bg-primary/15 text-primary">
                 <Gift className="size-4" />
               </span>
-              <div className="text-sm font-bold text-foreground">
-                Teste grátis — escolha o jogo
-              </div>
+              <div className="text-sm font-bold text-foreground">Teste grátis — escolha o jogo</div>
               <span className="ml-auto rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-primary">
                 Grátis
               </span>
@@ -276,7 +267,10 @@ function CreateAccountPage() {
                             borderColor: `${option.accent}88`,
                             backgroundColor: option.accentSoft,
                           }
-                        : { borderColor: "rgba(255,255,255,0.1)", backgroundColor: "rgba(255,255,255,0.03)" }
+                        : {
+                            borderColor: "rgba(255,255,255,0.1)",
+                            backgroundColor: "rgba(255,255,255,0.03)",
+                          }
                     }
                   >
                     <span className="text-xs font-bold text-foreground">{option.name}</span>
@@ -331,8 +325,9 @@ function CreateAccountPage() {
             {freeKey ? (
               <div className="mt-3 rounded-xl border border-success/35 bg-success/10 p-3.5">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-success">
-                  Sua key grátis de {freeKeyInfo ? gameById(freeKeyInfo.game).name : freeGameDef.name}{" "}
-                  — {freeKeyInfo?.durationLabel ?? freeDurationFor(freeGame).replace(" grátis", "")}
+                  Sua key grátis de{" "}
+                  {freeKeyInfo ? gameById(freeKeyInfo.game).name : freeGameDef.name} —{" "}
+                  {freeKeyInfo?.durationLabel ?? freeDurationFor(freeGame).replace(" grátis", "")}
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <code className="min-w-0 flex-1 break-all font-mono text-sm font-bold text-foreground">
@@ -383,11 +378,7 @@ function CreateAccountPage() {
                 id="activation-key"
                 value={licenseKey}
                 onChange={(event) => setLicenseKey(event.target.value)}
-                placeholder={
-                  detectedDef
-                    ? detectedDef.keyExample
-                    : "CRISPY-XXXX-XXXX-XXXX"
-                }
+                placeholder={detectedDef ? detectedDef.keyExample : "CRISPY-XXXX-XXXX-XXXX"}
                 autoComplete="off"
                 spellCheck={false}
                 required
@@ -472,8 +463,8 @@ function CreateAccountPage() {
             </Link>
           </p>
           <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
-            <KeyRound className="size-3.5 text-primary" /> Depois do teste, continue com key paga via
-            Pix
+            <KeyRound className="size-3.5 text-primary" /> Depois do teste, continue com key paga
+            via Pix
           </p>
         </section>
       )}

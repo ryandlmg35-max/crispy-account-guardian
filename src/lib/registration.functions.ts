@@ -7,8 +7,7 @@ import type { LicenseKeyRecord } from "./license-key-model";
 import { LIFETIME_DURATION_DAYS } from "./plans";
 
 type RegisterWithKeyResult =
-  | { ok: true; username: string; expiresAt: string | null }
-  | { ok: false; message: string };
+  { ok: true; username: string; expiresAt: string | null } | { ok: false; message: string };
 
 const registerSchema = z.object({
   key: z.string().trim().min(8).max(64),
@@ -101,7 +100,10 @@ export const registerWithLicenseKey = createServerFn({ method: "POST" })
 
     if (insertResult.error || !insertResult.data) {
       // Resposta genérica: não revela se o nome de usuário já existe.
-      return { ok: false, message: "Não foi possível criar a conta. Verifique os dados e tente novamente." };
+      return {
+        ok: false,
+        message: "Não foi possível criar a conta. Verifique os dados e tente novamente.",
+      };
     }
 
     const userId = insertResult.data.id;

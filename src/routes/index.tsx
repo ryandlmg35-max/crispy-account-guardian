@@ -14,8 +14,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Crispy | Cheats externos para CS2 e Rainbow Six Siege" },
       {
         property: "og:description",
-        content:
-          "Aimbot, ESP e macros com entrega automática via Pix. Escolha o seu jogo.",
+        content: "Aimbot, ESP e macros com entrega automática via Pix. Escolha o seu jogo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },

@@ -93,6 +93,7 @@ describe("Game separation (CS2 vs R6)", () => {
   });
 
   it("builds the panel manifest for all products", () => {
+    delete process.env["PRIVATE_DOWNLOADS_BUCKET"];
     const cs2 = buildPanelManifest("crispy", "https://exemplo.test/api/public/panel/manifest");
     expect(cs2.product).toBe("cs2");
     if (cs2.product === "cs2") {

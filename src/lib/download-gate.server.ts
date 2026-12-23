@@ -57,7 +57,9 @@ export function downloadSigningSecret(): string {
 }
 
 function signPayload(payloadPart: string, secret: string): string {
-  return toHex(hmac(sha256, encoder.encode(secret), encoder.encode(`crispy-download-v1:${payloadPart}`)));
+  return toHex(
+    hmac(sha256, encoder.encode(secret), encoder.encode(`crispy-download-v1:${payloadPart}`)),
+  );
 }
 
 /**
@@ -86,7 +88,10 @@ export function signedDownloadUrl(downloadPath: string, origin: string): string 
 
 export type VerifiedDownload = { ok: true; path: string } | { ok: false; status: number };
 
-export function verifyDownloadToken(token: string, nowSeconds: number = Math.floor(Date.now() / 1000)): VerifiedDownload {
+export function verifyDownloadToken(
+  token: string,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): VerifiedDownload {
   if (token.length < 16 || token.length > 2048) return { ok: false, status: 400 };
   const parts = token.split(".");
   if (parts.length !== 2) return { ok: false, status: 400 };
@@ -144,7 +149,10 @@ export async function createStorageSignedUrl(
     const signed = payload.signedURL ?? payload.signedUrl;
     if (!signed) return { ok: false };
     if (/^https?:\/\//i.test(signed)) return { ok: true, url: signed };
-    return { ok: true, url: `${supabaseUrl}/storage/v1${signed.startsWith("/") ? "" : "/"}${signed}` };
+    return {
+      ok: true,
+      url: `${supabaseUrl}/storage/v1${signed.startsWith("/") ? "" : "/"}${signed}`,
+    };
   } catch {
     return { ok: false };
   }

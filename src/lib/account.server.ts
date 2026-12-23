@@ -115,7 +115,10 @@ export async function performClientLogin(
       consumeRateLimit("login-user", username.toLowerCase(), 10, 600),
     ]);
     if (!byIp || !byUser) {
-      return { ok: false, message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente." };
+      return {
+        ok: false,
+        message: "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.",
+      };
     }
   }
   if (isRetiredLegacyUsername(username)) {
@@ -320,7 +323,10 @@ export async function redeemAccountKeyByToken(
   if (!verified.ok) return { ok: false, message: verified.message, sessionExpired: true };
   const allowed = await consumeRateLimit("redeem", verified.session.licenseId, 15, 600);
   if (!allowed) {
-    return { ok: false, message: "Muitas tentativas de resgate. Aguarde alguns minutos e tente novamente." };
+    return {
+      ok: false,
+      message: "Muitas tentativas de resgate. Aguarde alguns minutos e tente novamente.",
+    };
   }
   const normalizedKey = normalizeGameKey(rawKey.trim());
   const keyGame = gameFromKeyCode(normalizedKey);

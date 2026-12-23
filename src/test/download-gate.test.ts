@@ -1,9 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import {
-  signedDownloadUrl,
-  verifyDownloadToken,
-} from "@/lib/download-gate.server";
+import { signedDownloadUrl, verifyDownloadToken } from "@/lib/download-gate.server";
 import { buildPanelManifest } from "@/lib/launcher-ticket.server";
 
 const ENV_KEYS = [
@@ -12,6 +9,10 @@ const ENV_KEYS = [
   "LAUNCHER_SECRET",
   "SUPABASE_SERVICE_ROLE_KEY",
 ] as const;
+
+beforeEach(() => {
+  for (const key of ENV_KEYS) delete process.env[key];
+});
 
 afterEach(() => {
   for (const key of ENV_KEYS) delete process.env[key];

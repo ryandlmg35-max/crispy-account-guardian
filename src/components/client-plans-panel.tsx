@@ -92,9 +92,7 @@ export function ClientPlansPanel({
   initialPlanId,
 }: ClientPlansPanelProps) {
   const navigate = useNavigate();
-  const [selectedGame, setSelectedGame] = useState<GameId>(
-    initialGameId ?? accountGameId ?? "cs2",
-  );
+  const [selectedGame, setSelectedGame] = useState<GameId>(initialGameId ?? accountGameId ?? "cs2");
   const [selectedIds, setSelectedIds] = useState<Record<GameId, PlanId>>(() => {
     const next: Record<GameId, PlanId> = { ...DEFAULT_PLAN_FOR_GAME };
     if (initialPlanId) {
@@ -111,8 +109,7 @@ export function ClientPlansPanel({
   const game = gameById(selectedGame);
   const accountGame = accountGameId ? gameById(accountGameId) : null;
   const sameAccountGame = !accountGame || accountGame.id === selectedGame;
-  const selected =
-    findPlanById(selectedIds[selectedGame]) ?? plans[0] ?? findCrispyPlan("weekly");
+  const selected = findPlanById(selectedIds[selectedGame]) ?? plans[0] ?? findCrispyPlan("weekly");
 
   const runAvailability = useServerFn(getPlanCheckoutAvailability);
   const runCreateCheckout = useServerFn(createPlanCheckout);
@@ -231,7 +228,10 @@ export function ClientPlansPanel({
             aria-hidden="true"
           />
           <h3 className="text-lg font-extrabold tracking-[-0.02em]">
-            {game.name} <span className="font-mono text-xs font-semibold text-muted-foreground">· {game.keyPrefix}-XXXX-XXXX-XXXX</span>
+            {game.name}{" "}
+            <span className="font-mono text-xs font-semibold text-muted-foreground">
+              · {game.keyPrefix}-XXXX-XXXX-XXXX
+            </span>
           </h3>
         </div>
 
@@ -393,7 +393,11 @@ export function ClientPlansPanel({
                 className="h-12 shrink-0 px-5 font-bold"
                 disabled={checkoutMutation.isPending}
               >
-                {checkoutMutation.isPending ? <LoaderCircle className="animate-spin" /> : <QrCode />}
+                {checkoutMutation.isPending ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <QrCode />
+                )}
                 Comprar {selected.name} — {planPriceLabel(selected)}
               </Button>
             </div>
@@ -406,8 +410,8 @@ export function ClientPlansPanel({
               </p>
             ) : null}
             <p className="mt-3 flex gap-2 text-xs leading-5 text-muted-foreground">
-              <Mail className="mt-0.5 size-3.5 shrink-0 text-primary" />
-              A cobrança Pix é gerada pelo Mercado Pago. Assim que o pagamento for confirmado, a key
+              <Mail className="mt-0.5 size-3.5 shrink-0 text-primary" />A cobrança Pix é gerada pelo
+              Mercado Pago. Assim que o pagamento for confirmado, a key
               {` ${keyPrefix}`} aparece automaticamente na página do pedido — sem esperar
               atendimento.
             </p>

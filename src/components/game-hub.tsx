@@ -206,11 +206,7 @@ function GameCard({
             </>
           ) : (
             <>
-              <Button
-                type="button"
-                className="h-11 px-5 font-bold"
-                onClick={onOpenPlans}
-              >
+              <Button type="button" className="h-11 px-5 font-bold" onClick={onOpenPlans}>
                 <Crown className="size-4" /> Ver planos
               </Button>
               <Button
