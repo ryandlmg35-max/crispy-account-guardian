@@ -96,6 +96,7 @@ if (-not $SkipCrispy) {
     "--collect-all", "webview",
     "--collect-all", "pythonnet",
     "--collect-all", "clr_loader",
+    "--collect-all", "cryptography",
     (Join-Path $here "crispy_launcher.py")
   )
   Invoke-Python $crispyArgs

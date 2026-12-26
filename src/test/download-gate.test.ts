@@ -25,7 +25,9 @@ describe("Crispy gated downloads", () => {
     const manifest = buildPanelManifest("crispy", "https://crispy.test/api/public/panel/manifest");
     expect(manifest.product).toBe("cs2");
     if (manifest.product === "cs2") {
-      expect(manifest.cheatUrl).toBe("https://crispy.test/downloads/Crispy.exe");
+      expect(manifest.cheatUrl).toBe(
+        "https://crispy.test/downloads/updates/cs2/2.0/480dee8681-DeadstarLoader.exe",
+      );
     }
   });
 

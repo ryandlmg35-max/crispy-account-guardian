@@ -420,7 +420,7 @@ function CreateAccountPage() {
                       ? "Sua conta será criada para BloodStrike (aimbot + ESP)."
                       : detectedDef.id === "valorant"
                         ? "Sua conta será criada para Valorant (aimbot + visual)."
-                        : "Sua conta será criada para Counter-Strike 2 (Crispy.exe externo)."}
+                        : "Sua conta será criada para Counter-Strike 2 (Deadstar)."}
                 </p>
               ) : null}
             </div>

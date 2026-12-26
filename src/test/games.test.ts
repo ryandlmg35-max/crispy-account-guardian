@@ -111,8 +111,25 @@ describe("Game separation (CS2 vs R6)", () => {
     const cs2 = buildPanelManifest("crispy", "https://exemplo.test/api/public/panel/manifest");
     expect(cs2.product).toBe("cs2");
     if (cs2.product === "cs2") {
-      expect(cs2.cheatUrl).toBe("https://exemplo.test/downloads/Crispy.exe");
+      expect(cs2.cheatUrl).toBe(
+        "https://exemplo.test/downloads/updates/cs2/2.0/480dee8681-DeadstarLoader.exe",
+      );
       expect(cs2.cheatSha256).toHaveLength(64);
+      expect(cs2.cheatSha256).toBe(
+        "480dee8681abddde8327c599f64a682d9ceaaa40242a7545593cceb918c5df6e",
+      );
+      expect(cs2.injectorUrl).toBe(
+        "https://exemplo.test/downloads/updates/cs2/2.0/d2307c6011-cs2.exe",
+      );
+      expect(cs2.injectorSha256).toBe(
+        "d2307c60111c4f138ff43883c3e81a151127edc05c6bc81f2328b8277b5bcdfd",
+      );
+      expect(cs2.dllUrl).toBe(
+        "https://exemplo.test/downloads/updates/cs2/2.0/1e09beb224-ds-cs-internal-dll.dll",
+      );
+      expect(cs2.dllSha256).toBe(
+        "1e09beb2244ec3c0f75f19000c35a60af7c90e61600f06dadb0de4101693f435",
+      );
     }
     const r6 = buildPanelManifest("r6", "https://exemplo.test/api/public/panel/manifest");
     expect(r6.product).toBe("r6");

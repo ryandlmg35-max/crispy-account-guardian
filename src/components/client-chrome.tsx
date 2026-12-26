@@ -20,7 +20,7 @@ export function ClientHeader({ right }: { right?: ReactNode }) {
 export function ClientFooter() {
   return (
     <p className="mt-8 text-center text-xs leading-5 text-muted-foreground">
-      Crispy é 100% externo e somente leitura. Nenhum cheat é indetectável.
+      Crispy: Deadstar no CS2, R6 externo e somente leitura, BloodStrike e Valorant injetados. Nenhum cheat é indetectável.
     </p>
   );
 }

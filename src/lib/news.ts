@@ -11,6 +11,22 @@ export type NewsEntry = {
 
 export const NEWS_ENTRIES: NewsEntry[] = [
   {
+    id: "2026-12-26-cs2-deadstar",
+    date: "2026-12-26",
+    tag: "Atualização",
+    title: "CS2 agora é Deadstar",
+    summary:
+      "O Counter-Strike 2 no Crispy passou a usar o Deadstar: ESP completo e aimbot injetados no cs2.exe pelo loader próprio, com injetor e DLL baixados pelo site, SHA-256 conferido e servidor local configurado automaticamente pelo CrispyLauncher 1.2.",
+    items: [
+      "Novo cheat de CS2: Deadstar com ESP (caixas, nomes, vida, distância e arma) e aimbot.",
+      "CrispyLauncher 1.2 baixa o loader, o injetor (cs2.exe) e a DLL (ds-cs-internal-dll.dll) pelo site e confere o SHA-256 de cada arquivo.",
+      "O launcher configura hosts (deadstar.club → 127.0.0.1), instala o certificado local e sobe o servidor HTTPS do Deadstar ao clicar em Injetar.",
+      "Fluxo: CS2 aberto pela Steam → Injetar no CrispyLauncher → qualquer key no loader → JOGAR → LAUNCH no injetor → ESP no jogo.",
+      "Tutorial completo em PDF e imagens na página do jogo e na aba Ajuda da área do cliente.",
+      "Deadstar versão 2.0 publicado no painel admin; atualizações chegam sozinhas no próximo Injetar.",
+    ],
+  },
+  {
     id: "2026-12-23-valorant-disponivel",
     date: "2026-12-23",
     tag: "Atualização",

@@ -5,6 +5,8 @@ export type CheatReleaseEntry = {
   cheatUrl?: string;
   cheatSha256?: string;
   cheatVersion?: string;
+  injectorUrl?: string;
+  injectorSha256?: string;
   packageUrl?: string;
   packageSha256?: string;
   packageVersion?: string;
@@ -65,15 +67,31 @@ export type CheatReleaseForm = {
 export const CHEAT_RELEASE_FORMS: Record<CheatReleaseGame, CheatReleaseForm> = {
   cs2: {
     game: "cs2",
-    label: "CS2 (Crispy.exe)",
+    label: "CS2 (Deadstar)",
     versionField: "cheatVersion",
     artifacts: [
       {
         id: "cheat",
-        label: "Crispy.exe",
-        fileLabel: "Executável do CS2 (.exe)",
+        label: "Deadstar Loader (.exe)",
+        fileLabel: "Loader do Deadstar (.exe)",
         urlField: "cheatUrl",
         shaField: "cheatSha256",
+        required: true,
+      },
+      {
+        id: "injector",
+        label: "Injetor CS2 (cs2.exe)",
+        fileLabel: "Injetor do CS2 (cs2.exe)",
+        urlField: "injectorUrl",
+        shaField: "injectorSha256",
+        required: true,
+      },
+      {
+        id: "dll",
+        label: "DLL do cheat (ds-cs-internal-dll.dll)",
+        fileLabel: "DLL do cheat (ds-cs-internal-dll.dll)",
+        urlField: "dllUrl",
+        shaField: "dllSha256",
         required: true,
       },
     ],
@@ -323,6 +341,8 @@ export function sanitizeReleaseEntry(raw: unknown): CheatReleaseEntry | null {
     "cheatUrl",
     "cheatSha256",
     "cheatVersion",
+    "injectorUrl",
+    "injectorSha256",
     "packageUrl",
     "packageSha256",
     "packageVersion",

@@ -24,10 +24,10 @@ export const LAUNCHER_PROTOCOL = "crispy";
 export const LAUNCHER_DOWNLOAD = {
   fileName: "CrispyLauncher.exe",
   href: "/api/public/launcher-download",
-  version: "1.1",
-  sizeLabel: "22,2 MB",
-  sha256: "3b4468f673ae4323bba2cb00c990a3e2edb55e9f36b2090a60987bb2304e713a",
-  updatedAt: "2026-12-23",
+  version: "1.2",
+  sizeLabel: "28,1 MB",
+  sha256: "64f25bc3ae18f41b2c99ae6bf83c3aa79f0de453127b9f62bab5401dec6c880e",
+  updatedAt: "2026-12-26",
 };
 
 export type GameDefinition = {
@@ -55,19 +55,26 @@ const CS2_GAME: GameDefinition = {
   product: GAME_PRODUCTS.cs2,
   name: "Counter-Strike 2",
   shortName: "CS2",
-  kicker: "Aimbot + visual",
-  tagline: "Aimbot, visual e utilidades para Counter-Strike 2.",
-  description: "Aimbot, visual e utilidades para Counter-Strike 2.",
-  accent: "#4da3ff",
-  accentSoft: "rgba(77, 163, 255, 0.22)",
+  kicker: "Deadstar · ESP + Aimbot",
+  tagline: "Deadstar: ESP completo e aimbot injetados no Counter-Strike 2 pelo CrispyLauncher.",
+  description:
+    "O Deadstar é o novo cheat do CS2 no Crispy: o CrispyLauncher baixa o loader, o injetor e a DLL pelo site, confere o SHA-256 de cada arquivo, configura o hosts e o certificado local e sobe o servidor do Deadstar automaticamente. Depois é só abrir o jogo, clicar em JOGAR no loader e em LAUNCH no injetor.",
+  accent: "#8b5cf6",
+  accentSoft: "rgba(139, 92, 246, 0.22)",
   cover:
-    "linear-gradient(135deg, rgba(19, 52, 96, 0.92) 0%, rgba(9, 20, 40, 0.96) 52%, rgba(6, 12, 26, 0.99) 100%)",
+    "linear-gradient(135deg, rgba(44, 22, 92, 0.92) 0%, rgba(20, 12, 46, 0.96) 52%, rgba(7, 6, 20, 0.99) 100%)",
   art: "/games/hero-cs2.jpg",
   artPosition: "78% 32%",
   keyPrefix: "CRISPY",
   keyExample: "CRISPY-XXXX-XXXX-XXXX",
-  badge: "Clássico",
-  features: ["Aimbot e visual (ESP)", "100% externo, sem injeção", "Atualizações pelo painel"],
+  badge: "Deadstar",
+  features: [
+    "ESP com caixas, nomes, vida, distância e arma dos jogadores",
+    "Aimbot e visual do Deadstar injetados pela DLL no cs2.exe",
+    "Launcher baixa loader, injetor e DLL pelo site e confere o SHA-256",
+    "Hosts, certificado e servidor local do Deadstar configurados automaticamente",
+    "Atualizações do Deadstar publicadas pelo painel chegam no próximo Injetar",
+  ],
   lockedHint: "Key CRISPY necessária",
 };
 

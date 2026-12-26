@@ -8,7 +8,9 @@ export const Route = createFileRoute("/jogo/$gameId")({
     const game = findStoreGame(params.gameId);
     const title = game ? `${game.name} | Cheat Crispy` : "Jogo | Crispy";
     const description = game
-      ? `Cheat externo e somente leitura para ${game.name}. ${game.status === "available" ? "Veja as funções e os planos." : "Em breve no Crispy."}`
+      ? game.gameId === "cs2"
+        ? "Deadstar no Counter-Strike 2: ESP, aimbot, tutorial e planos. O CrispyLauncher baixa, confere o SHA-256 e configura tudo para você."
+        : `Cheat para ${game.name} no Crispy. ${game.status === "available" ? "Veja as funções, o tutorial e os planos." : "Em breve no Crispy."}`
       : "Jogos com cheat no Crispy.";
 
     return {

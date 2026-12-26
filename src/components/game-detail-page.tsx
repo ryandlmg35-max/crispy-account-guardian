@@ -24,15 +24,37 @@ const CS2_STEPS: Step[] = [
   },
   {
     title: "Ative a key na sua conta",
-    text: "Crie a conta com a key ou entre e resgate na área do cliente. O Counter-Strike 2 fica liberado no launcher.",
+    text: "Crie a conta com a key ou entre e resgate na área do cliente. O Counter-Strike 2 (Deadstar) fica liberado no launcher.",
   },
   {
-    title: "Abra o CrispyLauncher.exe",
-    text: "Entre com a sua conta e deixe o CS2 aberto no menu principal.",
+    title: "Abra o CS2 e depois o CrispyLauncher.exe",
+    text: "Entre com a sua conta, selecione Counter-Strike 2 e clique em Injetar. O launcher baixa o Deadstar pelo site, confere o SHA-256 do loader, do injetor e da DLL e aceita o UAC para configurar o hosts (deadstar.club) e instalar o certificado local.",
   },
   {
-    title: "Clique em Injetar",
-    text: "O launcher valida a sessão e conecta o Crispy ao jogo. O menu fica disponível durante a partida.",
+    title: "Faça login no loader e clique em JOGAR",
+    text: "O loader do Deadstar abre com o servidor local do launcher já rodando. Digite qualquer key e clique em JOGAR; espere a janela do injetor (SECURE ACCESS) abrir.",
+  },
+  {
+    title: "Clique em LAUNCH no injetor e volte ao jogo",
+    text: "O injetor baixa a DLL pelo servidor local e injeta no cs2.exe. O ESP do Deadstar aparece durante a partida; o tutorial completo está no PDF em imagens logo abaixo.",
+  },
+];
+
+const DEADSTAR_GUIDE_IMAGES: Array<{ src: string; alt: string; caption: string }> = [
+  {
+    src: "/games/deadstar-loader-login.jpg",
+    alt: "Tela de login do loader do Deadstar",
+    caption: "No loader, digite qualquer key e clique em JOGAR.",
+  },
+  {
+    src: "/games/deadstar-injetor.jpg",
+    alt: "Janela SECURE ACCESS do injetor do Deadstar",
+    caption: "Na janela do injetor, clique em LAUNCH para injetar a DLL no CS2.",
+  },
+  {
+    src: "/games/deadstar-ingame.jpg",
+    alt: "ESP do Deadstar dentro do Counter-Strike 2",
+    caption: "Dentro da partida, o ESP mostra caixas, nomes, vida, distância e arma.",
   },
 ];
 
@@ -370,6 +392,55 @@ function StepsSection({ steps, title }: { steps: Step[]; title: string }) {
   );
 }
 
+function DeadstarGuide() {
+  return (
+    <section className="pb-4">
+      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+        <div className="st-panel p-6 sm:p-8">
+          <p className="st-eyebrow">Guia do Deadstar CS2</p>
+          <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
+            Do loader ao ESP no jogo
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+            O CrispyLauncher precisa estar no ar durante o login no loader: é ele que mantém o
+            servidor HTTPS local do Deadstar (deadstar.club → 127.0.0.1) respondendo ao loader e ao
+            injetor. Na primeira vez, aceite o pedido de administrador (UAC) para gravar o hosts e
+            instalar o certificado local. Ao terminar, use o guia para restaurar o sistema.
+          </p>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            {DEADSTAR_GUIDE_IMAGES.map((image) => (
+              <figure key={image.src} className="overflow-hidden rounded-xl border border-border/70 bg-background/60">
+                <img
+                  src={image.src}
+                  alt={image.alt}
+                  className="aspect-video w-full object-cover"
+                  loading="lazy"
+                />
+                <figcaption className="p-3 text-xs leading-5 text-muted-foreground">
+                  {image.caption}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Button asChild variant="outline" className="h-11 font-semibold">
+              <a href="/games/tutorial-deadstar-cs2.pdf" target="_blank" rel="noreferrer">
+                Abrir tutorial em PDF <ArrowRight />
+              </a>
+            </Button>
+            <span className="text-xs leading-5 text-muted-foreground">
+              Dicas: desative o antivírus antes de extrair/abrir o loader; use o botão LAUNCH do
+              injetor somente com o CS2 já aberto.
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function UnavailableGame({ game }: { game: StoreGame | null }) {
   return (
     <div className="st-page">
@@ -477,6 +548,7 @@ export function GameDetailPage({ gameId }: { gameId: string }) {
           />
         ) : null}
         <StepsSection steps={steps} title="Da key ao primeiro round" />
+        {isCs2 ? <DeadstarGuide /> : null}
       </main>
 
       <StoreFooter />

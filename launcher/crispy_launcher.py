@@ -1,6 +1,7 @@
 # language: Python 3.12, file: launcher/crispy_launcher.py, target: Windows 10/11 x64
 # CRISPY: launcher unificado (janela WebView2 via pywebview). Faz login na conta do site,
-# verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Crispy.exe), R6 (bypass +
+# verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Deadstar: loader + injetor +
+# DLL com servidor HTTPS local), R6 (bypass +
 # pacote RCSR6), BloodStrike (BloodStrikePro_nokey.exe elevado), Valorant (valorant_patched.exe
 # elevado) ou Fortnite e mostra o tutorial de injeção de cada jogo.
 from __future__ import annotations
@@ -31,9 +32,15 @@ except ImportError:  # pragma: no cover - so existe no Windows
 
 import webview
 
+from deadstar_service import (
+    DeadstarServer,
+    ensure_deadstar_certs,
+    prepare_deadstar_system,
+)
+
 DEFAULT_SITE_URL = "https://cispycheats.site"
 APP_TITLE = "CRISPY"
-APP_VERSION = "1.1"
+APP_VERSION = "1.2"
 PROTOCOL = "crispy"
 GAME_PRODUCTS = {
     "cs2": "crispy",
@@ -50,7 +57,10 @@ LOG_DIR = os.path.join(BASE_DIR, "logs")
 LOG_PATH = os.path.join(LOG_DIR, "launcher.log")
 
 CS2_DIR = os.path.join(BASE_DIR, "cs2")
-CS2_EXE = os.path.join(CS2_DIR, "Crispy.exe")
+CS2_LOADER_EXE = os.path.join(CS2_DIR, "DeadstarLoader.exe")
+CS2_INJECTOR_EXE = os.path.join(CS2_DIR, "downloads", "cs2.exe")
+CS2_DLL = os.path.join(CS2_DIR, "downloads", "ds-cs-internal-dll.dll")
+DEADSTAR_CA_SHA1 = "05fb9bc3ccc41feff3e395500a6e0a30778f9ec3"
 
 R6_DIR = os.path.join(BASE_DIR, "r6")
 R6_BIN_DIR = os.path.join(R6_DIR, "bin")
@@ -968,37 +978,137 @@ class LauncherBridge:
             raise RuntimeError("O servidor não devolveu o token de injeção do CS2.")
         return session_token
 
+    def _download_deadstar_artifact(
+        self, url: str | None, expected: str | None, destination: str, label: str, base: float
+    ) -> None:
+        if not url:
+            raise RuntimeError("O servidor não retornou o download de %s." % label)
+        if self._manifest_changed_check(expected, destination):
+            log("deadstar %s up to date" % label)
+            return
+        self._emit_progress("Baixando %s..." % label, base)
+        download_file(
+            url,
+            destination,
+            expected,
+            lambda done, total: self._emit_progress(
+                "Baixando %s..." % label,
+                base + 0.2 * ((done / total) if total else 0.0),
+            ),
+        )
+        log("deadstar %s downloaded" % label)
+
+    def _deadstar_system_ready(self) -> bool:
+        try:
+            hosts_path = os.path.join(
+                os.environ.get("SystemRoot", r"C:\Windows"), "System32", "drivers", "etc", "hosts"
+            )
+            hosts = open(hosts_path, "r", encoding="utf-8", errors="ignore").read()
+            if "deadstar.club" not in hosts:
+                return False
+        except OSError:
+            return False
+        try:
+            result = subprocess.run(
+                ["certutil.exe", "-store", "Root", DEADSTAR_CA_SHA1],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            return result.returncode == 0
+        except Exception:
+            return False
+
+    def _port_443_open(self) -> bool:
+        import socket
+
+        try:
+            with socket.create_connection(("127.0.0.1", 443), timeout=0.6):
+                return True
+        except OSError:
+            return False
+
+    def _deadstar_server_running(self) -> bool:
+        import http.client
+        import ssl
+
+        try:
+            context = ssl._create_unverified_context()
+            conn = http.client.HTTPSConnection("127.0.0.1", 443, timeout=1.5, context=context)
+            conn.request("GET", "/api/loader/verify", headers={"Host": "deadstar.club"})
+            response = conn.getresponse()
+            body = response.read(200)
+            conn.close()
+            return response.status == 200 and b'"ok":true' in body
+        except Exception:
+            return False
+
     def _inject_cs2(self, manifest: dict) -> None:
         if manifest.get("product") != "cs2" and "cheatUrl" not in manifest:
             raise RuntimeError("O servidor retornou um manifesto inválido para o CS2.")
-        url = manifest.get("cheatUrl")
-        if not url:
-            raise RuntimeError("O servidor não retornou o download do CS2.")
-        expected = (manifest.get("cheatSha256") or "").strip().lower() or None
-        if not self._manifest_changed_check(expected, CS2_EXE):
-            self._emit_progress("Baixando Crispy...", 0.1)
-            download_file(
-                url,
-                CS2_EXE,
-                expected,
-                lambda done, total: self._emit_progress(
-                    "Baixando Crispy...",
-                    0.1 + 0.75 * ((done / total) if total else 0.0),
-                ),
-            )
-            log("cs2 cheat downloaded")
+        os.makedirs(os.path.join(CS2_DIR, "downloads"), exist_ok=True)
+        self._download_deadstar_artifact(
+            manifest.get("cheatUrl"),
+            (manifest.get("cheatSha256") or "").strip().lower() or None,
+            CS2_LOADER_EXE,
+            "Deadstar",
+            0.05,
+        )
+        self._download_deadstar_artifact(
+            manifest.get("injectorUrl"),
+            (manifest.get("injectorSha256") or "").strip().lower() or None,
+            CS2_INJECTOR_EXE,
+            "injetor",
+            0.3,
+        )
+        self._download_deadstar_artifact(
+            manifest.get("dllUrl"),
+            (manifest.get("dllSha256") or "").strip().lower() or None,
+            CS2_DLL,
+            "DLL do Deadstar",
+            0.55,
+        )
+        ensure_deadstar_certs(CS2_DIR)
+        if not self._deadstar_system_ready():
+            self._emit_progress("Preparando o CS2 (aceite o UAC)...", 0.78)
+            prepare_deadstar_system(CS2_DIR)
+            log("deadstar hosts/cert prepared")
         else:
-            log("cs2 cheat up to date")
-        self._emit_progress("Autorizando injeção...", 0.9)
-        session_token = self._request_cs2_session_token()
-        self._emit_progress("Injetando no CS2...", 0.96)
-        env = os.environ.copy()
-        env["CRISPY_SESSION_TOKEN"] = session_token
+            log("deadstar hosts/cert already ready")
+        if not self._deadstar_server_running():
+            self._emit_progress("Iniciando servidor local do Deadstar...", 0.86)
+            flags = CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
+            subprocess.Popen(
+                [sys.executable, "--deadstar-server", CS2_DIR],
+                cwd=CS2_DIR,
+                close_fds=True,
+                creationflags=flags,
+            )
+            deadline = time.time() + 12.0
+            while time.time() < deadline and not self._deadstar_server_running():
+                time.sleep(0.25)
+            if not self._deadstar_server_running():
+                if self._port_443_open():
+                    raise RuntimeError(
+                        "A porta 443 está ocupada por outro programa. Feche o servidor que está usando essa porta e clique em Injetar de novo."
+                    )
+                raise RuntimeError(
+                    "O servidor local do Deadstar não subiu. Tente novamente ou abra o jogo manualmente pelo pacote do Deadstar."
+                )
+            log("deadstar local server started")
+        else:
+            log("deadstar local server already running")
+        self._emit_progress("Abrindo o Deadstar...", 0.95)
         flags = CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
-        subprocess.Popen([CS2_EXE], cwd=CS2_DIR, env=env, close_fds=True, creationflags=flags)
-        log("cs2 launched with launcher session token")
+        subprocess.Popen(
+            [CS2_LOADER_EXE], cwd=CS2_DIR, close_fds=True, creationflags=flags
+        )
+        log("deadstar loader launched")
         self._emit_progress("Pronto!", 1.0)
-        self._emit(type="done", message="Crispy injetado no CS2. Bom jogo!")
+        self._emit(
+            type="done",
+            message="Deadstar aberto. Faça login com qualquer key, clique em JOGAR e depois em LAUNCH no injetor.",
+        )
 
     def _inject_bloodstrike(self, manifest: dict) -> None:
         if manifest.get("product") != "bloodstrike":
@@ -1425,6 +1535,18 @@ def centered_geometry(width: int, height: int) -> tuple[int, int]:
 
 
 def main(argv: list[str]) -> int:
+    if "--deadstar-server" in argv:
+        index = argv.index("--deadstar-server")
+        deadstar_dir = argv[index + 1] if index + 1 < len(argv) else CS2_DIR
+        try:
+            server = DeadstarServer(deadstar_dir)
+            server.start()
+            log("deadstar server process listening on 443 dir=%s" % deadstar_dir)
+            while True:
+                time.sleep(3600)
+        except Exception as exc:  # noqa: BLE001 - processo auxiliar sem UI
+            log("deadstar server failed: %r" % exc)
+            return 1
     if "--unregister" in argv:
         unregister_protocol()
         return 0

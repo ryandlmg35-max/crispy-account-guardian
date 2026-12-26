@@ -26,25 +26,37 @@ describe("cheat releases model", () => {
     expect(safeReleaseFileName("")).toBe("arquivo.bin");
   });
 
-  it("builds a release entry for CS2 with the bucket path inside updates/", () => {
-    const path = releaseObjectPath("cs2", "1.3", SHA_A, "Crispy.exe");
-    expect(path).toBe(`updates/cs2/1.3/${SHA_A.slice(0, 10)}-Crispy.exe`);
+  it("builds a release entry for CS2 Deadstar with loader, injector and DLL inside updates/", () => {
+    const path = releaseObjectPath("cs2", "2.0", SHA_A, "DeadstarLoader.exe");
+    const injectorPath = releaseObjectPath("cs2", "2.0", SHA_B, "cs2.exe");
+    const dllPath = releaseObjectPath("cs2", "2.0", SHA_A, "ds-cs-internal-dll.dll");
+    expect(path).toBe(`updates/cs2/2.0/${SHA_A.slice(0, 10)}-DeadstarLoader.exe`);
+    expect(injectorPath).toBe(`updates/cs2/2.0/${SHA_B.slice(0, 10)}-cs2.exe`);
+    expect(dllPath).toBe(`updates/cs2/2.0/${SHA_A.slice(0, 10)}-ds-cs-internal-dll.dll`);
     expect(releaseDownloadUrl(path)).toBe(`/downloads/${path}`);
 
     const result = buildReleaseEntry(
       "cs2",
-      "1.3",
-      [{ artifact: "cheat", path, sha256: SHA_A }],
+      "2.0",
+      [
+        { artifact: "cheat", path, sha256: SHA_A },
+        { artifact: "injector", path: injectorPath, sha256: SHA_B },
+        { artifact: "dll", path: dllPath, sha256: SHA_A },
+      ],
       null,
-      "2026-12-23T16:00:00.000Z",
+      "2026-12-26T12:00:00.000Z",
     );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.entry).toEqual({
-      publishedAt: "2026-12-23T16:00:00.000Z",
-      cheatVersion: "1.3",
+      publishedAt: "2026-12-26T12:00:00.000Z",
+      cheatVersion: "2.0",
       cheatUrl: `/downloads/${path}`,
       cheatSha256: SHA_A,
+      injectorUrl: `/downloads/${injectorPath}`,
+      injectorSha256: SHA_B,
+      dllUrl: `/downloads/${dllPath}`,
+      dllSha256: SHA_A,
     });
   });
 

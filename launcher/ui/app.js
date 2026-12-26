@@ -8,9 +8,11 @@
       position: "78% 32%",
       wordmark: `<span class="wm wm-cs2">CS<i>2</i></span>`,
       tutorial: [
-        "Abra o Counter-Strike 2 e deixe o jogo aberto no menu principal.",
-        "Clique em Injetar — o CRISPY valida sua key, autoriza a sessão e abre o Crispy já conectado ao jogo.",
-        "Volte para o jogo: o menu do Crispy fica disponível durante a partida.",
+        "Abra o Counter-Strike 2 pela Steam e deixe o jogo aberto no menu principal.",
+        "Clique em Injetar — o CRISPY baixa o Deadstar, aceita o UAC para configurar o hosts/certificado local e sobe o servidor do Deadstar.",
+        "No loader do Deadstar, digite qualquer key, clique em JOGAR e aguarde o injetor abrir.",
+        "Na janela do injetor (SECURE ACCESS), clique em LAUNCH. A DLL é injetada no CS2.",
+        "Volte para o jogo: o ESP do Deadstar aparece durante a partida.",
       ],
     },
     {
