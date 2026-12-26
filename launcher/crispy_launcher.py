@@ -36,6 +36,7 @@ from deadstar_service import (
     DeadstarServer,
     ensure_deadstar_certs,
     prepare_deadstar_system,
+    restore_deadstar_system,
 )
 
 DEFAULT_SITE_URL = "https://cispycheats.site"
@@ -1486,6 +1487,18 @@ class LauncherBridge:
             "message": result.get("message")
             or "Abra o site, entre na sua conta e baixe o launcher atualizado.",
         }
+
+    def restore_deadstar(self) -> dict:
+        try:
+            restore_deadstar_system(CS2_DIR)
+            log("deadstar hosts/cert restored")
+            return {
+                "ok": True,
+                "message": "Hosts e certificado do Deadstar removidos. Servidor local encerrado.",
+            }
+        except Exception as exc:  # noqa: BLE001 - reportado para a UI
+            log("restore deadstar failed: %r" % exc)
+            return {"ok": False, "message": str(exc)}
 
     def window_minimize(self) -> dict:
         try:

@@ -311,3 +311,57 @@ def prepare_deadstar_system(deadstar_dir: str) -> None:
             "Não foi possível preparar o hosts/certificado do Deadstar (código %s)."
             % result.returncode
         )
+
+
+DEADSTAR_RESTORE_PS1 = r"""$ErrorActionPreference = "Stop"
+$hosts = Join-Path $env:SystemRoot "System32\drivers\etc\hosts"
+if (Test-Path -LiteralPath $hosts) {
+  $lines = @(Get-Content -LiteralPath $hosts -ErrorAction SilentlyContinue)
+  $kept = @($lines | Where-Object { $_ -notmatch '(?i)\bdeadstar\.club\b' })
+  if ($kept.Count -ne $lines.Count) {
+    $text = ($kept -join "`r`n")
+    if ($text.Length -gt 0) { $text += "`r`n" }
+    [System.IO.File]::WriteAllText($hosts, $text, [System.Text.Encoding]::ASCII)
+  }
+}
+try { & certutil.exe -delstore Root 05fb9bc3ccc41feff3e395500a6e0a30778f9ec3 2>$null | Out-Null } catch {}
+try {
+  Get-CimInstance Win32_Process -Filter "Name='CrispyLauncher.exe'" |
+    Where-Object { $_.CommandLine -like '*--deadstar-server*' } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+} catch {}
+exit 0
+"""
+
+
+def restore_deadstar_system(deadstar_dir: str) -> None:
+    """Remove hosts (deadstar.club), o certificado local e o servidor do Deadstar (UAC)."""
+    os.makedirs(deadstar_dir, exist_ok=True)
+    script_path = os.path.join(deadstar_dir, "restore_deadstar.ps1")
+    with open(script_path, "w", encoding="ascii", newline="\r\n") as handle:
+        handle.write(DEADSTAR_RESTORE_PS1)
+    quoted = "'" + script_path.replace("'", "''") + "'"
+    command = (
+        "try { $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru "
+        "-WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',"
+        + quoted
+        + "); exit $p.ExitCode } catch { exit 10 }"
+    )
+    try:
+        result = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-Command", command],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError("Tempo esgotado restaurando o sistema.") from exc
+    if result.returncode == 10:
+        raise RuntimeError(
+            "Aceite o pedido de administrador (UAC) para restaurar o hosts/certificado do Deadstar."
+        )
+    if result.returncode != 0:
+        raise RuntimeError(
+            "Não foi possível restaurar o hosts/certificado do Deadstar (código %s)."
+            % result.returncode
+        )

@@ -405,7 +405,8 @@ function DeadstarGuide() {
             O CrispyLauncher precisa estar no ar durante o login no loader: é ele que mantém o
             servidor HTTPS local do Deadstar (deadstar.club → 127.0.0.1) respondendo ao loader e ao
             injetor. Na primeira vez, aceite o pedido de administrador (UAC) para gravar o hosts e
-            instalar o certificado local. Ao terminar, use o guia para restaurar o sistema.
+            instalar o certificado local. Ao terminar, abra Configurações → Restaurar sistema (Deadstar)
+            no CrispyLauncher para remover o hosts, o certificado local e o servidor do Deadstar.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-3">

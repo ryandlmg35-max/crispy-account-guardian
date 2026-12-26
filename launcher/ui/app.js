@@ -655,6 +655,25 @@
     callApi("open_site", "/").catch(() => {});
   });
 
+  const restoreDeadstarBtn = $("set-restore-deadstar");
+  if (restoreDeadstarBtn) {
+    restoreDeadstarBtn.addEventListener("click", async () => {
+      const previous = restoreDeadstarBtn.textContent;
+      restoreDeadstarBtn.disabled = true;
+      restoreDeadstarBtn.textContent = "Restaurando...";
+      try {
+        const result = await callApi("restore_deadstar");
+        const ok = Boolean(result && result.ok);
+        showToast((result && result.message) || (ok ? "Sistema restaurado." : "Não foi possível restaurar."), { error: !ok });
+      } catch {
+        showToast("Não foi possível restaurar o sistema.", { error: true });
+      } finally {
+        restoreDeadstarBtn.disabled = false;
+        restoreDeadstarBtn.textContent = previous;
+      }
+    });
+  }
+
   // ---------- window controls ----------
 
   document.querySelectorAll("[data-win]").forEach((button) => {
