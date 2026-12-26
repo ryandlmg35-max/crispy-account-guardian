@@ -26,7 +26,7 @@ export const LAUNCHER_DOWNLOAD = {
   href: "/api/public/launcher-download",
   version: "1.2",
   sizeLabel: "28,1 MB",
-  sha256: "64f25bc3ae18f41b2c99ae6bf83c3aa79f0de453127b9f62bab5401dec6c880e",
+  sha256: "05f99e6681077f2aeb313474be0780bdf744d0587582496d3ecc404a916c17a1",
   updatedAt: "2026-12-26",
 };
 
