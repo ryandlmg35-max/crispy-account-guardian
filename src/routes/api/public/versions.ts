@@ -50,6 +50,10 @@ export const Route = createFileRoute("/api/public/versions")({
               cs2: {
                 version: cs2.cheatVersion,
                 sha256: cs2.cheatSha256,
+                deadstarVersion: cs2.deadstarVersion,
+                deadstarSha256: cs2.deadstarLoaderSha256,
+                deadstarInjectorSha256: cs2.deadstarInjectorSha256,
+                deadstarDllSha256: cs2.deadstarDllSha256,
               },
               r6: {
                 version: r6.packageVersion,

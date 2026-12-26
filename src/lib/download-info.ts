@@ -1,9 +1,9 @@
 export const CHEAT_DOWNLOAD = {
-  fileName: "DeadstarLoader.exe",
-  href: "/downloads/updates/cs2/2.0/480dee8681-DeadstarLoader.exe",
-  version: "2.0",
-  sizeLabel: "5,3 MB",
-  sizeBytes: 5586448,
-  sha256: "480dee8681abddde8327c599f64a682d9ceaaa40242a7545593cceb918c5df6e",
-  updatedAt: "2026-12-26",
+  fileName: "Crispy.exe",
+  href: "/downloads/Crispy.exe",
+  version: "1.0",
+  sizeLabel: "13,0 MB",
+  sizeBytes: 13708800,
+  sha256: "1252cd2d4cbe001321d745f6fa3afe56390de76d931bbf2015eaa628e6f38e54",
+  updatedAt: "2026-12-20",
 };

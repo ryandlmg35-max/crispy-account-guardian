@@ -26,9 +26,10 @@ describe("launcher version gate", () => {
   });
 
   it("blocks old launchers and accepts the published version", () => {
-    expect(LAUNCHER_DOWNLOAD.version).toBe("1.2");
-    expect(minLauncherVersion()).toBe("1.2");
-    expect(isLauncherVersionSupported("1.2")).toBe(true);
+    expect(LAUNCHER_DOWNLOAD.version).toBe("1.3");
+    expect(minLauncherVersion()).toBe("1.3");
+    expect(isLauncherVersionSupported("1.3")).toBe(true);
+    expect(isLauncherVersionSupported("1.2")).toBe(false);
     expect(isLauncherVersionSupported("1.1")).toBe(false);
     expect(isLauncherVersionSupported("1.1.9")).toBe(false);
     expect(isLauncherVersionSupported("1.0")).toBe(false);
@@ -55,8 +56,8 @@ describe("launcher version gate", () => {
       status: 426,
       message: LAUNCHER_UPDATE_MESSAGE,
       launcherVersion: "1.0",
-      minVersion: "1.2",
-      currentVersion: "1.2",
+      minVersion: "1.3",
+      currentVersion: "1.3",
       downloadUrl: "/api/public/launcher-download",
       siteUrl: "/",
     });

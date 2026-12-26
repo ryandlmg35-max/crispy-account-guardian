@@ -1,4 +1,10 @@
-export type CheatReleaseGame = "cs2" | "r6" | "bloodstrike" | "valorant" | "fortnite";
+export type CheatReleaseGame =
+  | "cs2"
+  | "cs2_deadstar"
+  | "r6"
+  | "bloodstrike"
+  | "valorant"
+  | "fortnite";
 
 export type CheatReleaseEntry = {
   publishedAt: string;
@@ -67,7 +73,22 @@ export type CheatReleaseForm = {
 export const CHEAT_RELEASE_FORMS: Record<CheatReleaseGame, CheatReleaseForm> = {
   cs2: {
     game: "cs2",
-    label: "CS2 (Deadstar)",
+    label: "CS2 (Crispy.exe externo)",
+    versionField: "cheatVersion",
+    artifacts: [
+      {
+        id: "cheat",
+        label: "Crispy.exe",
+        fileLabel: "Executável do CS2 (.exe)",
+        urlField: "cheatUrl",
+        shaField: "cheatSha256",
+        required: true,
+      },
+    ],
+  },
+  cs2_deadstar: {
+    game: "cs2_deadstar",
+    label: "CS2 (Deadstar — segunda opção)",
     versionField: "cheatVersion",
     artifacts: [
       {
@@ -216,6 +237,7 @@ export const CHEAT_RELEASE_FORMS: Record<CheatReleaseGame, CheatReleaseForm> = {
 
 export const CHEAT_RELEASE_GAMES: CheatReleaseGame[] = [
   "cs2",
+  "cs2_deadstar",
   "r6",
   "bloodstrike",
   "valorant",
@@ -246,6 +268,11 @@ export function safeReleaseFileName(raw: string): string {
   return cleaned || "arquivo.bin";
 }
 
+/** Pasta no bucket para os builds do cheat (Deadstar divide updates/cs2 com o Crispy). */
+export function releaseStorageGame(game: CheatReleaseGame): string {
+  return game === "cs2_deadstar" ? "cs2" : game;
+}
+
 /** Caminho no bucket privado (sem `/downloads/`) onde o build novo é guardado. */
 export function releaseObjectPath(
   game: CheatReleaseGame,
@@ -254,7 +281,7 @@ export function releaseObjectPath(
   fileName: string,
 ): string {
   const sha = sha256.trim().toLowerCase();
-  return `updates/${game}/${version}/${sha.slice(0, 10)}-${safeReleaseFileName(fileName)}`;
+  return `updates/${releaseStorageGame(game)}/${version}/${sha.slice(0, 10)}-${safeReleaseFileName(fileName)}`;
 }
 
 /** URL pública do arquivo no mesmo formato assinado pelo gate de downloads. */
@@ -303,7 +330,7 @@ export function buildReleaseEntry(
       return { ok: false, message: `SHA-256 inválido para ${artifact.label}.` };
     }
     const path = upload.path.replace(/^\/+/, "");
-    const prefix = `updates/${game}/${version}/`;
+    const prefix = `updates/${releaseStorageGame(game)}/${version}/`;
     if (
       !path.startsWith(prefix) ||
       path.includes("..") ||

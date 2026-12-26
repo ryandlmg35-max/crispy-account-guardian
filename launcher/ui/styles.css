@@ -1366,6 +1366,66 @@ button {
   color: #9fb4d8;
 }
 
+.cheat-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.cheat-options[hidden] {
+  display: none;
+}
+
+.cheat-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 168, 255, 0.22);
+  background: rgba(13, 21, 38, 0.72);
+  color: #b9c9e4;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.cheat-option b {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.01em;
+}
+
+.cheat-option span {
+  font-size: 11px;
+  color: #92a7ca;
+}
+
+.cheat-option:hover:not(:disabled) {
+  border-color: rgba(124, 168, 255, 0.55);
+  background: rgba(18, 30, 54, 0.85);
+}
+
+.cheat-option.is-active {
+  border-color: #1f8dff;
+  background: rgba(8, 123, 255, 0.16);
+  box-shadow:
+    0 0 0 1px rgba(8, 123, 255, 0.45),
+    0 0 22px rgba(8, 123, 255, 0.28);
+}
+
+.cheat-option:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
 .inject-row {
   display: flex;
   flex-direction: column;

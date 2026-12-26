@@ -111,23 +111,28 @@ describe("Game separation (CS2 vs R6)", () => {
     const cs2 = buildPanelManifest("crispy", "https://exemplo.test/api/public/panel/manifest");
     expect(cs2.product).toBe("cs2");
     if (cs2.product === "cs2") {
-      expect(cs2.cheatUrl).toBe(
+      expect(cs2.cheatUrl).toBe("https://exemplo.test/downloads/Crispy.exe");
+      expect(cs2.cheatSha256).toBe(
+        "1252cd2d4cbe001321d745f6fa3afe56390de76d931bbf2015eaa628e6f38e54",
+      );
+      expect(cs2.cheatVersion).toBe("1.0");
+      expect(cs2.deadstarVersion).toBe("2.0");
+      expect(cs2.deadstarLoaderUrl).toBe(
         "https://exemplo.test/downloads/updates/cs2/2.0/480dee8681-DeadstarLoader.exe",
       );
-      expect(cs2.cheatSha256).toHaveLength(64);
-      expect(cs2.cheatSha256).toBe(
+      expect(cs2.deadstarLoaderSha256).toBe(
         "480dee8681abddde8327c599f64a682d9ceaaa40242a7545593cceb918c5df6e",
       );
-      expect(cs2.injectorUrl).toBe(
+      expect(cs2.deadstarInjectorUrl).toBe(
         "https://exemplo.test/downloads/updates/cs2/2.0/d2307c6011-cs2.exe",
       );
-      expect(cs2.injectorSha256).toBe(
+      expect(cs2.deadstarInjectorSha256).toBe(
         "d2307c60111c4f138ff43883c3e81a151127edc05c6bc81f2328b8277b5bcdfd",
       );
-      expect(cs2.dllUrl).toBe(
+      expect(cs2.deadstarDllUrl).toBe(
         "https://exemplo.test/downloads/updates/cs2/2.0/1e09beb224-ds-cs-internal-dll.dll",
       );
-      expect(cs2.dllSha256).toBe(
+      expect(cs2.deadstarDllSha256).toBe(
         "1e09beb2244ec3c0f75f19000c35a60af7c90e61600f06dadb0de4101693f435",
       );
     }

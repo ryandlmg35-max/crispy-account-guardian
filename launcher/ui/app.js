@@ -7,13 +7,28 @@
       art: "assets/hero-cs2.jpg",
       position: "78% 32%",
       wordmark: `<span class="wm wm-cs2">CS<i>2</i></span>`,
-      tutorial: [
-        "Abra o Counter-Strike 2 pela Steam e deixe o jogo aberto no menu principal.",
-        "Clique em Injetar — o CRISPY baixa o Deadstar, aceita o UAC para configurar o hosts/certificado local e sobe o servidor do Deadstar.",
-        "No loader do Deadstar, digite qualquer key, clique em JOGAR e aguarde o injetor abrir.",
-        "Na janela do injetor (SECURE ACCESS), clique em LAUNCH. A DLL é injetada no CS2.",
-        "Volte para o jogo: o ESP do Deadstar aparece durante a partida.",
-      ],
+      cheats: {
+        crispy: {
+          label: "Crispy",
+          hint: "Externo · somente leitura",
+          tutorial: [
+            "Abra o Counter-Strike 2 e deixe o jogo aberto no menu principal.",
+            "Clique em Injetar — o CRISPY valida sua key, autoriza a sessão e abre o Crispy já conectado ao jogo.",
+            "Volte para o jogo: o menu do Crispy fica disponível durante a partida.",
+          ],
+        },
+        deadstar: {
+          label: "Deadstar",
+          hint: "Injetado · loader + DLL",
+          tutorial: [
+            "Abra o Counter-Strike 2 pela Steam e deixe o jogo aberto no menu principal (ou no lobby).",
+            "Clique em Injetar — o CRISPY baixa o Deadstar (loader, injetor e DLL), confere os hashes, aceita o UAC para configurar o hosts/certificado local e sobe o servidor do Deadstar.",
+            "No loader do Deadstar, digite qualquer key, clique em JOGAR e aguarde o injetor abrir.",
+            "Na janela do injetor (SECURE ACCESS), clique em LAUNCH. A DLL é injetada no CS2.",
+            "Volte para o jogo: o ESP do Deadstar aparece durante a partida.",
+          ],
+        },
+      },
     },
     {
       id: "bloodstrike",
@@ -133,10 +148,15 @@
   const injectFeedback = $("inject-feedback");
   const injectBar = $("inject-bar-fill");
   const injectMessage = $("inject-message");
+  const cheatOptions = $("cheat-options");
+  const cheatButtons = cheatOptions
+    ? Array.from(cheatOptions.querySelectorAll(".cheat-option"))
+    : [];
 
   let account = null;
   let selectedGame = "cs2";
   let currentGame = null;
+  let cs2Cheat = "crispy";
   let activeView = "painel";
   let checkingGame = null;
   let injecting = false;
@@ -340,6 +360,24 @@
     showView("painel");
   }
 
+  function renderCheatChoice(game) {
+    const options = game && game.cheats ? game.cheats : null;
+    if (cheatOptions) cheatOptions.hidden = !options;
+    let steps = game ? game.tutorial || [] : [];
+    if (options) {
+      if (!options[cs2Cheat]) cs2Cheat = "crispy";
+      cheatButtons.forEach((button) => {
+        const active = button.dataset.cheat === cs2Cheat;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+        button.disabled = injecting;
+      });
+      const cheat = options[cs2Cheat] || options.crispy;
+      steps = cheat ? cheat.tutorial : [];
+    }
+    $("tutorial-steps").innerHTML = steps.map((step) => `<li>${step}</li>`).join("");
+  }
+
   function openGame(gameId) {
     const game = gameById(gameId);
     if (!game || !isUnlocked(gameId)) return;
@@ -353,9 +391,9 @@
     backdrop.src = game.art || (game.character ? game.character : "");
     backdrop.style.objectPosition = game.character ? "right center" : game.position || "center";
     backdrop.style.objectFit = game.character ? "contain" : "cover";
-    $("tutorial-steps").innerHTML = game.tutorial.map((step) => `<li>${step}</li>`).join("");
 
     injecting = false;
+    renderCheatChoice(game);
     injectBtn.disabled = false;
     injectLabel.textContent = "Injetar";
     injectFeedback.hidden = true;
@@ -472,6 +510,9 @@
   function finishInject({ error = null, message = "" } = {}) {
     injecting = false;
     injectBtn.disabled = false;
+    cheatButtons.forEach((button) => {
+      button.disabled = false;
+    });
     injectFeedback.hidden = false;
     injectFeedback.classList.toggle("is-error", Boolean(error));
     injectFeedback.classList.toggle("is-done", !error);
@@ -512,16 +553,34 @@
     },
   };
 
+  cheatButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      if (injecting || !currentGame) return;
+      const game = gameById(currentGame);
+      if (!game || !game.cheats) return;
+      const next = button.dataset.cheat;
+      if (!next || !game.cheats[next]) return;
+      cs2Cheat = next;
+      renderCheatChoice(game);
+    });
+  });
+
   injectBtn.addEventListener("click", async () => {
     if (injecting || !currentGame) return;
     injecting = true;
     injectBtn.disabled = true;
+    cheatButtons.forEach((button) => {
+      button.disabled = true;
+    });
     injectLabel.textContent = "Injetando...";
     injectFeedback.hidden = false;
     injectFeedback.classList.remove("is-error", "is-done");
     setInjectProgress(0.02, "Verificando licença no site...");
     try {
-      const result = await callApi("inject", currentGame);
+      const result =
+        currentGame === "cs2"
+          ? await callApi("inject", currentGame, cs2Cheat)
+          : await callApi("inject", currentGame);
       if (!result || !result.ok) {
         injecting = false;
         if (result && result.launcherOutdated) {

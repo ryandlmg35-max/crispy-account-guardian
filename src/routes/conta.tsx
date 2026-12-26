@@ -667,7 +667,7 @@ function AccountPage() {
                       <Snowflake className="mt-0.5 size-4 shrink-0 text-success" />
                       <div>
                         Licença congelada desde {formatDate(account.frozenSince, true)}. O prazo
-                        está pausado e o Deadstar não consegue entrar até você descongelar.
+                        está pausado e o Crispy.exe não consegue entrar até você descongelar.
                       </div>
                     </div>
                     <Button
@@ -776,7 +776,7 @@ function AccountPage() {
                 </div>
                 <p className="mt-4 text-sm leading-6 text-muted-foreground">
                   Enquanto a licença estiver congelada, o tempo restante não é descontado e o login
-                  no Deadstar fica bloqueado. Ao descongelar, todo o tempo que passou congelada é
+                  no Crispy.exe fica bloqueado. Ao descongelar, todo o tempo que passou congelada é
                   devolvido ao seu prazo. Você pode fazer isso até{" "}
                   <strong className="text-foreground">
                     {account.freezeLimit} vezes por licença
@@ -824,7 +824,7 @@ function AccountPage() {
                   <div className="mt-4 flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       Confirmar congelamento? Isso usa 1 dos seus {account.freezeLimit}{" "}
-                      congelamentos e bloqueia o login no Deadstar até você descongelar.
+                      congelamentos e bloqueia o login no Crispy.exe até você descongelar.
                     </div>
                     <div className="flex shrink-0 gap-2">
                       <Button
@@ -889,7 +889,7 @@ function AccountPage() {
                 <section className="cl-card p-5 sm:p-6">
                   <h2 className="text-lg font-bold">Alterar senha</h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    A mesma senha usada para entrar no site e no Deadstar
+                    A mesma senha usada para entrar no site e no Crispy.exe
                   </p>
                   <form onSubmit={submitPassword} className="mt-4 grid gap-4 sm:grid-cols-3">
                     <div className="space-y-2">
@@ -1322,7 +1322,7 @@ function DownloadsPanel({
               {
                 step: "03",
                 title: "Escolha o jogo e injete",
-                text: "Jogos liberados abrem o botão Injetar e o tutorial. No CS2 o launcher baixa o Deadstar (loader, injetor e DLL), configura hosts/certificado e sobe o servidor local; no R6 baixa o pacote e o bypass; no BloodStrike baixa e abre o BloodStrikePro como administrador, que injeta sozinho quando o jogo abre; no Valorant baixa o executável com a key preenchida e abre como administrador.",
+                text: "Jogos liberados abrem o botão Injetar e o tutorial. No CS2 você escolhe entre o Crispy externo (o launcher baixa o Crispy.exe e abre conectado ao jogo) e o Deadstar (o launcher baixa loader, injetor e DLL, configura hosts/certificado e sobe o servidor local); no R6 baixa o pacote e o bypass; no BloodStrike baixa e abre o BloodStrikePro como administrador, que injeta sozinho quando o jogo abre; no Valorant baixa o executável com a key preenchida e abre como administrador.",
               },
             ].map((item) => (
               <div key={item.step} className="cl-tile">

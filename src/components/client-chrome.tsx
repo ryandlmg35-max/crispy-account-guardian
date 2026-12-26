@@ -20,7 +20,7 @@ export function ClientHeader({ right }: { right?: ReactNode }) {
 export function ClientFooter() {
   return (
     <p className="mt-8 text-center text-xs leading-5 text-muted-foreground">
-      Crispy: Deadstar no CS2, R6 externo e somente leitura, BloodStrike e Valorant injetados. Nenhum cheat é indetectável.
+      Crispy e R6 são externos e somente leitura; no CS2 você também pode escolher o Deadstar (injetado); BloodStrike e Valorant são injetados. Nenhum cheat é indetectável.
     </p>
   );
 }

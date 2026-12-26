@@ -24,11 +24,30 @@ const CS2_STEPS: Step[] = [
   },
   {
     title: "Ative a key na sua conta",
-    text: "Crie a conta com a key ou entre e resgate na área do cliente. O Counter-Strike 2 (Deadstar) fica liberado no launcher.",
+    text: "Crie a conta com a key ou entre e resgate na área do cliente. O Counter-Strike 2 fica liberado no launcher.",
+  },
+  {
+    title: "Abra o CrispyLauncher.exe",
+    text: "Entre com a sua conta, selecione Counter-Strike 2, escolha a opção Crispy (externa) e deixe o CS2 aberto no menu principal.",
+  },
+  {
+    title: "Clique em Injetar",
+    text: "O launcher valida a sessão, baixa o Crispy.exe pelo site e conecta o Crispy ao jogo. O menu fica disponível durante a partida.",
+  },
+];
+
+const CS2_DEADSTAR_STEPS: Step[] = [
+  {
+    title: "Ative a key CRISPY",
+    text: "A mesma key CRISPY do CS2 libera as duas opções. Crie a conta com a key ou resgate na área do cliente.",
   },
   {
     title: "Abra o CS2 e depois o CrispyLauncher.exe",
-    text: "Entre com a sua conta, selecione Counter-Strike 2 e clique em Injetar. O launcher baixa o Deadstar pelo site, confere o SHA-256 do loader, do injetor e da DLL e aceita o UAC para configurar o hosts (deadstar.club) e instalar o certificado local.",
+    text: "Entre com a sua conta, selecione Counter-Strike 2 e escolha a opção Deadstar na tela do jogo.",
+  },
+  {
+    title: "Clique em Injetar e aceite o UAC",
+    text: "O launcher baixa o Deadstar pelo site, confere o SHA-256 do loader, do injetor e da DLL e aceita o UAC para configurar o hosts (deadstar.club) e instalar o certificado local.",
   },
   {
     title: "Faça login no loader e clique em JOGAR",
@@ -36,7 +55,7 @@ const CS2_STEPS: Step[] = [
   },
   {
     title: "Clique em LAUNCH no injetor e volte ao jogo",
-    text: "O injetor baixa a DLL pelo servidor local e injeta no cs2.exe. O ESP do Deadstar aparece durante a partida; o tutorial completo está no PDF em imagens logo abaixo.",
+    text: "O injetor baixa a DLL pelo servidor local e injeta no cs2.exe. O ESP do Deadstar aparece durante a partida; o tutorial completo está no PDF e nas imagens logo abaixo.",
   },
 ];
 
@@ -376,7 +395,11 @@ function StepsSection({ steps, title }: { steps: Step[]; title: string }) {
         <div
           className={cn(
             "mt-6 grid gap-4 sm:grid-cols-2",
-            steps.length === 3 ? "lg:grid-cols-3" : "lg:grid-cols-4",
+            steps.length === 3
+              ? "lg:grid-cols-3"
+              : steps.length === 5
+                ? "lg:grid-cols-5"
+                : "lg:grid-cols-4",
           )}
         >
           {steps.map((step, index) => (
@@ -397,16 +420,18 @@ function DeadstarGuide() {
     <section className="pb-4">
       <div className="mx-auto max-w-6xl px-5 sm:px-8">
         <div className="st-panel p-6 sm:p-8">
-          <p className="st-eyebrow">Guia do Deadstar CS2</p>
+          <p className="st-eyebrow">Segunda opção no CS2: Deadstar</p>
           <h2 className="mt-2 text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
             Do loader ao ESP no jogo
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            O CrispyLauncher precisa estar no ar durante o login no loader: é ele que mantém o
-            servidor HTTPS local do Deadstar (deadstar.club → 127.0.0.1) respondendo ao loader e ao
-            injetor. Na primeira vez, aceite o pedido de administrador (UAC) para gravar o hosts e
-            instalar o certificado local. Ao terminar, abra Configurações → Restaurar sistema (Deadstar)
-            no CrispyLauncher para remover o hosts, o certificado local e o servidor do Deadstar.
+            O Crispy externo continua sendo a opção padrão do CS2; o Deadstar é a segunda opção e
+            só é usado quando você escolhe Deadstar na tela do CS2 no CrispyLauncher. O launcher
+            precisa estar no ar durante o login no loader: é ele que mantém o servidor HTTPS local
+            do Deadstar (deadstar.club → 127.0.0.1) respondendo ao loader e ao injetor. Na primeira
+            vez, aceite o pedido de administrador (UAC) para gravar o hosts e instalar o
+            certificado local. Ao terminar, abra Configurações → Restaurar sistema (Deadstar) no
+            CrispyLauncher para remover o hosts, o certificado local e o servidor do Deadstar.
           </p>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -548,8 +573,21 @@ export function GameDetailPage({ gameId }: { gameId: string }) {
             intro="O BloodStrike também pode ser liberado por uma key BS na sua conta Crispy."
           />
         ) : null}
-        <StepsSection steps={steps} title="Da key ao primeiro round" />
-        {isCs2 ? <DeadstarGuide /> : null}
+        {isCs2 ? (
+          <>
+            <StepsSection
+              steps={CS2_STEPS}
+              title="Crispy (opção externa): da key ao primeiro round"
+            />
+            <StepsSection
+              steps={CS2_DEADSTAR_STEPS}
+              title="Deadstar (segunda opção): da key ao primeiro round"
+            />
+            <DeadstarGuide />
+          </>
+        ) : (
+          <StepsSection steps={steps} title="Da key ao primeiro round" />
+        )}
       </main>
 
       <StoreFooter />

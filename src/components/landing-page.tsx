@@ -17,7 +17,7 @@ const HOME_FAQ = [
   {
     question: "O que é o Crispy?",
     answer:
-      "É uma suíte de cheats para jogos competitivos no PC. No CS2 o Deadstar é baixado pelo CrispyLauncher (loader, injetor e DLL), que configura o servidor local e injeta no jogo. Rainbow Six Siege é externo e somente leitura, sem injetar código e sem driver. O BloodStrike abre um assistente próprio como administrador e injeta quando o jogo abre. O Valorant é baixado e aberto como administrador já com a key da conta preenchida.",
+      "É uma suíte de cheats para jogos competitivos no PC. No CS2 você escolhe entre o Crispy externo e somente leitura (padrão, sem injeção e sem driver) e o Deadstar, uma segunda opção com loader, injetor e DLL baixados pelo CrispyLauncher. Rainbow Six Siege é externo e somente leitura, sem injetar código e sem driver. O BloodStrike abre um assistente próprio como administrador e injeta quando o jogo abre. O Valorant é baixado e aberto como administrador já com a key da conta preenchida.",
   },
   {
     question: "Quais jogos têm cheat hoje?",
@@ -32,7 +32,7 @@ const HOME_FAQ = [
   {
     question: "O cheat é indetectável?",
     answer:
-      "Nenhum cheat é 100% indetectável. No CS2 o Deadstar injeta a DLL no jogo; no R6 o cheat é externo e somente leitura, sem injeção e sem driver; BloodStrike e Valorant também são injetados. O uso é por sua conta e risco.",
+      "Nenhum cheat é 100% indetectável. No CS2 o Crispy é externo e somente leitura — sem injeção, sem driver e sem escrever na memória do jogo — e o Deadstar (segunda opção) injeta a DLL no jogo; no R6 o cheat é externo e somente leitura, sem injeção e sem driver; BloodStrike e Valorant também são injetados. O uso é por sua conta e risco.",
   },
   {
     question: "Posso testar antes de comprar?",

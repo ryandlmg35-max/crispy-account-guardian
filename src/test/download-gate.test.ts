@@ -25,7 +25,8 @@ describe("Crispy gated downloads", () => {
     const manifest = buildPanelManifest("crispy", "https://crispy.test/api/public/panel/manifest");
     expect(manifest.product).toBe("cs2");
     if (manifest.product === "cs2") {
-      expect(manifest.cheatUrl).toBe(
+      expect(manifest.cheatUrl).toBe("https://crispy.test/downloads/Crispy.exe");
+      expect(manifest.deadstarLoaderUrl).toBe(
         "https://crispy.test/downloads/updates/cs2/2.0/480dee8681-DeadstarLoader.exe",
       );
     }
@@ -56,6 +57,12 @@ describe("Crispy gated downloads", () => {
       expect(manifest.cheatUrl).toContain("/api/public/download?token=");
       expect(manifest.cheatUrl).not.toContain("/downloads/bloodstrike");
     }
+    const cs2 = buildPanelManifest("crispy", "https://crispy.test/api/public/panel/manifest");
+    if (cs2.product !== "cs2") throw new Error("expected cs2");
+    expect(cs2.cheatUrl).toContain("/api/public/download?token=");
+    expect(cs2.deadstarLoaderUrl).toContain("/api/public/download?token=");
+    expect(cs2.deadstarInjectorUrl).toContain("/api/public/download?token=");
+    expect(cs2.deadstarDllUrl).toContain("/api/public/download?token=");
   });
 
   it("refuses to sign external or traversal paths", () => {

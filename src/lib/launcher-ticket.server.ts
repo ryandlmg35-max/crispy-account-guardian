@@ -10,16 +10,22 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 const TICKET_TTL_SECONDS = 5 * 60;
-// Deadstar CS2 (loader + injetor + DLL servidos pelo site). Pode ser sobrescrito por CS2_* no ambiente.
-const DEFAULT_CS2_CHEAT_URL = "/downloads/updates/cs2/2.0/480dee8681-DeadstarLoader.exe";
-const DEFAULT_CS2_CHEAT_SHA256 =
+// Cheat CS2 externo (Crispy.exe, opcao padrao) servido pelo proprio site.
+const DEFAULT_CS2_CHEAT_URL = "/downloads/Crispy.exe";
+const DEFAULT_CS2_CHEAT_SHA256 = "1252cd2d4cbe001321d745f6fa3afe56390de76d931bbf2015eaa628e6f38e54";
+const DEFAULT_CS2_CHEAT_VERSION = "1.0";
+// Deadstar: segunda opcao de cheat do CS2 (loader + injetor + DLL servidos pelo site).
+const DEFAULT_CS2_DEADSTAR_VERSION = "2.0";
+const DEFAULT_CS2_DEADSTAR_LOADER_URL =
+  "/downloads/updates/cs2/2.0/480dee8681-DeadstarLoader.exe";
+const DEFAULT_CS2_DEADSTAR_LOADER_SHA256 =
   "480dee8681abddde8327c599f64a682d9ceaaa40242a7545593cceb918c5df6e";
-const DEFAULT_CS2_CHEAT_VERSION = "2.0";
-const DEFAULT_CS2_INJECTOR_URL = "/downloads/updates/cs2/2.0/d2307c6011-cs2.exe";
-const DEFAULT_CS2_INJECTOR_SHA256 =
+const DEFAULT_CS2_DEADSTAR_INJECTOR_URL = "/downloads/updates/cs2/2.0/d2307c6011-cs2.exe";
+const DEFAULT_CS2_DEADSTAR_INJECTOR_SHA256 =
   "d2307c60111c4f138ff43883c3e81a151127edc05c6bc81f2328b8277b5bcdfd";
-const DEFAULT_CS2_DLL_URL = "/downloads/updates/cs2/2.0/1e09beb224-ds-cs-internal-dll.dll";
-const DEFAULT_CS2_DLL_SHA256 =
+const DEFAULT_CS2_DEADSTAR_DLL_URL =
+  "/downloads/updates/cs2/2.0/1e09beb224-ds-cs-internal-dll.dll";
+const DEFAULT_CS2_DEADSTAR_DLL_SHA256 =
   "1e09beb2244ec3c0f75f19000c35a60af7c90e61600f06dadb0de4101693f435";
 // Cheat do BloodStrike (build nokey, sem login/key; abre como admin e aguarda o jogo).
 const DEFAULT_BLOODSTRIKE_CHEAT_URL = "/downloads/bloodstrike/BloodStrikePro_nokey.exe";
@@ -85,13 +91,18 @@ export type LauncherManifest = {
 
 export type Cs2PanelManifest = {
   product: "cs2";
+  // Crispy.exe (externo, opcao padrao)
   cheatUrl: string;
   cheatSha256: string | null;
   cheatVersion: string;
-  injectorUrl: string;
-  injectorSha256: string | null;
-  dllUrl: string;
-  dllSha256: string | null;
+  // Deadstar (segunda opcao: loader + injetor + DLL)
+  deadstarVersion: string;
+  deadstarLoaderUrl: string;
+  deadstarLoaderSha256: string | null;
+  deadstarInjectorUrl: string;
+  deadstarInjectorSha256: string | null;
+  deadstarDllUrl: string;
+  deadstarDllSha256: string | null;
 };
 
 export type BloodstrikePanelManifest = {
@@ -616,26 +627,58 @@ export function buildRawPanelManifest(
       "CS2_CHEAT_VERSION",
       DEFAULT_CS2_CHEAT_VERSION,
     ),
-    injectorUrl: absoluteUrl(
-      resolveField(releases?.cs2, "injectorUrl", "CS2_INJECTOR_URL", DEFAULT_CS2_INJECTOR_URL),
+    deadstarVersion: resolveField(
+      releases?.cs2_deadstar,
+      "cheatVersion",
+      "CS2_DEADSTAR_VERSION",
+      DEFAULT_CS2_DEADSTAR_VERSION,
+    ),
+    deadstarLoaderUrl: absoluteUrl(
+      resolveField(
+        releases?.cs2_deadstar,
+        "cheatUrl",
+        "CS2_DEADSTAR_LOADER_URL",
+        DEFAULT_CS2_DEADSTAR_LOADER_URL,
+      ),
       origin,
     ),
-    injectorSha256: resolveField(
-      releases?.cs2,
-      "injectorSha256",
-      "CS2_INJECTOR_SHA256",
-      DEFAULT_CS2_INJECTOR_SHA256,
+    deadstarLoaderSha256: resolveField(
+      releases?.cs2_deadstar,
+      "cheatSha256",
+      "CS2_DEADSTAR_LOADER_SHA256",
+      DEFAULT_CS2_DEADSTAR_LOADER_SHA256,
       true,
     ),
-    dllUrl: absoluteUrl(
-      resolveField(releases?.cs2, "dllUrl", "CS2_DLL_URL", DEFAULT_CS2_DLL_URL),
+    deadstarInjectorUrl: absoluteUrl(
+      resolveField(
+        releases?.cs2_deadstar,
+        "injectorUrl",
+        "CS2_DEADSTAR_INJECTOR_URL",
+        DEFAULT_CS2_DEADSTAR_INJECTOR_URL,
+      ),
       origin,
     ),
-    dllSha256: resolveField(
-      releases?.cs2,
+    deadstarInjectorSha256: resolveField(
+      releases?.cs2_deadstar,
+      "injectorSha256",
+      "CS2_DEADSTAR_INJECTOR_SHA256",
+      DEFAULT_CS2_DEADSTAR_INJECTOR_SHA256,
+      true,
+    ),
+    deadstarDllUrl: absoluteUrl(
+      resolveField(
+        releases?.cs2_deadstar,
+        "dllUrl",
+        "CS2_DEADSTAR_DLL_URL",
+        DEFAULT_CS2_DEADSTAR_DLL_URL,
+      ),
+      origin,
+    ),
+    deadstarDllSha256: resolveField(
+      releases?.cs2_deadstar,
       "dllSha256",
-      "CS2_DLL_SHA256",
-      DEFAULT_CS2_DLL_SHA256,
+      "CS2_DEADSTAR_DLL_SHA256",
+      DEFAULT_CS2_DEADSTAR_DLL_SHA256,
       true,
     ),
   };

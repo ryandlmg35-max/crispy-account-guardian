@@ -4,12 +4,21 @@ import { z } from "zod";
 import {
   CHEAT_RELEASE_FORMS,
   CHEAT_RELEASE_GAMES,
+  type CheatReleaseGame,
   type CheatReleaseStatus,
   type CheatReleaseStatusGame,
 } from "./cheat-releases-model";
+import type { Cs2PanelManifest } from "./launcher-ticket.server";
 import { requireSupabaseAdmin } from "./auth-middleware";
 
-const gameSchema = z.enum(["cs2", "r6", "bloodstrike", "valorant", "fortnite"]);
+const gameSchema = z.enum([
+  "cs2",
+  "cs2_deadstar",
+  "r6",
+  "bloodstrike",
+  "valorant",
+  "fortnite",
+]);
 
 const prepareSchema = z.object({
   game: gameSchema,
@@ -46,17 +55,39 @@ export const getCheatReleaseStatus = createServerFn({ method: "GET" })
       import("./launcher-ticket.server"),
     ]);
     const releases = await getCheatReleases({ fresh: true });
-    const rawByProduct = {
-      cs2: buildRawPanelManifest("crispy", STATUS_ORIGIN, releases),
-      r6: buildRawPanelManifest("r6", STATUS_ORIGIN, releases),
-      bloodstrike: buildRawPanelManifest("bloodstrike", STATUS_ORIGIN, releases),
-      valorant: buildRawPanelManifest("valorant", STATUS_ORIGIN, releases),
-      fortnite: buildRawPanelManifest("fortnite", STATUS_ORIGIN, releases),
-    } as const;
+    const cs2Raw = buildRawPanelManifest("crispy", STATUS_ORIGIN, releases) as Cs2PanelManifest;
+    const rawByGame: Record<CheatReleaseGame, Record<string, unknown>> = {
+      cs2: cs2Raw as unknown as Record<string, unknown>,
+      cs2_deadstar: {
+        cheatVersion: cs2Raw.deadstarVersion,
+        cheatUrl: cs2Raw.deadstarLoaderUrl,
+        cheatSha256: cs2Raw.deadstarLoaderSha256,
+        injectorUrl: cs2Raw.deadstarInjectorUrl,
+        injectorSha256: cs2Raw.deadstarInjectorSha256,
+        dllUrl: cs2Raw.deadstarDllUrl,
+        dllSha256: cs2Raw.deadstarDllSha256,
+      },
+      r6: buildRawPanelManifest("r6", STATUS_ORIGIN, releases) as unknown as Record<
+        string,
+        unknown
+      >,
+      bloodstrike: buildRawPanelManifest("bloodstrike", STATUS_ORIGIN, releases) as unknown as Record<
+        string,
+        unknown
+      >,
+      valorant: buildRawPanelManifest("valorant", STATUS_ORIGIN, releases) as unknown as Record<
+        string,
+        unknown
+      >,
+      fortnite: buildRawPanelManifest("fortnite", STATUS_ORIGIN, releases) as unknown as Record<
+        string,
+        unknown
+      >,
+    };
 
     const games: CheatReleaseStatusGame[] = CHEAT_RELEASE_GAMES.map((game) => {
       const form = CHEAT_RELEASE_FORMS[game];
-      const raw = rawByProduct[game] as unknown as Record<string, unknown>;
+      const raw = rawByGame[game];
       const entry = releases[game] ?? null;
       const version = typeof raw[form.versionField] === "string" ? String(raw[form.versionField]) : "";
       return {

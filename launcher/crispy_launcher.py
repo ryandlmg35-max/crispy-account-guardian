@@ -1,7 +1,7 @@
 # language: Python 3.12, file: launcher/crispy_launcher.py, target: Windows 10/11 x64
 # CRISPY: launcher unificado (janela WebView2 via pywebview). Faz login na conta do site,
-# verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Deadstar: loader + injetor +
-# DLL com servidor HTTPS local), R6 (bypass +
+# verifica no servidor se a key ativa libera cada jogo, injeta CS2 (Crispy externo, opcao padrao,
+# ou Deadstar, segunda opcao com loader + injetor + DLL e servidor HTTPS local), R6 (bypass +
 # pacote RCSR6), BloodStrike (BloodStrikePro_nokey.exe elevado), Valorant (valorant_patched.exe
 # elevado) ou Fortnite e mostra o tutorial de injeção de cada jogo.
 from __future__ import annotations
@@ -41,7 +41,7 @@ from deadstar_service import (
 
 DEFAULT_SITE_URL = "https://cispycheats.site"
 APP_TITLE = "CRISPY"
-APP_VERSION = "1.2"
+APP_VERSION = "1.3"
 PROTOCOL = "crispy"
 GAME_PRODUCTS = {
     "cs2": "crispy",
@@ -58,6 +58,7 @@ LOG_DIR = os.path.join(BASE_DIR, "logs")
 LOG_PATH = os.path.join(LOG_DIR, "launcher.log")
 
 CS2_DIR = os.path.join(BASE_DIR, "cs2")
+CS2_EXE = os.path.join(CS2_DIR, "Crispy.exe")
 CS2_LOADER_EXE = os.path.join(CS2_DIR, "DeadstarLoader.exe")
 CS2_INJECTOR_EXE = os.path.join(CS2_DIR, "downloads", "cs2.exe")
 CS2_DLL = os.path.join(CS2_DIR, "downloads", "ds-cs-internal-dll.dll")
@@ -865,10 +866,17 @@ class LauncherBridge:
     def _emit_progress(self, label: str, fraction: float) -> None:
         self._emit(type="progress", label=label, fraction=max(0.0, min(1.0, fraction)))
 
-    def inject(self, game: str) -> dict:
+    def inject(self, game: str, variant: str | None = None) -> dict:
         game = (game or "").strip().lower()
+        cheat = (variant or "").strip().lower() or None
         if game not in GAME_PRODUCTS:
             return {"ok": False, "message": "Este jogo ainda não tem injeção disponível."}
+        if game == "cs2":
+            if cheat not in (None, "crispy", "deadstar"):
+                return {"ok": False, "message": "Opção de cheat inválida para o CS2."}
+            cheat = cheat or "crispy"
+        else:
+            cheat = None
         if not self.token and self.ticket_manifest is None:
             return {"ok": False, "sessionExpired": True, "message": "Sessão expirada. Entre novamente."}
         if self.unlocked_game != "all" and GAME_PRODUCTS[game] != self.product:
@@ -880,7 +888,7 @@ class LauncherBridge:
             if self.injecting:
                 return {"ok": False, "message": "Uma injeção já está em andamento."}
             self.injecting = True
-        threading.Thread(target=self._inject_worker, args=(game,), daemon=True).start()
+        threading.Thread(target=self._inject_worker, args=(game, cheat), daemon=True).start()
         return {"ok": True}
 
     def _fetch_manifest(self, game: str) -> dict:
@@ -909,12 +917,12 @@ class LauncherBridge:
             raise RuntimeError("O servidor não retornou o manifesto de download.")
         return manifest
 
-    def _inject_worker(self, game: str) -> None:
+    def _inject_worker(self, game: str, variant: str | None = None) -> None:
         try:
             self._emit_progress("Verificando licença no site...", 0.02)
             manifest = self._fetch_manifest(game)
             if game == "cs2":
-                self._inject_cs2(manifest)
+                self._inject_cs2(manifest, variant)
             elif game == "r6":
                 self._inject_r6(manifest)
             elif game == "bloodstrike":
@@ -1044,27 +1052,56 @@ class LauncherBridge:
         except Exception:
             return False
 
-    def _inject_cs2(self, manifest: dict) -> None:
-        if manifest.get("product") != "cs2" and "cheatUrl" not in manifest:
-            raise RuntimeError("O servidor retornou um manifesto inválido para o CS2.")
+    def _inject_cs2_crispy(self, manifest: dict) -> None:
+        url = manifest.get("cheatUrl")
+        if not url:
+            raise RuntimeError("O servidor não retornou o download do Crispy (CS2).")
+        expected = (manifest.get("cheatSha256") or "").strip().lower() or None
+        os.makedirs(CS2_DIR, exist_ok=True)
+        if not self._manifest_changed_check(expected, CS2_EXE):
+            self._emit_progress("Baixando Crispy...", 0.1)
+            download_file(
+                url,
+                CS2_EXE,
+                expected,
+                lambda done, total: self._emit_progress(
+                    "Baixando Crispy...",
+                    0.1 + 0.75 * ((done / total) if total else 0.0),
+                ),
+            )
+            log("cs2 crispy cheat downloaded")
+        else:
+            log("cs2 crispy cheat up to date")
+        self._emit_progress("Autorizando injeção...", 0.9)
+        session_token = self._request_cs2_session_token()
+        self._emit_progress("Injetando no CS2...", 0.96)
+        env = os.environ.copy()
+        env["CRISPY_SESSION_TOKEN"] = session_token
+        flags = CREATE_NEW_PROCESS_GROUP | DETACHED_PROCESS
+        subprocess.Popen([CS2_EXE], cwd=CS2_DIR, env=env, close_fds=True, creationflags=flags)
+        log("cs2 crispy launched with launcher session token")
+        self._emit_progress("Pronto!", 1.0)
+        self._emit(type="done", message="Crispy injetado no CS2. Bom jogo!")
+
+    def _inject_cs2_deadstar(self, manifest: dict) -> None:
         os.makedirs(os.path.join(CS2_DIR, "downloads"), exist_ok=True)
         self._download_deadstar_artifact(
-            manifest.get("cheatUrl"),
-            (manifest.get("cheatSha256") or "").strip().lower() or None,
+            manifest.get("deadstarLoaderUrl"),
+            (manifest.get("deadstarLoaderSha256") or "").strip().lower() or None,
             CS2_LOADER_EXE,
             "Deadstar",
             0.05,
         )
         self._download_deadstar_artifact(
-            manifest.get("injectorUrl"),
-            (manifest.get("injectorSha256") or "").strip().lower() or None,
+            manifest.get("deadstarInjectorUrl"),
+            (manifest.get("deadstarInjectorSha256") or "").strip().lower() or None,
             CS2_INJECTOR_EXE,
             "injetor",
             0.3,
         )
         self._download_deadstar_artifact(
-            manifest.get("dllUrl"),
-            (manifest.get("dllSha256") or "").strip().lower() or None,
+            manifest.get("deadstarDllUrl"),
+            (manifest.get("deadstarDllSha256") or "").strip().lower() or None,
             CS2_DLL,
             "DLL do Deadstar",
             0.55,
@@ -1110,6 +1147,14 @@ class LauncherBridge:
             type="done",
             message="Deadstar aberto. Faça login com qualquer key, clique em JOGAR e depois em LAUNCH no injetor.",
         )
+
+    def _inject_cs2(self, manifest: dict, variant: str | None = None) -> None:
+        if manifest.get("product") != "cs2" and "cheatUrl" not in manifest:
+            raise RuntimeError("O servidor retornou um manifesto inválido para o CS2.")
+        if (variant or "").strip().lower() == "deadstar":
+            self._inject_cs2_deadstar(manifest)
+        else:
+            self._inject_cs2_crispy(manifest)
 
     def _inject_bloodstrike(self, manifest: dict) -> None:
         if manifest.get("product") != "bloodstrike":
